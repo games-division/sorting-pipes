@@ -114,7 +114,7 @@ public class TPieceBlock extends Block implements EntityBlock {
 	}
 
 	/** Is there a T at {@code npos} that isn't locked yet (fewer than 3 arms joined), so it can turn an arm to us? */
-	private static boolean canTurnToward(BlockGetter level, BlockPos npos) {
+	public static boolean canTurnToward(BlockGetter level, BlockPos npos) {
 		BlockState n = level.getBlockState(npos);
 		if (!(n.getBlock() instanceof TPieceBlock)) {
 			return false;

@@ -146,8 +146,16 @@ public class PipeBlock extends Block implements EntityBlock {
 		} else if (PipeConnections.isContainer(level, clickedPos)) {
 			// Looking at the container -> flow into it; looking away -> flow out of it.
 			boolean intoContainer = ctx.getNearestLookingDirection() == toClicked;
-			in = intoContainer ? face : toClicked;
-			out = intoContainer ? toClicked : face;
+			// The other end joins a pipe/T beside us if one can feed us (into the container) or take from us (out of it).
+			if (intoContainer) {
+				out = toClicked;
+				Direction side = cornerNeighbour(level, pos, out, false);
+				in = side != null ? side : face;
+			} else {
+				in = toClicked;
+				Direction side = cornerNeighbour(level, pos, in, true);
+				out = side != null ? side : face;
+			}
 		} else {
 			return straightFromLook(ctx, face.getAxis());
 		}
@@ -204,6 +212,13 @@ public class PipeBlock extends Block implements EntityBlock {
 				if (arm == (forOutlet ? Flow.IN : Flow.OUT)) {
 					return d;
 				}
+			}
+		}
+		// Second choice: a T beside us that has no arm here yet but isn't locked, so it can turn one to us.
+		for (Direction d : Direction.values()) {
+			if (d != used && TPieceBlock.canTurnToward(level, pos.relative(d))
+					&& TPieceBlock.armFlow(level.getBlockState(pos.relative(d)), d.getOpposite()) == null) {
+				return d;
 			}
 		}
 		return null;

@@ -107,6 +107,18 @@ public class TPieceBlock extends Block {
 		return n;
 	}
 
+	/** Like {@link #connectedCount} but also counts neighbouring pipes with a loose end that could bend to us. */
+	private static int attachableCount(BlockGetter level, BlockPos pos, Set<Direction> arms) {
+		int n = 0;
+		for (Direction d : arms) {
+			if (PipeConnections.canConnect(level, pos, d)
+					|| PipeBlock.bendableEnd(level, pos.relative(d), d.getOpposite(), PipeBlock.OUT) != null) {
+				n++;
+			}
+		}
+		return n;
+	}
+
 	/**
 	 * Re-orient to cover as many connectable neighbours as possible, unless already locked
 	 * (three connected arms). Ties keep the current shape, so the placement choice sticks.
@@ -139,8 +151,29 @@ public class TPieceBlock extends Block {
 				break;
 			}
 		}
-		Set<Direction> initial = EnumSet.of(face, face.getOpposite(), branch);
-		return withArms(defaultBlockState(), bestArms(ctx.getLevel(), ctx.getClickedPos(), initial));
+		Set<Direction> best = EnumSet.of(face, face.getOpposite(), branch);
+		int bestScore = attachableCount(ctx.getLevel(), ctx.getClickedPos(), best);
+		for (Set<Direction> shape : allShapes()) {
+			int score = attachableCount(ctx.getLevel(), ctx.getClickedPos(), shape);
+			if (score > bestScore) {
+				best = shape;
+				bestScore = score;
+			}
+		}
+		return withArms(defaultBlockState(), best);
+	}
+
+	/** After placing, bend neighbouring pipes' loose ends round to join our arms. */
+	@Override
+	public void setPlacedBy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.LivingEntity placer,
+			ItemStack stack) {
+		super.setPlacedBy(level, pos, state, placer, stack);
+		if (level.isClientSide()) {
+			return;
+		}
+		for (Direction d : arms(state)) {
+			PipeBlock.bendToward(level, pos.relative(d), d.getOpposite(), PipeBlock.OUT, false);
+		}
 	}
 
 	@Override

@@ -181,7 +181,7 @@
       ],
       "faces": {
         "up": {
-          "texture": "#arrow",
+          "texture": "#side",
           "uv": [
             5,
             0,
@@ -191,7 +191,7 @@
           "rotation": 0
         },
         "down": {
-          "texture": "#arrow",
+          "texture": "#side",
           "uv": [
             5,
             0,
@@ -201,7 +201,7 @@
           "rotation": 180
         },
         "west": {
-          "texture": "#arrow",
+          "texture": "#side",
           "uv": [
             5,
             0,
@@ -211,7 +211,7 @@
           "rotation": 270
         },
         "east": {
-          "texture": "#arrow",
+          "texture": "#side",
           "uv": [
             5,
             0,

@@ -133,27 +133,53 @@ public class PipeBlock extends Block {
 		return withConflict(ctx.getLevel(), ctx.getClickedPos(), ends(defaultBlockState(), out.getOpposite(), out));
 	}
 
-	/** After placing, bend the clicked pipe's loose end round to meet us (if it didn't already). */
+	/** After placing, bend a neighbouring pipe's loose end round to meet us (if it isn't joined already). */
 	@Override
 	public void setPlacedBy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
 		super.setPlacedBy(level, pos, state, placer, stack);
 		if (level.isClientSide()) {
 			return;
 		}
-		for (Direction side : new Direction[]{state.getValue(IN), state.getValue(OUT)}) {
-			BlockPos npos = pos.relative(side);
-			BlockState n = level.getBlockState(npos);
-			if (!(n.getBlock() instanceof PipeBlock) || endFacing(n, side.getOpposite()) != null) {
-				continue; // not a pipe, or already joined to us
-			}
-			boolean weTakeFromIt = side == state.getValue(IN);
-			EnumProperty<Direction> endToMove = weTakeFromIt ? OUT : IN;
-			EnumProperty<Direction> otherEnd = weTakeFromIt ? IN : OUT;
-			if (isLooseEnd(level, npos, n.getValue(endToMove)) && n.getValue(otherEnd) != side.getOpposite()) {
-				BlockState bent = n.setValue(endToMove, side.getOpposite());
-				level.setBlock(npos, withConflict(level, npos, bent), Block.UPDATE_ALL);
+		Direction in = state.getValue(IN);
+		bendToward(level, pos.relative(in), in.getOpposite(), OUT, true);   // the pipe we take from must output to us
+		Direction out = state.getValue(OUT);
+		bendToward(level, pos.relative(out), out.getOpposite(), IN, true);  // the pipe we feed must take input from us
+	}
+
+	/**
+	 * Which end of the pipe at {@code npos} could bend to face {@code towards} (the block next to it)?
+	 * Only a loose (unconnected) end can move, and never onto the face its other end already uses.
+	 * {@code preferred} is tried first (OUT = it will feed the new block, IN = the new block feeds it).
+	 */
+	public static EnumProperty<Direction> bendableEnd(BlockGetter level, BlockPos npos, Direction towards,
+			EnumProperty<Direction> preferred) {
+		BlockState n = level.getBlockState(npos);
+		if (!(n.getBlock() instanceof PipeBlock) || endFacing(n, towards) != null) {
+			return null; // not a pipe, or already joined towards us
+		}
+		EnumProperty<Direction> other = preferred == OUT ? IN : OUT;
+		for (EnumProperty<Direction> end : java.util.List.of(preferred, other)) {
+			EnumProperty<Direction> fixed = end == OUT ? IN : OUT;
+			if (isLooseEnd(level, npos, n.getValue(end)) && n.getValue(fixed) != towards) {
+				return end;
 			}
 		}
+		return null;
+	}
+
+	/**
+	 * Bend the pipe at {@code npos} so one of its loose ends faces {@code towards}. With {@code strict}, only the
+	 * {@code preferred} end may move (pipe-to-pipe, so flows line up); otherwise either loose end (T pieces).
+	 */
+	public static boolean bendToward(Level level, BlockPos npos, Direction towards, EnumProperty<Direction> preferred,
+			boolean strict) {
+		EnumProperty<Direction> end = bendableEnd(level, npos, towards, preferred);
+		if (end == null || (strict && end != preferred)) {
+			return false;
+		}
+		BlockState bent = level.getBlockState(npos).setValue(end, towards);
+		level.setBlock(npos, withConflict(level, npos, bent), Block.UPDATE_ALL);
+		return true;
 	}
 
 	// ---- conflicts -------------------------------------------------------------------------------

@@ -28,11 +28,13 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 	private static final int COPPER = 0xFFC46F3C;
 	private static final int COPPER_DARK = 0xFF8C4A26;
 	private static final int GREY_OUT = 0xC0505050;
-	// Vanilla page arrows (as on paged screens such as the creative inventory), brighter when hovered.
-	private static final WidgetSprites BACK = new WidgetSprites(Identifier.withDefaultNamespace("widget/page_backward"),
-			Identifier.withDefaultNamespace("widget/page_backward_highlighted"));
-	private static final WidgetSprites FORWARD = new WidgetSprites(Identifier.withDefaultNamespace("widget/page_forward"),
-			Identifier.withDefaultNamespace("widget/page_forward_highlighted"));
+	// Small page buttons in the style of the creative inventory's pager; the tooltip shows the page.
+	private static final WidgetSprites BACK = new WidgetSprites(Identifier.fromNamespaceAndPath("sorting_pipes", "page_back"),
+			Identifier.fromNamespaceAndPath("sorting_pipes", "page_back_highlighted"));
+	private static final WidgetSprites FORWARD = new WidgetSprites(Identifier.fromNamespaceAndPath("sorting_pipes", "page_forward"),
+			Identifier.fromNamespaceAndPath("sorting_pipes", "page_forward_highlighted"));
+	private final java.util.List<ImageButton> pagers = new java.util.ArrayList<>();
+	private final java.util.List<Integer> pagerArm = new java.util.ArrayList<>();
 	private static final int TEXT = 0xFF404040;
 	private static final int TEXT_DIM = 0xFF7A7A7A;
 
@@ -54,11 +56,24 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 			if (!layout.isOut(arm)) {
 				continue; // IN arms have no filter, so no paging
 			}
-			int x = leftPos + layout.gridX(arm);
-			int y = topPos + layout.gridY(arm) + FilterLayout.GRID_H + 2;
+			int x = leftPos + layout.pagerX(arm);
+			int y = topPos + layout.pagerY(arm);
 			int id = arm * 2;
-			addRenderableWidget(new ImageButton(x, y, 18, 10, BACK, b -> click(id)));
-			addRenderableWidget(new ImageButton(x + FilterLayout.GRID_W - 18, y, 18, 10, FORWARD, b -> click(id + 1)));
+			pagers.add(addRenderableWidget(new ImageButton(x, y, FilterLayout.PAGER, FilterLayout.PAGER, BACK, b -> click(id))));
+			pagers.add(addRenderableWidget(new ImageButton(x, y + FilterLayout.PAGER + 2, FilterLayout.PAGER, FilterLayout.PAGER,
+					FORWARD, b -> click(id + 1))));
+			pagerArm.add(arm);
+			pagerArm.add(arm);
+		}
+	}
+
+	/** Keep the page tooltips current ("Page 2/10"). */
+	@Override
+	protected void containerTick() {
+		super.containerTick();
+		for (int i = 0; i < pagers.size(); i++) {
+			pagers.get(i).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(
+					"sorting_pipes.menu.page", menu.page(pagerArm.get(i)) + 1, FilterLayout.PAGES)));
 		}
 	}
 
@@ -102,13 +117,14 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 		int left = x0 + layout.gridX(1) + FilterLayout.GRID_W;
 		int right = x0 + layout.gridX(0);
 		int cx = x0 + layout.width() / 2;
-		g.fill(left, midY - 6, right, midY + 6, COPPER_DARK);
-		g.fill(left, midY - 5, right, midY + 5, COPPER);
+		// Slim pipe (6 px) and a small hub (12 px); each arm only spans the gap it needs.
+		g.fill(left, midY - 3, right, midY + 3, COPPER_DARK);
+		g.fill(left, midY - 2, right, midY + 2, COPPER);
 		int branchTop = y0 + layout.gridY(2);
-		g.fill(cx - 6, midY, cx + 6, branchTop, COPPER_DARK);
-		g.fill(cx - 5, midY, cx + 5, branchTop, COPPER);
-		g.fill(cx - 10, midY - 10, cx + 10, midY + 10, COPPER_DARK);
-		g.fill(cx - 9, midY - 9, cx + 9, midY + 9, COPPER);
+		g.fill(cx - 3, midY, cx + 3, branchTop, COPPER_DARK);
+		g.fill(cx - 2, midY, cx + 2, branchTop, COPPER);
+		g.fill(cx - 6, midY - 6, cx + 6, midY + 6, COPPER_DARK);
+		g.fill(cx - 5, midY - 5, cx + 5, midY + 5, COPPER);
 	}
 
 	private void drawGrid(GuiGraphicsExtractor g, int x, int y, boolean greyed) {
@@ -150,7 +166,7 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 				// Branch arm: label to the left of its grid, so the copper branch pipe above stays clear.
 				g.text(font, label, layout.gridX(arm) - 4 - font.width(label), layout.gridY(arm) + FilterLayout.GRID_H / 2 - 4, colour, false);
 			} else {
-				g.centeredText(font, label, layout.gridX(arm) + FilterLayout.GRID_W / 2, layout.gridY(arm) - 10, colour);
+				g.text(font, label, layout.gridX(arm) + (FilterLayout.GRID_W - font.width(label)) / 2, layout.gridY(arm) - 10, colour, false);
 			}
 		}
 	}

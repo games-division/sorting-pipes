@@ -37,9 +37,10 @@ public record FilterLayout(BlockPos pos, boolean extractor, int dirs, int flows)
 
 	// Panel geometry (pixels inside the screen image).
 	public static final int T_WIDTH = 200;
-	public static final int T_HEIGHT = 238;
+	public static final int T_HEIGHT = 204;
 	public static final int X_WIDTH = 176;
-	public static final int X_HEIGHT = 176;
+	public static final int X_HEIGHT = 162;
+	public static final int PAGER = 10; // each small page button is 10 x 10
 
 	public int arms() {
 		return extractor ? 1 : 3;
@@ -68,17 +69,29 @@ public record FilterLayout(BlockPos pos, boolean extractor, int dirs, int flows)
 			return (X_WIDTH - GRID_W) / 2;
 		}
 		return switch (arm) {
-			case 0 -> T_WIDTH - 8 - GRID_W;
-			case 1 -> 8;
-			default -> (T_WIDTH - GRID_W) / 2;
+			case 0 -> T_WIDTH - 22 - GRID_W;   // right arm, pager outside it
+			case 1 -> 22;                      // left arm, pager outside it
+			default -> (T_WIDTH - GRID_W) / 2; // branch, under the hub
 		};
 	}
 
 	public int gridY(int arm) {
 		if (extractor) {
-			return 28;
+			return 26;
 		}
-		return arm == 2 ? 90 : 27;
+		return arm == 2 ? 68 : 26;
+	}
+
+	/** Top-left of arm i's pager (back above forward), on the grid's outer side (left arm: left; others: right). */
+	public int pagerX(int arm) {
+		if (!extractor && arm == 1) {
+			return gridX(arm) - PAGER - 3;
+		}
+		return gridX(arm) + GRID_W + 3;
+	}
+
+	public int pagerY(int arm) {
+		return gridY(arm) + (GRID_H - 2 * PAGER - 2) / 2;
 	}
 
 	/** Player inventory top-left. */

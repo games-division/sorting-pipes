@@ -1,8 +1,19 @@
 {
   "multipart": [
     {
+      "when": {
+        "conflict": "false"
+      },
       "apply": {
         "model": "sorting_pipes:block/copper_t_hub"
+      }
+    },
+    {
+      "when": {
+        "conflict": "true"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_hub_conflict"
       }
     },
     {

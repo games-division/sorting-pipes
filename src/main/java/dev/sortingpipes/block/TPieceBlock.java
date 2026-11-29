@@ -71,6 +71,16 @@ public class TPieceBlock extends Block {
 		return s.getValue(SHAPE).slotOf(d) >= 0;
 	}
 
+	/** Does any arm have this flow? A T with no OUT arm is blocked; one with no IN arm has no supply. */
+	public static boolean anyArm(BlockState s, Flow f) {
+		for (int i = 0; i < 3; i++) {
+			if (s.getValue(FLOWS.get(i)) == f) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** The flow of the arm facing {@code d}, or null if there's no arm that way. */
 	public static Flow armFlow(BlockState s, Direction d) {
 		int slot = s.getValue(SHAPE).slotOf(d);

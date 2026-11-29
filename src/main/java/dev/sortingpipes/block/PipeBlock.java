@@ -238,7 +238,8 @@ public class PipeBlock extends Block {
 	/**
 	 * Conflict (red arrow) when one of our ends is joined to something that can't work with it:
 	 * - another pipe with the same kind of end: OUT meets OUT (both pushing) or IN meets IN (both pulling);
-	 * - a T piece arm with the same kind of flow (we push into an OUT arm, or pull from an IN arm).
+	 * - a T piece arm with the same kind of flow (we push into an OUT arm, or pull from an IN arm);
+	 * - a T piece we feed that has no OUT arm (blocked), or one we take from that has no IN arm.
 	 */
 	public static boolean hasConflict(BlockGetter level, BlockPos pos, BlockState state) {
 		for (EnumProperty<Direction> end : java.util.List.of(IN, OUT)) {
@@ -251,6 +252,12 @@ public class PipeBlock extends Block {
 			Flow arm = n.getBlock() instanceof TPieceBlock ? TPieceBlock.armFlow(n, side.getOpposite()) : null;
 			if ((end == OUT && arm == Flow.OUT) || (end == IN && arm == Flow.IN)) {
 				return true; // both pushing, or both pulling
+			}
+			if (end == OUT && arm == Flow.IN && !TPieceBlock.anyArm(n, Flow.OUT)) {
+				return true; // we feed a T that has no way out (blocked)
+			}
+			if (end == IN && arm == Flow.OUT && !TPieceBlock.anyArm(n, Flow.IN)) {
+				return true; // we take from a T that nothing feeds
 			}
 		}
 		return false;

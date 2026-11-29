@@ -11,15 +11,6 @@
     {
       "when": {
         "out": "north",
-        "status": "ok"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_pipe_out"
-      }
-    },
-    {
-      "when": {
-        "out": "north",
         "status": "jammed"
       },
       "apply": {
@@ -33,6 +24,26 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_pipe_out_conflict"
+      }
+    },
+    {
+      "when": {
+        "out": "north",
+        "status": "ok",
+        "filtered": "false"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_out"
+      }
+    },
+    {
+      "when": {
+        "out": "north",
+        "status": "ok",
+        "filtered": "true"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_out_filtered"
       }
     },
     {
@@ -56,16 +67,6 @@
     {
       "when": {
         "out": "south",
-        "status": "ok"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_pipe_out",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "out": "south",
         "status": "jammed"
       },
       "apply": {
@@ -80,6 +81,28 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_pipe_out_conflict",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "out": "south",
+        "status": "ok",
+        "filtered": "false"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_out",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "out": "south",
+        "status": "ok",
+        "filtered": "true"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_out_filtered",
         "y": 180
       }
     },
@@ -105,16 +128,6 @@
     {
       "when": {
         "out": "east",
-        "status": "ok"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_pipe_out",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "out": "east",
         "status": "jammed"
       },
       "apply": {
@@ -129,6 +142,28 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_pipe_out_conflict",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "out": "east",
+        "status": "ok",
+        "filtered": "false"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_out",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "out": "east",
+        "status": "ok",
+        "filtered": "true"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_out_filtered",
         "y": 90
       }
     },
@@ -154,16 +189,6 @@
     {
       "when": {
         "out": "west",
-        "status": "ok"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_pipe_out",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "out": "west",
         "status": "jammed"
       },
       "apply": {
@@ -178,6 +203,28 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_pipe_out_conflict",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "out": "west",
+        "status": "ok",
+        "filtered": "false"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_out",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "out": "west",
+        "status": "ok",
+        "filtered": "true"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_out_filtered",
         "y": 270
       }
     },
@@ -203,16 +250,6 @@
     {
       "when": {
         "out": "up",
-        "status": "ok"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_pipe_out",
-        "x": 270
-      }
-    },
-    {
-      "when": {
-        "out": "up",
         "status": "jammed"
       },
       "apply": {
@@ -227,6 +264,28 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_pipe_out_conflict",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "out": "up",
+        "status": "ok",
+        "filtered": "false"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_out",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "out": "up",
+        "status": "ok",
+        "filtered": "true"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_out_filtered",
         "x": 270
       }
     },
@@ -252,16 +311,6 @@
     {
       "when": {
         "out": "down",
-        "status": "ok"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_pipe_out",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "out": "down",
         "status": "jammed"
       },
       "apply": {
@@ -276,6 +325,28 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_pipe_out_conflict",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "out": "down",
+        "status": "ok",
+        "filtered": "false"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_out",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "out": "down",
+        "status": "ok",
+        "filtered": "true"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_out_filtered",
         "x": 90
       }
     },

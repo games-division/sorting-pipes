@@ -50,6 +50,9 @@ public class TPieceBlock extends Block implements EntityBlock {
 			EnumProperty.create("a", Flow.class), EnumProperty.create("b", Flow.class), EnumProperty.create("c", Flow.class));
 	public static final List<BooleanProperty> FLANGES = List.of(
 			BooleanProperty.create("a_flange"), BooleanProperty.create("b_flange"), BooleanProperty.create("c_flange"));
+	/** Arm has a filter set (blue pips when the arm is an exit). Kept in sync by the block entity. */
+	public static final List<BooleanProperty> FILTERED = List.of(
+			BooleanProperty.create("a_filtered"), BooleanProperty.create("b_filtered"), BooleanProperty.create("c_filtered"));
 	/** ok / jammed (amber) / conflict (red: an arm disagrees with what it's joined to, or no way in / out). */
 	public static final EnumProperty<PipeStatus> STATUS = EnumProperty.create("status", PipeStatus.class);
 
@@ -59,7 +62,8 @@ public class TPieceBlock extends Block implements EntityBlock {
 		super(props);
 		BlockState s = stateDefinition.any().setValue(SHAPE, TShape.Z_EAST).setValue(STATUS, PipeStatus.OK);
 		for (int i = 0; i < 3; i++) {
-			s = s.setValue(FLOWS.get(i), i == 1 ? Flow.IN : Flow.OUT).setValue(FLANGES.get(i), true);
+			s = s.setValue(FLOWS.get(i), i == 1 ? Flow.IN : Flow.OUT).setValue(FLANGES.get(i), true)
+					.setValue(FILTERED.get(i), false);
 		}
 		registerDefaultState(s);
 	}
@@ -69,6 +73,7 @@ public class TPieceBlock extends Block implements EntityBlock {
 		builder.add(SHAPE, STATUS);
 		FLOWS.forEach(builder::add);
 		FLANGES.forEach(builder::add);
+		FILTERED.forEach(builder::add);
 	}
 
 	// ---- queries used by pipes ---------------------------------------------------------------
@@ -332,7 +337,7 @@ public class TPieceBlock extends Block implements EntityBlock {
 		}
 		TShape shape = state.getValue(SHAPE);
 		if (player.isSecondaryUseActive()) {
-			player.sendOverlayMessage(status(level, pos, state));
+			openFilters(level, pos, state, player);
 			return InteractionResult.SUCCESS_SERVER;
 		}
 		// Which arm was clicked: the direction from the block centre with the largest offset.
@@ -349,6 +354,28 @@ public class TPieceBlock extends Block implements EntityBlock {
 		level.playSound(null, pos, SoundEvents.COPPER_BULB_TURN_ON, SoundSource.BLOCKS, 0.6f, 1.2f);
 		player.sendOverlayMessage(status(level, pos, flipped));
 		return InteractionResult.SUCCESS_SERVER;
+	}
+
+	private void openFilters(Level level, BlockPos pos, BlockState state, Player player) {
+		if (!(level.getBlockEntity(pos) instanceof PipeNodeBlockEntity be)) {
+			return;
+		}
+		TShape shape = state.getValue(SHAPE);
+		java.util.Set<Integer> locked = new java.util.HashSet<>();
+		Component[] rows = new Component[3];
+		for (int i = 0; i < 3; i++) {
+			Flow f = state.getValue(FLOWS.get(i));
+			if (f == Flow.IN) {
+				locked.add(i);
+			}
+			rows[i] = Component.translatable("sorting_pipes.menu.t_row", i + 1,
+					Component.translatable("sorting_pipes.dir." + shape.slot(i).getSerializedName()),
+					Component.translatable("sorting_pipes.flow." + f.getSerializedName()));
+		}
+		Component title = Component.translatable("sorting_pipes.menu.t_title", rows[0], rows[1], rows[2]);
+		var filters = be.filterContainer(3, locked);
+		player.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, p) -> new dev.sortingpipes.menu.FilterMenu(
+				net.minecraft.world.inventory.MenuType.GENERIC_9x3, id, inv, filters, 3, locked, pos, this), title));
 	}
 
 	private static Component status(Level level, BlockPos pos, BlockState state) {

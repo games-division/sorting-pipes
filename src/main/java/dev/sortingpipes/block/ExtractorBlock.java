@@ -23,8 +23,19 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * (see PipeNodeBlockEntity) and sends them out of its OUT end like a pipe. It can't be flipped.
  */
 public class ExtractorBlock extends PipeBlock {
+	/** A filter is set: only matching items are pulled (blue exit dot). Kept in sync by the block entity. */
+	public static final net.minecraft.world.level.block.state.properties.BooleanProperty FILTERED =
+			net.minecraft.world.level.block.state.properties.BooleanProperty.create("filtered");
+
 	public ExtractorBlock(BlockBehaviour.Properties props) {
 		super(props);
+		registerDefaultState(defaultBlockState().setValue(FILTERED, false));
+	}
+
+	@Override
+	protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+		super.createBlockStateDefinition(builder);
+		builder.add(FILTERED);
 	}
 
 	@Override
@@ -45,11 +56,19 @@ public class ExtractorBlock extends PipeBlock {
 		return withConflict(level, pos, ends(defaultBlockState(), toClicked, intoNearbyContainer(level, pos, toClicked, out)));
 	}
 
-	/** No flipping: the funnel must stay on its container. Right-click (either way) shows the status. */
+	/** No flipping (the funnel must stay on its container). Right-click: status. Sneak + right-click: filter menu. */
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (level.isClientSide()) {
 			return InteractionResult.SUCCESS;
+		}
+		if (player.isSecondaryUseActive()
+				&& level.getBlockEntity(pos) instanceof dev.sortingpipes.block.entity.PipeNodeBlockEntity be) {
+			var filters = be.filterContainer(1, java.util.Set.of());
+			player.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, p) -> new dev.sortingpipes.menu.FilterMenu(
+					net.minecraft.world.inventory.MenuType.GENERIC_9x1, id, inv, filters, 1, java.util.Set.of(), pos, this),
+					net.minecraft.network.chat.Component.translatable("sorting_pipes.menu.extractor_title")));
+			return InteractionResult.SUCCESS_SERVER;
 		}
 		player.sendOverlayMessage(status(level, pos, state));
 		return InteractionResult.SUCCESS_SERVER;

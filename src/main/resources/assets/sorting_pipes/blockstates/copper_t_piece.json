@@ -30,17 +30,6 @@
       "when": {
         "shape": "x_up",
         "a": "out",
-        "status": "ok"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "shape": "x_up",
-        "a": "out",
         "status": "jammed"
       },
       "apply": {
@@ -56,6 +45,30 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out1_conflict",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "x_up",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "false"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "x_up",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "true"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
         "y": 90
       }
     },
@@ -83,18 +96,6 @@
       "when": {
         "shape": "x_up",
         "b": "out",
-        "status": "ok",
-        "a": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "shape": "x_up",
-        "b": "out",
         "status": "jammed",
         "a": "in"
       },
@@ -120,10 +121,24 @@
         "shape": "x_up",
         "b": "out",
         "status": "ok",
-        "a": "out"
+        "b_filtered": "false",
+        "a": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "x_up",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
         "y": 270
       }
     },
@@ -148,6 +163,32 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out2_conflict",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "x_up",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "false",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "x_up",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "y": 270
       }
     },
@@ -175,19 +216,6 @@
       "when": {
         "shape": "x_up",
         "c": "out",
-        "status": "ok",
-        "a": "in",
-        "b": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
-        "x": 270
-      }
-    },
-    {
-      "when": {
-        "shape": "x_up",
-        "c": "out",
         "status": "jammed",
         "a": "in",
         "b": "in"
@@ -215,11 +243,26 @@
         "shape": "x_up",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "in",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "x_up",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
         "x": 270
       }
     },
@@ -254,11 +297,26 @@
         "shape": "x_up",
         "c": "out",
         "status": "ok",
-        "a": "out",
-        "b": "in"
+        "c_filtered": "false",
+        "a": "in",
+        "b": "out"
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "x_up",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "x": 270
       }
     },
@@ -293,11 +351,26 @@
         "shape": "x_up",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "out",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out3_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "x_up",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "x": 270
       }
     },
@@ -330,6 +403,34 @@
     {
       "when": {
         "shape": "x_up",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "false",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_ok",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "x_up",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_filtered",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "x_up",
         "c_flange": "true"
       },
       "apply": {
@@ -344,17 +445,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "shape": "x_down",
-        "a": "out",
-        "status": "ok"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
         "y": 90
       }
     },
@@ -383,6 +473,30 @@
     {
       "when": {
         "shape": "x_down",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "false"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "x_down",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "true"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "x_down",
         "a_flange": "true"
       },
       "apply": {
@@ -397,18 +511,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "shape": "x_down",
-        "b": "out",
-        "status": "ok",
-        "a": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
         "y": 270
       }
     },
@@ -441,10 +543,24 @@
         "shape": "x_down",
         "b": "out",
         "status": "ok",
-        "a": "out"
+        "b_filtered": "false",
+        "a": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "x_down",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
         "y": 270
       }
     },
@@ -469,6 +585,32 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out2_conflict",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "x_down",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "false",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "x_down",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "y": 270
       }
     },
@@ -496,19 +638,6 @@
       "when": {
         "shape": "x_down",
         "c": "out",
-        "status": "ok",
-        "a": "in",
-        "b": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "shape": "x_down",
-        "c": "out",
         "status": "jammed",
         "a": "in",
         "b": "in"
@@ -536,11 +665,26 @@
         "shape": "x_down",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "in",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "x_down",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
         "x": 90
       }
     },
@@ -575,11 +719,26 @@
         "shape": "x_down",
         "c": "out",
         "status": "ok",
-        "a": "out",
-        "b": "in"
+        "c_filtered": "false",
+        "a": "in",
+        "b": "out"
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "x_down",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "x": 90
       }
     },
@@ -614,11 +773,26 @@
         "shape": "x_down",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "out",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out3_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "x_down",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "x": 90
       }
     },
@@ -651,6 +825,34 @@
     {
       "when": {
         "shape": "x_down",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "false",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_ok",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "x_down",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_filtered",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "x_down",
         "c_flange": "true"
       },
       "apply": {
@@ -665,17 +867,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "shape": "x_north",
-        "a": "out",
-        "status": "ok"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
         "y": 90
       }
     },
@@ -704,6 +895,30 @@
     {
       "when": {
         "shape": "x_north",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "false"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "x_north",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "true"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "x_north",
         "a_flange": "true"
       },
       "apply": {
@@ -718,18 +933,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "shape": "x_north",
-        "b": "out",
-        "status": "ok",
-        "a": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
         "y": 270
       }
     },
@@ -762,10 +965,24 @@
         "shape": "x_north",
         "b": "out",
         "status": "ok",
-        "a": "out"
+        "b_filtered": "false",
+        "a": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "x_north",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
         "y": 270
       }
     },
@@ -790,6 +1007,32 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out2_conflict",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "x_north",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "false",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "x_north",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "y": 270
       }
     },
@@ -810,18 +1053,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in"
-      }
-    },
-    {
-      "when": {
-        "shape": "x_north",
-        "c": "out",
-        "status": "ok",
-        "a": "in",
-        "b": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok"
       }
     },
     {
@@ -853,11 +1084,25 @@
         "shape": "x_north",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "in",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok"
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok"
+      }
+    },
+    {
+      "when": {
+        "shape": "x_north",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered"
       }
     },
     {
@@ -889,11 +1134,25 @@
         "shape": "x_north",
         "c": "out",
         "status": "ok",
-        "a": "out",
-        "b": "in"
+        "c_filtered": "false",
+        "a": "in",
+        "b": "out"
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out2_ok"
+      }
+    },
+    {
+      "when": {
+        "shape": "x_north",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered"
       }
     },
     {
@@ -925,11 +1184,25 @@
         "shape": "x_north",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "out",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out3_ok"
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok"
+      }
+    },
+    {
+      "when": {
+        "shape": "x_north",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered"
       }
     },
     {
@@ -959,6 +1232,32 @@
     {
       "when": {
         "shape": "x_north",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "false",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_ok"
+      }
+    },
+    {
+      "when": {
+        "shape": "x_north",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_filtered"
+      }
+    },
+    {
+      "when": {
+        "shape": "x_north",
         "c_flange": "true"
       },
       "apply": {
@@ -972,17 +1271,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "shape": "x_south",
-        "a": "out",
-        "status": "ok"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
         "y": 90
       }
     },
@@ -1011,6 +1299,30 @@
     {
       "when": {
         "shape": "x_south",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "false"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "x_south",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "true"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "x_south",
         "a_flange": "true"
       },
       "apply": {
@@ -1025,18 +1337,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "shape": "x_south",
-        "b": "out",
-        "status": "ok",
-        "a": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
         "y": 270
       }
     },
@@ -1069,10 +1369,24 @@
         "shape": "x_south",
         "b": "out",
         "status": "ok",
-        "a": "out"
+        "b_filtered": "false",
+        "a": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "x_south",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
         "y": 270
       }
     },
@@ -1097,6 +1411,32 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out2_conflict",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "x_south",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "false",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "x_south",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "y": 270
       }
     },
@@ -1124,19 +1464,6 @@
       "when": {
         "shape": "x_south",
         "c": "out",
-        "status": "ok",
-        "a": "in",
-        "b": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "shape": "x_south",
-        "c": "out",
         "status": "jammed",
         "a": "in",
         "b": "in"
@@ -1164,11 +1491,26 @@
         "shape": "x_south",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "in",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "x_south",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
         "y": 180
       }
     },
@@ -1203,11 +1545,26 @@
         "shape": "x_south",
         "c": "out",
         "status": "ok",
-        "a": "out",
-        "b": "in"
+        "c_filtered": "false",
+        "a": "in",
+        "b": "out"
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "x_south",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "y": 180
       }
     },
@@ -1242,11 +1599,26 @@
         "shape": "x_south",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "out",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out3_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "x_south",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "y": 180
       }
     },
@@ -1279,6 +1651,34 @@
     {
       "when": {
         "shape": "x_south",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "false",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_ok",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "x_south",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_filtered",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "x_south",
         "c_flange": "true"
       },
       "apply": {
@@ -1293,17 +1693,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in",
-        "x": 270
-      }
-    },
-    {
-      "when": {
-        "shape": "y_north",
-        "a": "out",
-        "status": "ok"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
         "x": 270
       }
     },
@@ -1332,6 +1721,30 @@
     {
       "when": {
         "shape": "y_north",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "false"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "y_north",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "true"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "y_north",
         "a_flange": "true"
       },
       "apply": {
@@ -1346,18 +1759,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "shape": "y_north",
-        "b": "out",
-        "status": "ok",
-        "a": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
         "x": 90
       }
     },
@@ -1390,10 +1791,24 @@
         "shape": "y_north",
         "b": "out",
         "status": "ok",
-        "a": "out"
+        "b_filtered": "false",
+        "a": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "y_north",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
         "x": 90
       }
     },
@@ -1424,6 +1839,32 @@
     {
       "when": {
         "shape": "y_north",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "false",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "y_north",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "y_north",
         "b_flange": "true"
       },
       "apply": {
@@ -1438,18 +1879,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in"
-      }
-    },
-    {
-      "when": {
-        "shape": "y_north",
-        "c": "out",
-        "status": "ok",
-        "a": "in",
-        "b": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok"
       }
     },
     {
@@ -1481,11 +1910,25 @@
         "shape": "y_north",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "in",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok"
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok"
+      }
+    },
+    {
+      "when": {
+        "shape": "y_north",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered"
       }
     },
     {
@@ -1517,11 +1960,25 @@
         "shape": "y_north",
         "c": "out",
         "status": "ok",
-        "a": "out",
-        "b": "in"
+        "c_filtered": "false",
+        "a": "in",
+        "b": "out"
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out2_ok"
+      }
+    },
+    {
+      "when": {
+        "shape": "y_north",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered"
       }
     },
     {
@@ -1553,11 +2010,25 @@
         "shape": "y_north",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "out",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out3_ok"
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok"
+      }
+    },
+    {
+      "when": {
+        "shape": "y_north",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered"
       }
     },
     {
@@ -1587,6 +2058,32 @@
     {
       "when": {
         "shape": "y_north",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "false",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_ok"
+      }
+    },
+    {
+      "when": {
+        "shape": "y_north",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_filtered"
+      }
+    },
+    {
+      "when": {
+        "shape": "y_north",
         "c_flange": "true"
       },
       "apply": {
@@ -1607,17 +2104,6 @@
       "when": {
         "shape": "y_south",
         "a": "out",
-        "status": "ok"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
-        "x": 270
-      }
-    },
-    {
-      "when": {
-        "shape": "y_south",
-        "a": "out",
         "status": "jammed"
       },
       "apply": {
@@ -1633,6 +2119,30 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out1_conflict",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "y_south",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "false"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "y_south",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "true"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
         "x": 270
       }
     },
@@ -1660,18 +2170,6 @@
       "when": {
         "shape": "y_south",
         "b": "out",
-        "status": "ok",
-        "a": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "shape": "y_south",
-        "b": "out",
         "status": "jammed",
         "a": "in"
       },
@@ -1697,10 +2195,24 @@
         "shape": "y_south",
         "b": "out",
         "status": "ok",
-        "a": "out"
+        "b_filtered": "false",
+        "a": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "y_south",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
         "x": 90
       }
     },
@@ -1725,6 +2237,32 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out2_conflict",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "y_south",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "false",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "y_south",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "x": 90
       }
     },
@@ -1752,19 +2290,6 @@
       "when": {
         "shape": "y_south",
         "c": "out",
-        "status": "ok",
-        "a": "in",
-        "b": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "shape": "y_south",
-        "c": "out",
         "status": "jammed",
         "a": "in",
         "b": "in"
@@ -1792,11 +2317,26 @@
         "shape": "y_south",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "in",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "y_south",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
         "y": 180
       }
     },
@@ -1831,11 +2371,26 @@
         "shape": "y_south",
         "c": "out",
         "status": "ok",
-        "a": "out",
-        "b": "in"
+        "c_filtered": "false",
+        "a": "in",
+        "b": "out"
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "y_south",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "y": 180
       }
     },
@@ -1870,11 +2425,26 @@
         "shape": "y_south",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "out",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out3_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "y_south",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "y": 180
       }
     },
@@ -1907,6 +2477,34 @@
     {
       "when": {
         "shape": "y_south",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "false",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_ok",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "y_south",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_filtered",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "y_south",
         "c_flange": "true"
       },
       "apply": {
@@ -1921,17 +2519,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in",
-        "x": 270
-      }
-    },
-    {
-      "when": {
-        "shape": "y_east",
-        "a": "out",
-        "status": "ok"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
         "x": 270
       }
     },
@@ -1960,6 +2547,30 @@
     {
       "when": {
         "shape": "y_east",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "false"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "y_east",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "true"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "y_east",
         "a_flange": "true"
       },
       "apply": {
@@ -1974,18 +2585,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "shape": "y_east",
-        "b": "out",
-        "status": "ok",
-        "a": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
         "x": 90
       }
     },
@@ -2018,10 +2617,24 @@
         "shape": "y_east",
         "b": "out",
         "status": "ok",
-        "a": "out"
+        "b_filtered": "false",
+        "a": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "y_east",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
         "x": 90
       }
     },
@@ -2046,6 +2659,32 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out2_conflict",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "y_east",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "false",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "y_east",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "x": 90
       }
     },
@@ -2073,19 +2712,6 @@
       "when": {
         "shape": "y_east",
         "c": "out",
-        "status": "ok",
-        "a": "in",
-        "b": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "shape": "y_east",
-        "c": "out",
         "status": "jammed",
         "a": "in",
         "b": "in"
@@ -2113,11 +2739,26 @@
         "shape": "y_east",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "in",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "y_east",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
         "y": 90
       }
     },
@@ -2152,11 +2793,26 @@
         "shape": "y_east",
         "c": "out",
         "status": "ok",
-        "a": "out",
-        "b": "in"
+        "c_filtered": "false",
+        "a": "in",
+        "b": "out"
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "y_east",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "y": 90
       }
     },
@@ -2191,11 +2847,26 @@
         "shape": "y_east",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "out",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out3_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "y_east",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "y": 90
       }
     },
@@ -2228,6 +2899,34 @@
     {
       "when": {
         "shape": "y_east",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "false",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_ok",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "y_east",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_filtered",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "y_east",
         "c_flange": "true"
       },
       "apply": {
@@ -2242,17 +2941,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in",
-        "x": 270
-      }
-    },
-    {
-      "when": {
-        "shape": "y_west",
-        "a": "out",
-        "status": "ok"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
         "x": 270
       }
     },
@@ -2281,6 +2969,30 @@
     {
       "when": {
         "shape": "y_west",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "false"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "y_west",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "true"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "y_west",
         "a_flange": "true"
       },
       "apply": {
@@ -2295,18 +3007,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "shape": "y_west",
-        "b": "out",
-        "status": "ok",
-        "a": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
         "x": 90
       }
     },
@@ -2339,10 +3039,24 @@
         "shape": "y_west",
         "b": "out",
         "status": "ok",
-        "a": "out"
+        "b_filtered": "false",
+        "a": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "y_west",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
         "x": 90
       }
     },
@@ -2367,6 +3081,32 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out2_conflict",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "y_west",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "false",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "y_west",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "x": 90
       }
     },
@@ -2394,19 +3134,6 @@
       "when": {
         "shape": "y_west",
         "c": "out",
-        "status": "ok",
-        "a": "in",
-        "b": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "shape": "y_west",
-        "c": "out",
         "status": "jammed",
         "a": "in",
         "b": "in"
@@ -2434,11 +3161,26 @@
         "shape": "y_west",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "in",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "y_west",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
         "y": 270
       }
     },
@@ -2473,11 +3215,26 @@
         "shape": "y_west",
         "c": "out",
         "status": "ok",
-        "a": "out",
-        "b": "in"
+        "c_filtered": "false",
+        "a": "in",
+        "b": "out"
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "y_west",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "y": 270
       }
     },
@@ -2512,11 +3269,26 @@
         "shape": "y_west",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "out",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out3_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "y_west",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "y": 270
       }
     },
@@ -2549,6 +3321,34 @@
     {
       "when": {
         "shape": "y_west",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "false",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_ok",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "y_west",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_filtered",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "y_west",
         "c_flange": "true"
       },
       "apply": {
@@ -2563,17 +3363,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "shape": "z_up",
-        "a": "out",
-        "status": "ok"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
         "y": 180
       }
     },
@@ -2596,6 +3385,30 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out1_conflict",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "z_up",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "false"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "z_up",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "true"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
         "y": 180
       }
     },
@@ -2616,17 +3429,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in"
-      }
-    },
-    {
-      "when": {
-        "shape": "z_up",
-        "b": "out",
-        "status": "ok",
-        "a": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok"
       }
     },
     {
@@ -2656,10 +3458,23 @@
         "shape": "z_up",
         "b": "out",
         "status": "ok",
-        "a": "out"
+        "b_filtered": "false",
+        "a": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok"
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok"
+      }
+    },
+    {
+      "when": {
+        "shape": "z_up",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered"
       }
     },
     {
@@ -2687,6 +3502,30 @@
     {
       "when": {
         "shape": "z_up",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "false",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok"
+      }
+    },
+    {
+      "when": {
+        "shape": "z_up",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered"
+      }
+    },
+    {
+      "when": {
+        "shape": "z_up",
         "b_flange": "true"
       },
       "apply": {
@@ -2700,19 +3539,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in",
-        "x": 270
-      }
-    },
-    {
-      "when": {
-        "shape": "z_up",
-        "c": "out",
-        "status": "ok",
-        "a": "in",
-        "b": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
         "x": 270
       }
     },
@@ -2747,11 +3573,26 @@
         "shape": "z_up",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "in",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "z_up",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
         "x": 270
       }
     },
@@ -2786,11 +3627,26 @@
         "shape": "z_up",
         "c": "out",
         "status": "ok",
-        "a": "out",
-        "b": "in"
+        "c_filtered": "false",
+        "a": "in",
+        "b": "out"
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "z_up",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "x": 270
       }
     },
@@ -2825,11 +3681,26 @@
         "shape": "z_up",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "out",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out3_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "z_up",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "x": 270
       }
     },
@@ -2862,6 +3733,34 @@
     {
       "when": {
         "shape": "z_up",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "false",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_ok",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "z_up",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_filtered",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "z_up",
         "c_flange": "true"
       },
       "apply": {
@@ -2876,17 +3775,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "shape": "z_down",
-        "a": "out",
-        "status": "ok"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
         "y": 180
       }
     },
@@ -2915,6 +3803,30 @@
     {
       "when": {
         "shape": "z_down",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "false"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "z_down",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "true"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "z_down",
         "a_flange": "true"
       },
       "apply": {
@@ -2929,17 +3841,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in"
-      }
-    },
-    {
-      "when": {
-        "shape": "z_down",
-        "b": "out",
-        "status": "ok",
-        "a": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok"
       }
     },
     {
@@ -2969,10 +3870,23 @@
         "shape": "z_down",
         "b": "out",
         "status": "ok",
-        "a": "out"
+        "b_filtered": "false",
+        "a": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok"
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok"
+      }
+    },
+    {
+      "when": {
+        "shape": "z_down",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered"
       }
     },
     {
@@ -3000,6 +3914,30 @@
     {
       "when": {
         "shape": "z_down",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "false",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok"
+      }
+    },
+    {
+      "when": {
+        "shape": "z_down",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered"
+      }
+    },
+    {
+      "when": {
+        "shape": "z_down",
         "b_flange": "true"
       },
       "apply": {
@@ -3013,19 +3951,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "shape": "z_down",
-        "c": "out",
-        "status": "ok",
-        "a": "in",
-        "b": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
         "x": 90
       }
     },
@@ -3060,11 +3985,26 @@
         "shape": "z_down",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "in",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "z_down",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
         "x": 90
       }
     },
@@ -3099,11 +4039,26 @@
         "shape": "z_down",
         "c": "out",
         "status": "ok",
-        "a": "out",
-        "b": "in"
+        "c_filtered": "false",
+        "a": "in",
+        "b": "out"
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "z_down",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "x": 90
       }
     },
@@ -3138,11 +4093,26 @@
         "shape": "z_down",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "out",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out3_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "z_down",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "x": 90
       }
     },
@@ -3175,6 +4145,34 @@
     {
       "when": {
         "shape": "z_down",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "false",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_ok",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "z_down",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_filtered",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "z_down",
         "c_flange": "true"
       },
       "apply": {
@@ -3189,17 +4187,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "shape": "z_east",
-        "a": "out",
-        "status": "ok"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
         "y": 180
       }
     },
@@ -3228,6 +4215,30 @@
     {
       "when": {
         "shape": "z_east",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "false"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "z_east",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "true"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "z_east",
         "a_flange": "true"
       },
       "apply": {
@@ -3242,17 +4253,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in"
-      }
-    },
-    {
-      "when": {
-        "shape": "z_east",
-        "b": "out",
-        "status": "ok",
-        "a": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok"
       }
     },
     {
@@ -3282,10 +4282,23 @@
         "shape": "z_east",
         "b": "out",
         "status": "ok",
-        "a": "out"
+        "b_filtered": "false",
+        "a": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok"
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok"
+      }
+    },
+    {
+      "when": {
+        "shape": "z_east",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered"
       }
     },
     {
@@ -3313,6 +4326,30 @@
     {
       "when": {
         "shape": "z_east",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "false",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok"
+      }
+    },
+    {
+      "when": {
+        "shape": "z_east",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered"
+      }
+    },
+    {
+      "when": {
+        "shape": "z_east",
         "b_flange": "true"
       },
       "apply": {
@@ -3326,19 +4363,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "shape": "z_east",
-        "c": "out",
-        "status": "ok",
-        "a": "in",
-        "b": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
         "y": 90
       }
     },
@@ -3373,11 +4397,26 @@
         "shape": "z_east",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "in",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "z_east",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
         "y": 90
       }
     },
@@ -3412,11 +4451,26 @@
         "shape": "z_east",
         "c": "out",
         "status": "ok",
-        "a": "out",
-        "b": "in"
+        "c_filtered": "false",
+        "a": "in",
+        "b": "out"
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "z_east",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "y": 90
       }
     },
@@ -3451,11 +4505,26 @@
         "shape": "z_east",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "out",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out3_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "z_east",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "y": 90
       }
     },
@@ -3488,6 +4557,34 @@
     {
       "when": {
         "shape": "z_east",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "false",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_ok",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "z_east",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_filtered",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "z_east",
         "c_flange": "true"
       },
       "apply": {
@@ -3502,17 +4599,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "shape": "z_west",
-        "a": "out",
-        "status": "ok"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
         "y": 180
       }
     },
@@ -3541,6 +4627,30 @@
     {
       "when": {
         "shape": "z_west",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "false"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "z_west",
+        "a": "out",
+        "status": "ok",
+        "a_filtered": "true"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "z_west",
         "a_flange": "true"
       },
       "apply": {
@@ -3555,17 +4665,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in"
-      }
-    },
-    {
-      "when": {
-        "shape": "z_west",
-        "b": "out",
-        "status": "ok",
-        "a": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok"
       }
     },
     {
@@ -3595,10 +4694,23 @@
         "shape": "z_west",
         "b": "out",
         "status": "ok",
-        "a": "out"
+        "b_filtered": "false",
+        "a": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok"
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok"
+      }
+    },
+    {
+      "when": {
+        "shape": "z_west",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered"
       }
     },
     {
@@ -3626,6 +4738,30 @@
     {
       "when": {
         "shape": "z_west",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "false",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok"
+      }
+    },
+    {
+      "when": {
+        "shape": "z_west",
+        "b": "out",
+        "status": "ok",
+        "b_filtered": "true",
+        "a": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered"
+      }
+    },
+    {
+      "when": {
+        "shape": "z_west",
         "b_flange": "true"
       },
       "apply": {
@@ -3639,19 +4775,6 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_in",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "shape": "z_west",
-        "c": "out",
-        "status": "ok",
-        "a": "in",
-        "b": "in"
-      },
-      "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
         "y": 270
       }
     },
@@ -3686,11 +4809,26 @@
         "shape": "z_west",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "in",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out1_ok",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "z_west",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out1_filtered",
         "y": 270
       }
     },
@@ -3725,11 +4863,26 @@
         "shape": "z_west",
         "c": "out",
         "status": "ok",
-        "a": "out",
-        "b": "in"
+        "c_filtered": "false",
+        "a": "in",
+        "b": "out"
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "z_west",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "in",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "y": 270
       }
     },
@@ -3764,11 +4917,26 @@
         "shape": "z_west",
         "c": "out",
         "status": "ok",
+        "c_filtered": "false",
         "a": "out",
-        "b": "out"
+        "b": "in"
       },
       "apply": {
-        "model": "sorting_pipes:block/copper_t_arm_out3_ok",
+        "model": "sorting_pipes:block/copper_t_arm_out2_ok",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "z_west",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "in"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out2_filtered",
         "y": 270
       }
     },
@@ -3795,6 +4963,34 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm_out3_conflict",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "z_west",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "false",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_ok",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "z_west",
+        "c": "out",
+        "status": "ok",
+        "c_filtered": "true",
+        "a": "out",
+        "b": "out"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_t_arm_out3_filtered",
         "y": 270
       }
     },

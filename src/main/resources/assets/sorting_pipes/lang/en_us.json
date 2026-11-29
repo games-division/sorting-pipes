@@ -18,5 +18,9 @@
   "sorting_pipes.status.click_arm": "Click one of the T piece's arms to flip it",
   "sorting_pipes.status.jammed": "§6Jammed",
   "block.sorting_pipes.copper_extractor": "Copper Extractor",
-  "sorting_pipes.status.extractor": "Copper extractor · from %s → out %s · %s/%s items · %s"
+  "sorting_pipes.status.extractor": "Copper extractor · from %s → out %s · %s/%s items · %s",
+  "sorting_pipes.menu.t_title": "T filters: %s  %s  %s",
+  "sorting_pipes.menu.t_row": "%s=%s·%s",
+  "sorting_pipes.menu.extractor_title": "Extractor filter (empty = pull everything)",
+  "sorting_pipes.menu.locked_row": "In-arm (no filter)"
 }

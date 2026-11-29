@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 package dev.sortingpipes;
 
+import dev.sortingpipes.registry.ModBlockEntities;
 import dev.sortingpipes.registry.ModBlocks;
 import dev.sortingpipes.registry.ModCreativeTab;
 import net.fabricmc.api.ModInitializer;
@@ -21,6 +22,7 @@ public final class SortingPipes implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		ModBlocks.init();
+		ModBlockEntities.init();
 		ModCreativeTab.init();
 		LOGGER.info("Sorting Pipes loaded");
 	}

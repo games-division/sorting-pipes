@@ -21,7 +21,13 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
+import dev.sortingpipes.block.entity.PipeNodeBlockEntity;
+import dev.sortingpipes.registry.ModBlockEntities;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -38,20 +44,20 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * {@link Flow} (in/out). It orients itself towards neighbouring pipes until three arms are joined, then locks.
  * Right-click an arm (empty hand) to flip that arm.
  */
-public class TPieceBlock extends Block {
+public class TPieceBlock extends Block implements EntityBlock {
 	public static final EnumProperty<TShape> SHAPE = EnumProperty.create("shape", TShape.class);
 	public static final List<EnumProperty<Flow>> FLOWS = List.of(
 			EnumProperty.create("a", Flow.class), EnumProperty.create("b", Flow.class), EnumProperty.create("c", Flow.class));
 	public static final List<BooleanProperty> FLANGES = List.of(
 			BooleanProperty.create("a_flange"), BooleanProperty.create("b_flange"), BooleanProperty.create("c_flange"));
-	/** Red exit arrows: an arm disagrees with what it's joined to, or the T has no way in / no way out. */
-	public static final BooleanProperty CONFLICT = BooleanProperty.create("conflict");
+	/** ok / jammed (amber) / conflict (red: an arm disagrees with what it's joined to, or no way in / out). */
+	public static final EnumProperty<PipeStatus> STATUS = EnumProperty.create("status", PipeStatus.class);
 
 	private static final VoxelShape HUB = Block.box(4, 4, 4, 12, 12, 12);
 
 	public TPieceBlock(BlockBehaviour.Properties props) {
 		super(props);
-		BlockState s = stateDefinition.any().setValue(SHAPE, TShape.Z_EAST).setValue(CONFLICT, false);
+		BlockState s = stateDefinition.any().setValue(SHAPE, TShape.Z_EAST).setValue(STATUS, PipeStatus.OK);
 		for (int i = 0; i < 3; i++) {
 			s = s.setValue(FLOWS.get(i), i == 1 ? Flow.IN : Flow.OUT).setValue(FLANGES.get(i), true);
 		}
@@ -60,7 +66,7 @@ public class TPieceBlock extends Block {
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(SHAPE, CONFLICT);
+		builder.add(SHAPE, STATUS);
 		FLOWS.forEach(builder::add);
 		FLANGES.forEach(builder::add);
 	}
@@ -180,7 +186,9 @@ public class TPieceBlock extends Block {
 				mismatch = true;
 			}
 		}
-		return s.setValue(CONFLICT, mismatch || !anyIn || !anyOut);
+		boolean conflict = mismatch || !anyIn || !anyOut;
+		return s.setValue(STATUS, conflict ? PipeStatus.CONFLICT
+				: s.getValue(STATUS) == PipeStatus.JAMMED ? PipeStatus.JAMMED : PipeStatus.OK);
 	}
 
 	@Override
@@ -268,6 +276,26 @@ public class TPieceBlock extends Block {
 
 	// ---- shape ---------------------------------------------------------------------------------
 
+	// ---- block entity: items in transit -------------------------------------------------------
+
+	@Override
+	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+		return new PipeNodeBlockEntity(pos, state);
+	}
+
+	@Override
+	@SuppressWarnings("unchecked")
+	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+		if (level.isClientSide() || type != ModBlockEntities.PIPE_NODE) {
+			return null;
+		}
+		return (BlockEntityTicker<T>) (BlockEntityTicker<PipeNodeBlockEntity>) PipeNodeBlockEntity::serverTick;
+	}
+
+	private static int itemsIn(Level level, BlockPos pos) {
+		return level.getBlockEntity(pos) instanceof PipeNodeBlockEntity be ? be.itemCount() : 0;
+	}
+
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
 		VoxelShape shape = HUB;
@@ -304,7 +332,7 @@ public class TPieceBlock extends Block {
 		}
 		TShape shape = state.getValue(SHAPE);
 		if (player.isSecondaryUseActive()) {
-			player.sendOverlayMessage(status(state));
+			player.sendOverlayMessage(status(level, pos, state));
 			return InteractionResult.SUCCESS_SERVER;
 		}
 		// Which arm was clicked: the direction from the block centre with the largest offset.
@@ -319,11 +347,11 @@ public class TPieceBlock extends Block {
 		level.setBlock(pos, flipped, Block.UPDATE_ALL);
 		level.scheduleTick(pos, this, 1);
 		level.playSound(null, pos, SoundEvents.COPPER_BULB_TURN_ON, SoundSource.BLOCKS, 0.6f, 1.2f);
-		player.sendOverlayMessage(status(flipped));
+		player.sendOverlayMessage(status(level, pos, flipped));
 		return InteractionResult.SUCCESS_SERVER;
 	}
 
-	private static Component status(BlockState state) {
+	private static Component status(Level level, BlockPos pos, BlockState state) {
 		TShape shape = state.getValue(SHAPE);
 		Component[] arms = new Component[3];
 		for (int i = 0; i < 3; i++) {
@@ -332,6 +360,7 @@ public class TPieceBlock extends Block {
 					Component.translatable("sorting_pipes.flow." + state.getValue(FLOWS.get(i)).getSerializedName()));
 		}
 		return Component.translatable("sorting_pipes.status.t_piece", arms[0], arms[1], arms[2],
-				Component.translatable(state.getValue(CONFLICT) ? "sorting_pipes.status.conflict" : "sorting_pipes.status.ok"));
+				itemsIn(level, pos), PipeNodeBlockEntity.CAPACITY,
+				Component.translatable("sorting_pipes.status." + state.getValue(STATUS).getSerializedName()));
 	}
 }

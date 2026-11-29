@@ -18,7 +18,13 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
+import dev.sortingpipes.block.entity.PipeNodeBlockEntity;
+import dev.sortingpipes.registry.ModBlockEntities;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -33,11 +39,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * A two-ended directional copper pipe: items enter through {@link #IN} and leave through {@link #OUT}.
  * Straight when the ends are opposite, a bend otherwise. No automatic junctions (that's the T piece's job).
  */
-public class PipeBlock extends Block {
+public class PipeBlock extends Block implements EntityBlock {
 	public static final EnumProperty<Direction> IN = EnumProperty.create("in", Direction.class);
 	public static final EnumProperty<Direction> OUT = EnumProperty.create("out", Direction.class);
-	/** True when a connected neighbour pipe disagrees with this pipe's direction (red arrows). */
-	public static final BooleanProperty CONFLICT = BooleanProperty.create("conflict");
+	/** Exit dot colour: ok (green), jammed (amber, set by the block entity), conflict (red). */
+	public static final EnumProperty<PipeStatus> STATUS = EnumProperty.create("status", PipeStatus.class);
 	/** Draw a flange on that end: true unless the end is joined to another pipe or T piece. */
 	public static final BooleanProperty IN_FLANGE = BooleanProperty.create("in_flange");
 	public static final BooleanProperty OUT_FLANGE = BooleanProperty.create("out_flange");
@@ -47,13 +53,33 @@ public class PipeBlock extends Block {
 	public PipeBlock(BlockBehaviour.Properties props) {
 		super(props);
 		registerDefaultState(stateDefinition.any()
-				.setValue(IN, Direction.SOUTH).setValue(OUT, Direction.NORTH).setValue(CONFLICT, false)
+				.setValue(IN, Direction.SOUTH).setValue(OUT, Direction.NORTH).setValue(STATUS, PipeStatus.OK)
 				.setValue(IN_FLANGE, true).setValue(OUT_FLANGE, true));
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(IN, OUT, CONFLICT, IN_FLANGE, OUT_FLANGE);
+		builder.add(IN, OUT, STATUS, IN_FLANGE, OUT_FLANGE);
+	}
+
+	// ---- block entity: items in transit -------------------------------------------------------
+
+	@Override
+	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+		return new PipeNodeBlockEntity(pos, state);
+	}
+
+	@Override
+	@SuppressWarnings("unchecked")
+	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+		if (level.isClientSide() || type != ModBlockEntities.PIPE_NODE) {
+			return null;
+		}
+		return (BlockEntityTicker<T>) (BlockEntityTicker<PipeNodeBlockEntity>) PipeNodeBlockEntity::serverTick;
+	}
+
+	private static int itemsIn(Level level, BlockPos pos) {
+		return level.getBlockEntity(pos) instanceof PipeNodeBlockEntity be ? be.itemCount() : 0;
 	}
 
 	@Override
@@ -304,7 +330,9 @@ public class PipeBlock extends Block {
 
 	/** Recompute everything that depends on the neighbours: conflict arrow and which ends get a flange. */
 	public static BlockState withConflict(BlockGetter level, BlockPos pos, BlockState state) {
-		return state.setValue(CONFLICT, hasConflict(level, pos, state))
+		PipeStatus status = hasConflict(level, pos, state) ? PipeStatus.CONFLICT
+				: state.getValue(STATUS) == PipeStatus.JAMMED ? PipeStatus.JAMMED : PipeStatus.OK;
+		return state.setValue(STATUS, status)
 				.setValue(IN_FLANGE, !PipeConnections.joinedToPipe(level, pos, state.getValue(IN)))
 				.setValue(OUT_FLANGE, !PipeConnections.joinedToPipe(level, pos, state.getValue(OUT)));
 	}
@@ -329,22 +357,21 @@ public class PipeBlock extends Block {
 			return InteractionResult.SUCCESS;
 		}
 		if (player.isSecondaryUseActive()) {
-			player.sendOverlayMessage(status(state));
+			player.sendOverlayMessage(status(level, pos, state));
 			return InteractionResult.SUCCESS_SERVER;
 		}
 		BlockState reversed = withConflict(level, pos, ends(state, state.getValue(OUT), state.getValue(IN)));
 		level.setBlock(pos, reversed, Block.UPDATE_ALL); // neighbours re-check their conflict via updateShape
 		level.playSound(null, pos, SoundEvents.COPPER_BULB_TURN_ON, SoundSource.BLOCKS, 0.6f, 1.2f);
-		player.sendOverlayMessage(status(reversed));
+		player.sendOverlayMessage(status(level, pos, reversed));
 		return InteractionResult.SUCCESS_SERVER;
 	}
 
-	private static Component status(BlockState state) {
-		// Item count and copper stage are placeholders until item movement and oxidation land.
+	private static Component status(Level level, BlockPos pos, BlockState state) {
 		return Component.translatable("sorting_pipes.status.pipe",
 				Component.translatable("sorting_pipes.dir." + state.getValue(IN).getSerializedName()),
 				Component.translatable("sorting_pipes.dir." + state.getValue(OUT).getSerializedName()),
-				0, 4,
-				Component.translatable(state.getValue(CONFLICT) ? "sorting_pipes.status.conflict" : "sorting_pipes.status.ok"));
+				itemsIn(level, pos), PipeNodeBlockEntity.CAPACITY,
+				Component.translatable("sorting_pipes.status." + state.getValue(STATUS).getSerializedName()));
 	}
 }

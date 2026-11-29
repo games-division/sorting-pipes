@@ -166,7 +166,20 @@ public class PipeBlock extends Block implements EntityBlock {
 				}
 			}
 		}
-		return withConflict(level, pos, ends(defaultBlockState(), in, out));
+		return withConflict(level, pos, ends(defaultBlockState(), in, intoNearbyContainer(level, pos, in, out)));
+	}
+
+	/** If the exit end {@code out} would be loose, aim it at a container beside us instead (if there is one). */
+	private static Direction intoNearbyContainer(BlockGetter level, BlockPos pos, Direction in, Direction out) {
+		if (!isLooseEnd(level, pos, out)) {
+			return out;
+		}
+		for (Direction d : Direction.values()) {
+			if (d != in && PipeConnections.isContainer(level, pos.relative(d))) {
+				return d;
+			}
+		}
+		return out;
 	}
 
 	/**
@@ -246,7 +259,8 @@ public class PipeBlock extends Block implements EntityBlock {
 			in = out;
 			out = tmp;
 		}
-		return withConflict(ctx.getLevel(), ctx.getClickedPos(), ends(defaultBlockState(), in, out));
+		return withConflict(ctx.getLevel(), ctx.getClickedPos(),
+				ends(defaultBlockState(), in, intoNearbyContainer(ctx.getLevel(), ctx.getClickedPos(), in, out)));
 	}
 
 	/** After placing, bend a neighbouring pipe's loose end round to meet us (if it isn't joined already). */
@@ -340,6 +354,11 @@ public class PipeBlock extends Block implements EntityBlock {
 	@Override
 	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
 			Direction dir, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+		// A loose exit end turns into a container that appears beside us (passing pipes with both ends joined don't).
+		if (dir != state.getValue(IN) && dir != state.getValue(OUT)
+				&& isLooseEnd(level, pos, state.getValue(OUT)) && PipeConnections.isContainer(level, neighborPos)) {
+			state = state.setValue(OUT, dir);
+		}
 		return withConflict(level, pos, state);
 	}
 

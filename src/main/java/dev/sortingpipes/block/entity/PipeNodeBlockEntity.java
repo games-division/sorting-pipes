@@ -53,9 +53,11 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		).apply(i, Entry::new));
 	}
 
-	/** Filter rows: T piece = one row per arm slot (a, b, c); extractor = row 0. Ghost copies (1 item each). */
-	public static final int FILTER_ROWS = 3;
-	private final ItemStack[] filters = new ItemStack[FILTER_ROWS * 9];
+	/** Filters per arm slot (T: a, b, c; extractor: 0), FilterLayout.PER_ARM (64) ghost copies each. */
+	public static final int FILTER_ARMS = 3;
+	private static final int PER_ARM = dev.sortingpipes.menu.FilterLayout.PER_ARM;
+	private static final int PER_PAGE = dev.sortingpipes.menu.FilterLayout.PER_PAGE;
+	private final ItemStack[] filters = new ItemStack[FILTER_ARMS * PER_ARM];
 	{
 		java.util.Arrays.fill(filters, ItemStack.EMPTY);
 	}
@@ -67,19 +69,19 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		).apply(i, FilterEntry::new));
 	}
 
-	public boolean hasFilter(int row) {
-		for (int i = 0; i < 9; i++) {
-			if (!filters[row * 9 + i].isEmpty()) {
+	public boolean hasFilter(int arm) {
+		for (int i = 0; i < PER_ARM; i++) {
+			if (!filters[arm * PER_ARM + i].isEmpty()) {
 				return true;
 			}
 		}
 		return false;
 	}
 
-	/** Does {@code stack} match this row's filter? (Matching is by item type.) An empty row matches nothing. */
-	public boolean matches(int row, ItemStack stack) {
-		for (int i = 0; i < 9; i++) {
-			ItemStack f = filters[row * 9 + i];
+	/** Does {@code stack} match this arm's filter? (By item type.) An empty filter matches nothing. */
+	public boolean matches(int arm, ItemStack stack) {
+		for (int i = 0; i < PER_ARM; i++) {
+			ItemStack f = filters[arm * PER_ARM + i];
 			if (!f.isEmpty() && ItemStack.isSameItem(f, stack)) {
 				return true;
 			}
@@ -87,33 +89,33 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		return false;
 	}
 
-	/** Container view of {@code rows} filter rows for the filter menu; writes go straight to this block entity. */
-	public net.minecraft.world.Container filterContainer(int rows, java.util.Set<Integer> lockedRows) {
+	/**
+	 * The visible page of each arm's filter, as a container for the filter menu: slot (arm * 16 + i) shows filter
+	 * entry (arm * 64 + page * 16 + i). Writes go straight to this block entity.
+	 */
+	public net.minecraft.world.Container filterView(int arms, net.minecraft.world.inventory.ContainerData pages) {
 		PipeNodeBlockEntity be = this;
-		return new net.minecraft.world.SimpleContainer(rows * 9) {
-			{
-				for (int i = 0; i < rows * 9; i++) {
-					super.setItem(i, lockedRows.contains(i / 9) ? lockedMarker() : be.filters[i].copy());
-				}
+		return new net.minecraft.world.Container() {
+			private int index(int slot) {
+				int arm = slot / PER_PAGE;
+				return arm * PER_ARM + pages.get(arm) * PER_PAGE + slot % PER_PAGE;
 			}
+
+			@Override public int getContainerSize() { return arms * PER_PAGE; }
+			@Override public boolean isEmpty() { return false; }
+			@Override public ItemStack getItem(int slot) { return be.filters[index(slot)]; }
+			@Override public ItemStack removeItem(int slot, int amount) { return ItemStack.EMPTY; }
+			@Override public ItemStack removeItemNoUpdate(int slot) { return ItemStack.EMPTY; }
+			@Override public void setChanged() { be.setChanged(); }
+			@Override public boolean stillValid(Player player) { return true; }
+			@Override public void clearContent() {}
 
 			@Override
 			public void setItem(int slot, ItemStack stack) {
-				if (lockedRows.contains(slot / 9)) {
-					return;
-				}
-				super.setItem(slot, stack);
-				be.filters[slot] = stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1);
+				be.filters[index(slot)] = stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1);
 				be.filtersChanged();
 			}
 		};
-	}
-
-	private static ItemStack lockedMarker() {
-		ItemStack s = new ItemStack(net.minecraft.world.item.Items.BARRIER);
-		s.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
-				net.minecraft.network.chat.Component.translatable("sorting_pipes.menu.locked_row"));
-		return s;
 	}
 
 	/** Save, and update the block's blue "filtered" flags. */
@@ -335,6 +337,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		entries.forEach(list::add);
 		out.putLong("next_seq", nextSeq);
 		out.putInt("round_robin", roundRobin);
+		out.putInt("filter_layout", 2);
 		var fl = out.list("filters", FilterEntry.CODEC);
 		for (int i = 0; i < filters.length; i++) {
 			if (!filters[i].isEmpty()) {
@@ -351,9 +354,11 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		nextSeq = in.getLongOr("next_seq", 0L);
 		roundRobin = in.getIntOr("round_robin", 0);
 		java.util.Arrays.fill(filters, ItemStack.EMPTY);
+		boolean oldLayout = in.getIntOr("filter_layout", 1) < 2; // 0.6.0 stored 3 rows of 9
 		for (FilterEntry e : in.listOrEmpty("filters", FilterEntry.CODEC)) {
-			if (e.slot() >= 0 && e.slot() < filters.length) {
-				filters[e.slot()] = e.stack();
+			int slot = oldLayout ? (e.slot() / 9) * PER_ARM + e.slot() % 9 : e.slot();
+			if (slot >= 0 && slot < filters.length) {
+				filters[slot] = e.stack();
 			}
 		}
 	}

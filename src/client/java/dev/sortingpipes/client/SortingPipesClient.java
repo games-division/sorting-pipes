@@ -3,11 +3,14 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 package dev.sortingpipes.client;
 
+import dev.sortingpipes.registry.ModMenus;
 import net.fabricmc.api.ClientModInitializer;
+import net.minecraft.client.gui.screens.MenuScreens;
 
-/** Client-only setup (rendering, menus). Empty in stage 1. */
+/** Client-only setup: the filter panel screen. */
 public final class SortingPipesClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		MenuScreens.register(ModMenus.FILTER, FilterScreen::new);
 	}
 }

@@ -64,10 +64,9 @@ public class ExtractorBlock extends PipeBlock {
 		}
 		if (player.isSecondaryUseActive()
 				&& level.getBlockEntity(pos) instanceof dev.sortingpipes.block.entity.PipeNodeBlockEntity be) {
-			var filters = be.filterContainer(1, java.util.Set.of());
-			player.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, p) -> new dev.sortingpipes.menu.FilterMenu(
-					net.minecraft.world.inventory.MenuType.GENERIC_9x1, id, inv, filters, 1, java.util.Set.of(), pos, this),
-					net.minecraft.network.chat.Component.translatable("sorting_pipes.menu.extractor_title")));
+			var layout = new dev.sortingpipes.menu.FilterLayout(pos, true, state.getValue(OUT).ordinal(), 1);
+			dev.sortingpipes.registry.ModMenus.open(player, be, layout,
+					net.minecraft.network.chat.Component.translatable("sorting_pipes.menu.extractor_title"));
 			return InteractionResult.SUCCESS_SERVER;
 		}
 		player.sendOverlayMessage(status(level, pos, state));

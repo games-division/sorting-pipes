@@ -3,68 +3,117 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 package dev.sortingpipes.menu;
 
-import java.util.Set;
-import net.minecraft.core.BlockPos;
+import dev.sortingpipes.block.entity.PipeNodeBlockEntity;
+import dev.sortingpipes.registry.ModMenus;
 import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.ContainerInput;
-import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.SimpleContainerData;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 
 /**
- * Ghost-slot filter menu on top of the vanilla chest screen (so clients without the mod can use it too).
- * Filter slots never hold real items: clicking with an item stores a 1-item copy, clicking empty-handed clears it.
- * Shift-clicking an item in your inventory copies it into the next free filter slot. Locked rows (a T piece's IN
- * arms) can't be edited. All of this happens on the server; the client just shows what the server sends.
+ * Filter panel menu: one 4x4 ghost grid per arm (T piece: 3, extractor: 1), each with 4 pages.
+ * Ghost slots never hold real items: clicking with an item stores a 1-item copy, clicking empty-handed clears it,
+ * shift-clicking an inventory item copies it into the first free slot. IN arms are greyed out and locked.
+ * Page buttons use the vanilla menu-button packet: id = arm * 2 + (0 = previous, 1 = next).
  */
-public class FilterMenu extends ChestMenu {
-	private final Container filters;
-	private final int filterSlots;
-	private final Set<Integer> lockedRows;
-	private final BlockPos pos;
-	private final Block block;
+public class FilterMenu extends AbstractContainerMenu {
+	private final FilterLayout layout;
+	private final Container grid;       // arms * 16 visible ghost slots
+	private final ContainerData pages;  // current page per arm (synced to the client)
+	private final PipeNodeBlockEntity be; // null on the client
 
-	public FilterMenu(MenuType<?> type, int id, Inventory inv, Container filters, int rows, Set<Integer> lockedRows,
-			BlockPos pos, Block block) {
-		super(type, id, inv, filters, rows);
-		this.filters = filters;
-		this.filterSlots = rows * 9;
-		this.lockedRows = lockedRows;
-		this.pos = pos;
-		this.block = block;
+	/** Client side: created from the opening data; contents arrive through normal slot syncing. */
+	public static FilterMenu client(int id, Inventory inv, FilterLayout layout) {
+		return new FilterMenu(id, inv, layout, null, new SimpleContainerData(3));
 	}
 
-	private boolean isLocked(int slot) {
-		return lockedRows.contains(slot / 9);
+	/** Server side. */
+	public static FilterMenu server(int id, Inventory inv, FilterLayout layout, PipeNodeBlockEntity be) {
+		return new FilterMenu(id, inv, layout, be, new SimpleContainerData(3));
+	}
+
+	private FilterMenu(int id, Inventory inv, FilterLayout layout, PipeNodeBlockEntity be, ContainerData pages) {
+		super(ModMenus.FILTER, id);
+		this.layout = layout;
+		this.be = be;
+		this.pages = pages;
+		int arms = layout.arms();
+		this.grid = be == null ? new SimpleContainer(arms * FilterLayout.PER_PAGE) : be.filterView(arms, pages);
+
+		for (int arm = 0; arm < arms; arm++) {
+			boolean locked = !layout.isOut(arm);
+			for (int i = 0; i < FilterLayout.PER_PAGE; i++) {
+				int x = layout.gridX(arm) + (i % 4) * FilterLayout.SLOT + 1;
+				int y = layout.gridY(arm) + (i / 4) * FilterLayout.SLOT + 1;
+				addSlot(new GhostSlot(grid, arm * FilterLayout.PER_PAGE + i, x, y, locked));
+			}
+		}
+		for (int row = 0; row < 3; row++) {
+			for (int col = 0; col < 9; col++) {
+				addSlot(new Slot(inv, col + row * 9 + 9, layout.invX() + col * 18 + 1, layout.invY() + row * 18 + 1));
+			}
+		}
+		for (int col = 0; col < 9; col++) {
+			addSlot(new Slot(inv, col, layout.invX() + col * 18 + 1, layout.invY() + 58 + 1));
+		}
+		addDataSlots(pages);
+	}
+
+	public FilterLayout layout() {
+		return layout;
+	}
+
+	public int page(int arm) {
+		return pages.get(arm);
+	}
+
+	private int ghostCount() {
+		return layout.arms() * FilterLayout.PER_PAGE;
 	}
 
 	@Override
 	public void clicked(int slotId, int button, ContainerInput input, Player player) {
-		if (slotId >= 0 && slotId < filterSlots) {
-			if (!isLocked(slotId) && (input == ContainerInput.PICKUP || input == ContainerInput.QUICK_MOVE)) {
+		if (slotId >= 0 && slotId < ghostCount()) {
+			GhostSlot slot = (GhostSlot) slots.get(slotId);
+			if (!slot.locked && (input == ContainerInput.PICKUP || input == ContainerInput.QUICK_MOVE)) {
 				ItemStack carried = getCarried();
-				filters.setItem(slotId, carried.isEmpty() ? ItemStack.EMPTY : carried.copyWithCount(1));
+				grid.setItem(slotId, carried.isEmpty() ? ItemStack.EMPTY : carried.copyWithCount(1));
 			}
-			broadcastFullState(); // put the client's view back in line with ours (the vanilla client predicts a pickup)
+			broadcastChanges();
 			return;
 		}
-		if (slotId >= filterSlots && input == ContainerInput.QUICK_MOVE) {
+		if (slotId >= ghostCount() && input == ContainerInput.QUICK_MOVE) {
 			ItemStack stack = slots.get(slotId).getItem();
 			if (!stack.isEmpty()) {
-				for (int i = 0; i < filterSlots; i++) {
-					if (!isLocked(i) && filters.getItem(i).isEmpty()) {
-						filters.setItem(i, stack.copyWithCount(1));
+				for (int i = 0; i < ghostCount(); i++) {
+					if (!((GhostSlot) slots.get(i)).locked && grid.getItem(i).isEmpty()) {
+						grid.setItem(i, stack.copyWithCount(1));
 						break;
 					}
 				}
 			}
-			broadcastFullState();
-			return; // the real item stays in the player's inventory
+			broadcastChanges();
+			return; // the real item stays put
 		}
 		super.clicked(slotId, button, input, player);
+	}
+
+	@Override
+	public boolean clickMenuButton(Player player, int id) {
+		int arm = id / 2;
+		if (arm < 0 || arm >= layout.arms()) {
+			return false;
+		}
+		int delta = id % 2 == 0 ? -1 : 1;
+		pages.set(arm, Math.floorMod(pages.get(arm) + delta, FilterLayout.PAGES));
+		broadcastChanges(); // the grid view now reads the new page, so changed slots get re-sent
+		return true;
 	}
 
 	@Override
@@ -74,7 +123,30 @@ public class FilterMenu extends ChestMenu {
 
 	@Override
 	public boolean stillValid(Player player) {
-		return player.level().getBlockState(pos).getBlock() == block
-				&& player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64.0;
+		if (be == null) {
+			return true;
+		}
+		return !be.isRemoved() && player.distanceToSqr(layout.pos().getX() + 0.5, layout.pos().getY() + 0.5,
+				layout.pos().getZ() + 0.5) <= 64.0;
+	}
+
+	/** A filter tile: shows a ghost copy; can't be picked up or placed into directly (the menu handles clicks). */
+	public static class GhostSlot extends Slot {
+		public final boolean locked;
+
+		GhostSlot(Container c, int index, int x, int y, boolean locked) {
+			super(c, index, x, y);
+			this.locked = locked;
+		}
+
+		@Override
+		public boolean mayPickup(Player player) {
+			return false;
+		}
+
+		@Override
+		public boolean mayPlace(ItemStack stack) {
+			return false;
+		}
 	}
 }

@@ -361,21 +361,15 @@ public class TPieceBlock extends Block implements EntityBlock {
 			return;
 		}
 		TShape shape = state.getValue(SHAPE);
-		java.util.Set<Integer> locked = new java.util.HashSet<>();
-		Component[] rows = new Component[3];
+		int flows = 0;
 		for (int i = 0; i < 3; i++) {
-			Flow f = state.getValue(FLOWS.get(i));
-			if (f == Flow.IN) {
-				locked.add(i);
+			if (state.getValue(FLOWS.get(i)) == Flow.OUT) {
+				flows |= 1 << i;
 			}
-			rows[i] = Component.translatable("sorting_pipes.menu.t_row", i + 1,
-					Component.translatable("sorting_pipes.dir." + shape.slot(i).getSerializedName()),
-					Component.translatable("sorting_pipes.flow." + f.getSerializedName()));
 		}
-		Component title = Component.translatable("sorting_pipes.menu.t_title", rows[0], rows[1], rows[2]);
-		var filters = be.filterContainer(3, locked);
-		player.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, p) -> new dev.sortingpipes.menu.FilterMenu(
-				net.minecraft.world.inventory.MenuType.GENERIC_9x3, id, inv, filters, 3, locked, pos, this), title));
+		var layout = new dev.sortingpipes.menu.FilterLayout(pos, false, dev.sortingpipes.menu.FilterLayout.packDirs(
+				shape.slot(0).ordinal(), shape.slot(1).ordinal(), shape.slot(2).ordinal()), flows);
+		dev.sortingpipes.registry.ModMenus.open(player, be, layout, Component.translatable("sorting_pipes.menu.t_title"));
 	}
 
 	private static Component status(Level level, BlockPos pos, BlockState state) {

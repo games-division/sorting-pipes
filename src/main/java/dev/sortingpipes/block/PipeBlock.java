@@ -115,46 +115,46 @@ public class PipeBlock extends Block implements EntityBlock {
 	// ---- placement: continue / bend an existing pipe, or face a container ----------------------
 
 	/**
-	 * Placement starts from the clicked block: one end ALWAYS faces it. That block decides the flow at that end where
-	 * it can (a pipe end / T arm facing us: the opposite flow; a loose pipe end that will bend to us: its OUT feeds our
-	 * IN, else its IN takes our OUT; a container: we flow INTO it). The other end is the best of the remaining 5 faces
-	 * (scored by {@link #endScore}); ties go to straight on, then the look direction. Only when the clicked block
-	 * doesn't decide the flow (plain block, unturned T) are both flows tried.
+	 * Placement starts from the clicked block: one end ALWAYS faces it, with the flow that block decides where it can.
+	 * The other end checks the remaining 5 faces, keeps only live connection points (a container, extractor, pipe or
+	 * T piece it can join properly; clashes don't count) and takes the first in this order: straight forward, left,
+	 * right, up, down (relative to the way the pipe heads; for a vertical pipe, relative to the player's facing).
+	 * With no live connection point, the pipe simply goes straight forward, flowing away from where it came from.
 	 */
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
 		Level level = ctx.getLevel();
 		BlockPos pos = ctx.getClickedPos();
-		Direction face = ctx.getClickedFace();
-		Direction toClicked = face.getOpposite();
-		Direction look = ctx.getNearestLookingDirection();
-
+		Direction forward = ctx.getClickedFace();        // from the clicked block, through the new pipe
+		Direction toClicked = forward.getOpposite();
 		Flow[] clickedFlows = flowsAt(level, pos, toClicked);
-		Direction bestIn = toClicked;
-		Direction bestOut = face;
-		double best = Double.NEGATIVE_INFINITY;
-		for (Flow atClicked : clickedFlows) {
-			Flow otherFlow = atClicked == Flow.IN ? Flow.OUT : Flow.IN;
-			for (Direction other : Direction.values()) {
-				if (other == toClicked) {
-					continue;
-				}
-				double s = endScore(level, pos, other, otherFlow);
-				if (other == face) {
-					s += 0.5; // straight on
-				}
-				Direction out = otherFlow == Flow.OUT ? other : toClicked;
-				if (out == look) {
-					s += 0.1;
-				}
-				if (s > best) {
-					best = s;
-					bestIn = atClicked == Flow.IN ? toClicked : other;
-					bestOut = atClicked == Flow.IN ? other : toClicked;
+
+		Direction h = forward.getAxis().isHorizontal() ? forward : ctx.getHorizontalDirection();
+		Direction[] order = forward.getAxis().isHorizontal()
+				? new Direction[]{forward, forward.getCounterClockWise(), forward.getClockWise(), Direction.UP, Direction.DOWN}
+				: new Direction[]{forward, h.getCounterClockWise(), h.getClockWise(), h, h.getOpposite()};
+
+		for (Direction side : order) {
+			Flow bestFlow = null;
+			double bestScore = 0;
+			for (Flow atClicked : clickedFlows) {
+				Flow there = atClicked == Flow.IN ? Flow.OUT : Flow.IN;
+				double s = endScore(level, pos, side, there);
+				if (s > bestScore) { // only live, non-clashing connection points count
+					bestScore = s;
+					bestFlow = atClicked;
 				}
 			}
+			if (bestFlow != null) {
+				Direction in = bestFlow == Flow.IN ? toClicked : side;
+				Direction out = bestFlow == Flow.IN ? side : toClicked;
+				return withConflict(level, pos, ends(defaultBlockState(), in, out));
+			}
 		}
-		return withConflict(level, pos, ends(defaultBlockState(), bestIn, bestOut));
+		// Nothing to connect to: straight forward, flowing away from the clicked block (unless that block takes from us).
+		boolean intoClicked = clickedFlows.length == 1 && clickedFlows[0] == Flow.OUT;
+		return withConflict(level, pos, ends(defaultBlockState(),
+				intoClicked ? forward : toClicked, intoClicked ? toClicked : forward));
 	}
 
 	/** Which flow(s) our end facing the clicked block may have: decided by that block where it can be. */

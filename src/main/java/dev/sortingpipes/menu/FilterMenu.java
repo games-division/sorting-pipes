@@ -148,5 +148,11 @@ public class FilterMenu extends AbstractContainerMenu {
 		public boolean mayPlace(ItemStack stack) {
 			return false;
 		}
+
+		/** An IN arm has no filter: its tiles aren't shown or clickable (the screen draws an input arrow there). */
+		@Override
+		public boolean isActive() {
+			return !locked;
+		}
 	}
 }

@@ -37,7 +37,7 @@ public record FilterLayout(BlockPos pos, boolean extractor, int dirs, int flows)
 
 	// Panel geometry (pixels inside the screen image).
 	public static final int T_WIDTH = 200;
-	public static final int T_HEIGHT = 204;
+	public static final int T_HEIGHT = 194;
 	public static final int X_WIDTH = 176;
 	public static final int X_HEIGHT = 162;
 	public static final int PAGER = 10; // each small page button is 10 x 10
@@ -79,7 +79,7 @@ public record FilterLayout(BlockPos pos, boolean extractor, int dirs, int flows)
 		if (extractor) {
 			return 26;
 		}
-		return arm == 2 ? 68 : 26;
+		return arm == 2 ? 58 : 18;
 	}
 
 	/** Top-left of arm i's pager (back above forward), on the grid's outer side (left arm: left; others: right). */

@@ -21,8 +21,6 @@
   "sorting_pipes.status.extractor": "Copper extractor · from %s → out %s · %s/%s items · %s",
   "sorting_pipes.menu.t_title": "T Piece Filters",
   "sorting_pipes.menu.extractor_title": "Extractor Filter",
-  "sorting_pipes.menu.arm": "%s %s",
-  "sorting_pipes.menu.no_filter": "(in)",
   "sorting_pipes.menu.pull_all": "Empty = pull everything",
   "sorting_pipes.menu.page": "Page %s/%s"
 }

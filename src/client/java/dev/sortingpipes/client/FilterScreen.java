@@ -100,7 +100,13 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 			drawPipes(g, x0, y0);
 		}
 		for (int arm = 0; arm < layout.arms(); arm++) {
-			drawGrid(g, x0 + layout.gridX(arm), y0 + layout.gridY(arm), !layout.isOut(arm));
+			int gx = x0 + layout.gridX(arm);
+			int gy = y0 + layout.gridY(arm);
+			if (layout.isOut(arm)) {
+				drawGrid(g, gx, gy, false);
+			} else {
+				drawInputArrow(g, gx, gy, arm);
+			}
 		}
 		// Player inventory slots.
 		for (int row = 0; row < 4; row++) {
@@ -127,6 +133,41 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 		g.fill(cx - 5, midY - 5, cx + 5, midY + 5, COPPER);
 	}
 
+	/**
+	 * IN arm: instead of a filter grid, a copper arrow in the grid's place pointing towards the hub
+	 * (left arm points right, right arm points left, branch points up).
+	 */
+	private static void drawInputArrow(GuiGraphicsExtractor g, int x, int y, int arm) {
+		int cx = x + FilterLayout.GRID_W / 2;
+		int cy = y + FilterLayout.GRID_H / 2;
+		int shaft = 14;
+		int head = 9;
+		for (int[] c : new int[][]{{COPPER_DARK, 1}, {COPPER, 0}}) {
+			int col = c[0];
+			int o = c[1]; // the dark pass is drawn 1 px bigger as an outline
+			switch (arm) {
+				case 1 -> { // pointing right (+x)
+					g.fill(cx - shaft - o, cy - 3 - o, cx + o, cy + 3 + o, col);
+					for (int i = 0; i <= head + o; i++) {
+						g.fill(cx + i - o, cy - head + i - o, cx + i + 1, cy + head - i + 1 + o, col);
+					}
+				}
+				case 0 -> { // pointing left (-x)
+					g.fill(cx - o, cy - 3 - o, cx + shaft + o, cy + 3 + o, col);
+					for (int i = 0; i <= head + o; i++) {
+						g.fill(cx - i - 1, cy - head + i - o, cx - i + o, cy + head - i + 1 + o, col);
+					}
+				}
+				default -> { // pointing up (-y)
+					g.fill(cx - 3 - o, cy - o, cx + 3 + o, cy + shaft / 2 + 4 + o, col);
+					for (int i = 0; i <= head + o; i++) {
+						g.fill(cx - head + i - o, cy - i - 1, cx + head - i + 1 + o, cy - i + o, col);
+					}
+				}
+			}
+		}
+	}
+
 	private void drawGrid(GuiGraphicsExtractor g, int x, int y, boolean greyed) {
 		for (int i = 0; i < FilterLayout.PER_PAGE; i++) {
 			slot(g, x + (i % FilterLayout.COLS) * FilterLayout.SLOT, y + (i / FilterLayout.COLS) * FilterLayout.SLOT, greyed);
@@ -145,29 +186,9 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 	@Override
 	protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		super.extractLabels(g, mouseX, mouseY); // title + "Inventory"
-		int order = 0;
-		for (int arm = 0; arm < layout.arms(); arm++) {
-			boolean out = layout.isOut(arm);
-			if (out) {
-				order++;
-			}
-			Component label;
-			if (layout.extractor()) {
-				label = Component.translatable("sorting_pipes.menu.pull_all");
-			} else {
-				Component dir = Component.translatable("sorting_pipes.dir." + Direction.from3DDataValue(
-						layout.dir(arm)).getSerializedName());
-				label = out
-						? Component.translatable("sorting_pipes.menu.arm", dir, Component.literal("•".repeat(order)))
-						: Component.translatable("sorting_pipes.menu.arm", dir, Component.translatable("sorting_pipes.menu.no_filter"));
-			}
-			int colour = out ? TEXT : TEXT_DIM;
-			if (!layout.extractor() && arm == 2) {
-				// Branch arm: label to the left of its grid, so the copper branch pipe above stays clear.
-				g.text(font, label, layout.gridX(arm) - 4 - font.width(label), layout.gridY(arm) + FilterLayout.GRID_H / 2 - 4, colour, false);
-			} else {
-				g.text(font, label, layout.gridX(arm) + (FilterLayout.GRID_W - font.width(label)) / 2, layout.gridY(arm) - 10, colour, false);
-			}
+		if (layout.extractor()) {
+			Component hint = Component.translatable("sorting_pipes.menu.pull_all");
+			g.text(font, hint, layout.gridX(0) + (FilterLayout.GRID_W - font.width(hint)) / 2, layout.gridY(0) - 10, TEXT_DIM, false);
 		}
 	}
 }

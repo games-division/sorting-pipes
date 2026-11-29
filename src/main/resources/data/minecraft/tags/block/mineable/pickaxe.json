@@ -1,1 +1,7 @@
-{ "replace": false, "values": [ "sorting_pipes:copper_pipe" ] }
+{
+  "replace": false,
+  "values": [
+    "sorting_pipes:copper_pipe",
+    "sorting_pipes:copper_t_piece"
+  ]
+}

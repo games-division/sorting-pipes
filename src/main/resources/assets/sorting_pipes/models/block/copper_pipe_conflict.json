@@ -1,0 +1,6 @@
+{
+  "parent": "sorting_pipes:block/copper_pipe",
+  "textures": {
+    "arrow": "sorting_pipes:block/pipe_side_conflict"
+  }
+}

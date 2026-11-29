@@ -24,7 +24,10 @@ public final class ModCreativeTab {
 		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, KEY, FabricCreativeModeTab.builder()
 				.title(Component.translatable("itemGroup.sorting_pipes"))
 				.icon(() -> new ItemStack(ModBlocks.COPPER_PIPE_ITEM))
-				.displayItems((params, output) -> output.accept(ModBlocks.COPPER_PIPE_ITEM))
+				.displayItems((params, output) -> {
+					output.accept(ModBlocks.COPPER_PIPE_ITEM);
+					output.accept(ModBlocks.COPPER_T_PIECE_ITEM);
+				})
 				.build());
 	}
 }

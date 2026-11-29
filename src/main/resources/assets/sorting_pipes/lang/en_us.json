@@ -1,4 +1,17 @@
 {
   "itemGroup.sorting_pipes": "Sorting Pipes",
-  "block.sorting_pipes.copper_pipe": "Copper Pipe"
+  "block.sorting_pipes.copper_pipe": "Copper Pipe",
+  "block.sorting_pipes.copper_t_piece": "Copper T Piece",
+  "sorting_pipes.status.pipe": "Copper pipe · flowing %s · %s/%s items · %s",
+  "sorting_pipes.status.ok": "§aOK",
+  "sorting_pipes.status.conflict": "§cDirection conflict",
+  "sorting_pipes.status.t_piece": "Copper T piece · %s/3 arms connected · %s",
+  "sorting_pipes.status.locked": "§6locked",
+  "sorting_pipes.status.auto": "§7auto-orienting",
+  "sorting_pipes.dir.north": "north",
+  "sorting_pipes.dir.south": "south",
+  "sorting_pipes.dir.east": "east",
+  "sorting_pipes.dir.west": "west",
+  "sorting_pipes.dir.up": "up",
+  "sorting_pipes.dir.down": "down"
 }

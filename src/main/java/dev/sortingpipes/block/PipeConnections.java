@@ -1,0 +1,32 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+package dev.sortingpipes.block;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.Container;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Shared rules for what a pipe piece can connect to. */
+public final class PipeConnections {
+	private PipeConnections() {}
+
+	/**
+	 * Can a piece at {@code pos} connect through its {@code side} face to whatever is next to it?
+	 * Straight pipes only connect along their own axis; T pieces only through an arm facing us;
+	 * any block entity that is a vanilla {@link Container} (chest, barrel, hopper...) connects.
+	 */
+	public static boolean canConnect(BlockGetter level, BlockPos pos, Direction side) {
+		BlockPos npos = pos.relative(side);
+		BlockState n = level.getBlockState(npos);
+		if (n.getBlock() instanceof PipeBlock) {
+			return n.getValue(PipeBlock.FLOW).getAxis() == side.getAxis();
+		}
+		if (n.getBlock() instanceof TPieceBlock) {
+			return n.getValue(TPieceBlock.arm(side.getOpposite()));
+		}
+		return level.getBlockEntity(npos) instanceof Container;
+	}
+}

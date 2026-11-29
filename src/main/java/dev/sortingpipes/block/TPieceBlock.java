@@ -1,0 +1,182 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+package dev.sortingpipes.block;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * A T piece: a hub with exactly three arms (two opposite + one branch). It orients itself towards
+ * neighbouring pipes/containers until three arms are connected, then stays locked.
+ */
+public class TPieceBlock extends Block {
+
+	private static final VoxelShape HUB = Block.box(4, 4, 4, 12, 12, 12);
+
+	public TPieceBlock(BlockBehaviour.Properties props) {
+		super(props);
+		BlockState s = stateDefinition.any();
+		for (Direction d : Direction.values()) {
+			s = s.setValue(arm(d), false);
+		}
+		registerDefaultState(withArms(s, EnumSet.of(Direction.NORTH, Direction.SOUTH, Direction.EAST)));
+	}
+
+	public static BooleanProperty arm(Direction d) {
+		return switch (d) {
+			case NORTH -> BlockStateProperties.NORTH;
+			case SOUTH -> BlockStateProperties.SOUTH;
+			case EAST -> BlockStateProperties.EAST;
+			case WEST -> BlockStateProperties.WEST;
+			case UP -> BlockStateProperties.UP;
+			case DOWN -> BlockStateProperties.DOWN;
+		};
+	}
+
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+		for (Direction d : Direction.values()) {
+			builder.add(arm(d));
+		}
+	}
+
+	private static Set<Direction> arms(BlockState s) {
+		Set<Direction> out = EnumSet.noneOf(Direction.class);
+		for (Direction d : Direction.values()) {
+			if (s.getValue(arm(d))) {
+				out.add(d);
+			}
+		}
+		return out;
+	}
+
+	private static BlockState withArms(BlockState s, Set<Direction> arms) {
+		for (Direction d : Direction.values()) {
+			s = s.setValue(arm(d), arms.contains(d));
+		}
+		return s;
+	}
+
+	/** All 12 T shapes: an axis (both ends) plus one perpendicular branch. */
+	private static List<Set<Direction>> allShapes() {
+		List<Set<Direction>> out = new ArrayList<>(12);
+		for (Direction.Axis axis : Direction.Axis.values()) {
+			Direction pos = Direction.fromAxisAndDirection(axis, Direction.AxisDirection.POSITIVE);
+			for (Direction branch : Direction.values()) {
+				if (branch.getAxis() != axis) {
+					out.add(EnumSet.of(pos, pos.getOpposite(), branch));
+				}
+			}
+		}
+		return out;
+	}
+
+	private static int connectedCount(BlockGetter level, BlockPos pos, Set<Direction> arms) {
+		int n = 0;
+		for (Direction d : arms) {
+			if (PipeConnections.canConnect(level, pos, d)) {
+				n++;
+			}
+		}
+		return n;
+	}
+
+	/**
+	 * Re-orient to cover as many connectable neighbours as possible, unless already locked
+	 * (three connected arms). Ties keep the current shape, so the placement choice sticks.
+	 */
+	private static Set<Direction> bestArms(BlockGetter level, BlockPos pos, Set<Direction> current) {
+		int currentScore = connectedCount(level, pos, current);
+		if (currentScore >= 3) {
+			return current; // locked
+		}
+		Set<Direction> best = current;
+		int bestScore = currentScore;
+		for (Set<Direction> shape : allShapes()) {
+			int score = connectedCount(level, pos, shape);
+			if (score > bestScore) {
+				best = shape;
+				bestScore = score;
+			}
+		}
+		return best;
+	}
+
+	@Override
+	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+		Direction face = ctx.getClickedFace();
+		// Initial shape: main run along the clicked face's axis, branch towards where the player looks.
+		Direction branch = null;
+		for (Direction look : ctx.getNearestLookingDirections()) {
+			if (look.getAxis() != face.getAxis()) {
+				branch = look;
+				break;
+			}
+		}
+		Set<Direction> initial = EnumSet.of(face, face.getOpposite(), branch);
+		return withArms(defaultBlockState(), bestArms(ctx.getLevel(), ctx.getClickedPos(), initial));
+	}
+
+	@Override
+	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
+			Direction dir, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+		Set<Direction> current = arms(state);
+		Set<Direction> best = bestArms(level, pos, current);
+		return best.equals(current) ? state : withArms(state, best);
+	}
+
+	@Override
+	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+		VoxelShape shape = HUB;
+		for (Direction d : arms(state)) {
+			shape = Shapes.or(shape, armShape(d));
+		}
+		return shape;
+	}
+
+	private static VoxelShape armShape(Direction d) {
+		return switch (d) {
+			case NORTH -> Shapes.or(Block.box(5, 5, 0, 11, 11, 4), Block.box(4, 4, 0, 12, 12, 2));
+			case SOUTH -> Shapes.or(Block.box(5, 5, 12, 11, 11, 16), Block.box(4, 4, 14, 12, 12, 16));
+			case WEST -> Shapes.or(Block.box(0, 5, 5, 4, 11, 11), Block.box(0, 4, 4, 2, 12, 12));
+			case EAST -> Shapes.or(Block.box(12, 5, 5, 16, 11, 11), Block.box(14, 4, 4, 16, 12, 12));
+			case DOWN -> Shapes.or(Block.box(5, 0, 5, 11, 4, 11), Block.box(4, 0, 4, 12, 2, 12));
+			case UP -> Shapes.or(Block.box(5, 12, 5, 11, 16, 11), Block.box(4, 14, 4, 12, 16, 12));
+		};
+	}
+
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+		if (level.isClientSide()) {
+			return InteractionResult.SUCCESS;
+		}
+		int connected = connectedCount(level, pos, arms(state));
+		player.sendOverlayMessage(Component.translatable("sorting_pipes.status.t_piece", connected,
+				Component.translatable(connected >= 3 ? "sorting_pipes.status.locked" : "sorting_pipes.status.auto")));
+		return InteractionResult.SUCCESS_SERVER;
+	}
+}

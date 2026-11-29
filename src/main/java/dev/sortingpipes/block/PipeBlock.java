@@ -170,6 +170,38 @@ public class PipeBlock extends Block {
 		return null;
 	}
 
+	/**
+	 * How many neighbours agree with a pipe whose ends are (in, out)? A neighbour pushing towards one of our
+	 * ends wants that end to be IN; one pulling from us wants it to be OUT.
+	 */
+	private static int agreement(BlockGetter level, BlockPos pos, Direction in, Direction out) {
+		int score = 0;
+		for (Direction side : new Direction[]{in, out}) {
+			BlockState n = level.getBlockState(pos.relative(side));
+			Direction back = side.getOpposite();
+			Flow wants = null; // what OUR end at `side` should be
+			if (n.getBlock() instanceof PipeBlock) {
+				if (n.getValue(OUT) == back) wants = Flow.IN;
+				else if (n.getValue(IN) == back) wants = Flow.OUT;
+			} else if (n.getBlock() instanceof TPieceBlock) {
+				Flow arm = TPieceBlock.armFlow(n, back);
+				if (arm != null) wants = arm.flipped();
+			}
+			if (wants != null) {
+				score += (wants == Flow.IN) == (side == in) ? 1 : -1;
+			}
+		}
+		return score;
+	}
+
+	/** Reverse a pipe (swap in/out) and refresh its arrows. Used when a new pipe adapts to an existing piece. */
+	public static void reverse(Level level, BlockPos pos) {
+		BlockState s = level.getBlockState(pos);
+		if (s.getBlock() instanceof PipeBlock) {
+			level.setBlock(pos, withConflict(level, pos, ends(s, s.getValue(OUT), s.getValue(IN))), Block.UPDATE_ALL);
+		}
+	}
+
 	private BlockState straightFromLook(BlockPlaceContext ctx, Direction.Axis axis) {
 		Direction out = null;
 		for (Direction look : ctx.getNearestLookingDirections()) {
@@ -181,7 +213,14 @@ public class PipeBlock extends Block {
 		if (out == null) {
 			out = ctx.getClickedFace();
 		}
-		return withConflict(ctx.getLevel(), ctx.getClickedPos(), ends(defaultBlockState(), out.getOpposite(), out));
+		Direction in = out.getOpposite();
+		// Existing pipes/T arms at either end decide the direction; the look direction only breaks ties.
+		if (agreement(ctx.getLevel(), ctx.getClickedPos(), out, in) > agreement(ctx.getLevel(), ctx.getClickedPos(), in, out)) {
+			Direction tmp = in;
+			in = out;
+			out = tmp;
+		}
+		return withConflict(ctx.getLevel(), ctx.getClickedPos(), ends(defaultBlockState(), in, out));
 	}
 
 	/** After placing, bend a neighbouring pipe's loose end round to meet us (if it isn't joined already). */

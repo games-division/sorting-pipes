@@ -136,15 +136,26 @@ public class TPieceBlock extends Block {
 		return null;
 	}
 
-	/** Set the shape; arms take their flow from joined neighbours, else keep an old arm's flow, else OUT. */
-	private static BlockState withShape(BlockGetter level, BlockPos pos, BlockState old, TShape shape) {
+	/**
+	 * Set the shape. A NEW T ({@code fromNeighbours}) takes each arm's flow from what it joins (existing pieces win).
+	 * An EXISTING T that re-orients keeps its flows: arms that stay keep theirs, and the arm that moved keeps the
+	 * flow of the arm it replaced. New pipes then adapt to the T, not the other way round.
+	 */
+	private static BlockState withShape(BlockGetter level, BlockPos pos, BlockState old, TShape shape, boolean fromNeighbours) {
 		BlockState s = old.setValue(SHAPE, shape);
+		TShape oldShape = old.getValue(SHAPE);
+		Flow removedFlow = null;
+		for (int i = 0; i < 3; i++) {
+			if (shape.slotOf(oldShape.slot(i)) < 0) {
+				removedFlow = old.getValue(FLOWS.get(i));
+			}
+		}
 		for (int i = 0; i < 3; i++) {
 			Direction d = shape.slot(i);
-			Flow f = flowFromNeighbour(level, pos, d);
+			Flow f = fromNeighbours ? flowFromNeighbour(level, pos, d) : null;
 			if (f == null) {
 				Flow previous = armFlow(old, d);
-				f = previous != null ? previous : Flow.OUT;
+				f = previous != null ? previous : (removedFlow != null ? removedFlow : Flow.OUT);
 			}
 			s = s.setValue(FLOWS.get(i), f);
 		}
@@ -191,7 +202,7 @@ public class TPieceBlock extends Block {
 		for (int i = 0; i < 3; i++) {
 			s = s.setValue(FLOWS.get(i), shape.slot(i) == face.getOpposite() ? Flow.IN : Flow.OUT);
 		}
-		return refresh(level, pos, withShape(level, pos, s, shape));
+		return refresh(level, pos, withShape(level, pos, s, shape, true));
 	}
 
 	@Override
@@ -207,7 +218,12 @@ public class TPieceBlock extends Block {
 			boolean armIn = state.getValue(FLOWS.get(i)) == Flow.IN;
 			PipeBlock.bendToward(level, pos.relative(d), d.getOpposite(), armIn ? PipeBlock.OUT : PipeBlock.IN, false);
 		}
-		level.scheduleTick(pos, this, 1); // then re-derive flows from the bent pipes and refresh everyone's arrows
+		// This T is the new piece: take each arm's flow from the (existing) pipes now joined to it.
+		BlockState adopted = refresh(level, pos, withShape(level, pos, level.getBlockState(pos), shape, true));
+		if (adopted != level.getBlockState(pos)) {
+			level.setBlock(pos, adopted, Block.UPDATE_ALL);
+		}
+		level.scheduleTick(pos, this, 1);
 	}
 
 	@Override
@@ -216,34 +232,35 @@ public class TPieceBlock extends Block {
 		ticks.scheduleTick(pos, this, 1);
 		TShape current = state.getValue(SHAPE);
 		TShape best = bestShape(level, pos, current, false);
-		BlockState s = best == current ? state : withShape(level, pos, state, best);
+		BlockState s = best == current ? state : withShape(level, pos, state, best, false);
 		return refresh(level, pos, s);
 	}
 
 	@Override
 	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-		// Arms adopt the flow of pipes that just bent/joined to them (only where the arm was still loose).
-		TShape shape = state.getValue(SHAPE);
-		BlockState s = state;
-		for (int i = 0; i < 3; i++) {
-			Direction d = shape.slot(i);
-			Flow f = flowFromNeighbour(level, pos, d);
-			if (f != null && state.getValue(FLANGES.get(i))) {
-				s = s.setValue(FLOWS.get(i), f);
-			}
-		}
-		s = refresh(level, pos, s);
+		BlockState s = refresh(level, pos, state);
 		if (s != state) {
 			level.setBlock(pos, s, Block.UPDATE_ALL);
 		}
-		// Pipes on our arms recompute their own arrows (their conflict depends on our arm flows).
+		TShape shape = s.getValue(SHAPE);
 		for (int i = 0; i < 3; i++) {
-			BlockPos npos = pos.relative(shape.slot(i));
+			Direction d = shape.slot(i);
+			BlockPos npos = pos.relative(d);
 			BlockState n = level.getBlockState(npos);
 			if (n.getBlock() instanceof PipeBlock) {
-				BlockState updated = PipeBlock.withConflict(level, npos, n);
-				if (updated != n) {
-					level.setBlock(npos, updated, Block.UPDATE_CLIENTS);
+				Flow arm = s.getValue(FLOWS.get(i));
+				Direction back = d.getOpposite();
+				boolean pipePushes = n.getValue(PipeBlock.OUT) == back;
+				boolean pipePulls = n.getValue(PipeBlock.IN) == back;
+				boolean disagrees = (pipePushes && arm == Flow.OUT) || (pipePulls && arm == Flow.IN);
+				Direction otherEnd = pipePushes ? n.getValue(PipeBlock.IN) : n.getValue(PipeBlock.OUT);
+				if (disagrees && !PipeConnections.canConnect(level, npos, otherEnd)) {
+					PipeBlock.reverse(level, npos); // a new, dangling pipe adapts to the existing T
+				} else {
+					BlockState updated = PipeBlock.withConflict(level, npos, n);
+					if (updated != n) {
+						level.setBlock(npos, updated, Block.UPDATE_CLIENTS);
+					}
 				}
 			}
 		}

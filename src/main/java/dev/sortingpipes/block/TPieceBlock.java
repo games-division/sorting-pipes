@@ -105,11 +105,21 @@ public class TPieceBlock extends Block implements EntityBlock {
 		for (int i = 0; i < 3; i++) {
 			Direction d = shape.slot(i);
 			if (PipeConnections.canConnect(level, pos, d)
-					|| (countBendable && PipeBlock.bendableEnd(level, pos.relative(d), d.getOpposite(), PipeBlock.OUT) != null)) {
+					|| (countBendable && PipeBlock.bendableEnd(level, pos.relative(d), d.getOpposite(), PipeBlock.OUT) != null)
+					|| (countBendable && canTurnToward(level, pos.relative(d)))) {
 				n++;
 			}
 		}
 		return n;
+	}
+
+	/** Is there a T at {@code npos} that isn't locked yet (fewer than 3 arms joined), so it can turn an arm to us? */
+	private static boolean canTurnToward(BlockGetter level, BlockPos npos) {
+		BlockState n = level.getBlockState(npos);
+		if (!(n.getBlock() instanceof TPieceBlock)) {
+			return false;
+		}
+		return score(level, npos, n.getValue(SHAPE), false) < 3;
 	}
 
 	/** Best shape for the neighbours; ties keep {@code current}. Locked once three arms are joined. */
@@ -356,7 +366,7 @@ public class TPieceBlock extends Block implements EntityBlock {
 		return InteractionResult.SUCCESS_SERVER;
 	}
 
-	private void openFilters(Level level, BlockPos pos, BlockState state, Player player) {
+	public void openFilters(Level level, BlockPos pos, BlockState state, Player player) {
 		if (!(level.getBlockEntity(pos) instanceof PipeNodeBlockEntity be)) {
 			return;
 		}

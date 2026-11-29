@@ -386,7 +386,7 @@ public class PipeBlock extends Block implements EntityBlock {
 		return InteractionResult.SUCCESS_SERVER;
 	}
 
-	protected static Component status(Level level, BlockPos pos, BlockState state) {
+	public static Component status(Level level, BlockPos pos, BlockState state) {
 		String key = state.getBlock() instanceof ExtractorBlock ? "sorting_pipes.status.extractor" : "sorting_pipes.status.pipe";
 		return Component.translatable(key,
 				Component.translatable("sorting_pipes.dir." + state.getValue(IN).getSerializedName()),

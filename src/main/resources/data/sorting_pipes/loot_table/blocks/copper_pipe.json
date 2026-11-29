@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": { "type": "minecraft:survives_explosion" },
+      "entries": [ { "type": "minecraft:item", "name": "sorting_pipes:copper_pipe" } ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "sorting_pipes:blocks/copper_pipe"
+}

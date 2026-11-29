@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 1,
+	"id": "sorting_pipes",
+	"version": "${version}",
+	"name": "Sorting Pipes",
+	"description": "Directional copper pipes that move and sort items. Loopable networks, filters, jams, and oxidation that slows things down.",
+	"authors": [
+		"The Farm"
+	],
+	"license": "MPL-2.0",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"dev.sortingpipes.SortingPipes"
+		],
+		"client": [
+			"dev.sortingpipes.client.SortingPipesClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

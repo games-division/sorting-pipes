@@ -3,7 +3,7 @@
     "rim": "sorting_pipes:block/pipe_rim",
     "end": "sorting_pipes:block/pipe_end",
     "particle": "sorting_pipes:block/pipe_rim",
-    "arrow": "sorting_pipes:block/pipe_arm_conflict"
+    "arrow": "sorting_pipes:block/t_arm_pips1_ok"
   },
   "elements": [
     {

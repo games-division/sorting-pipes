@@ -28,14 +28,50 @@ public class FilterMenu extends AbstractContainerMenu {
 	private final ContainerData pages;  // current page per arm (synced to the client)
 	private final PipeNodeBlockEntity be; // null on the client
 
+	/** Synced values: [0..2] = current page per arm, [3] = bit mask of arms that have any filter set. */
+	private static final int DATA = 4;
+
 	/** Client side: created from the opening data; contents arrive through normal slot syncing. */
 	public static FilterMenu client(int id, Inventory inv, FilterLayout layout) {
-		return new FilterMenu(id, inv, layout, null, new SimpleContainerData(3));
+		return new FilterMenu(id, inv, layout, null, new SimpleContainerData(DATA));
 	}
 
-	/** Server side. */
+	/** Server side: the "has a filter" mask is read live from the block entity. */
 	public static FilterMenu server(int id, Inventory inv, FilterLayout layout, PipeNodeBlockEntity be) {
-		return new FilterMenu(id, inv, layout, be, new SimpleContainerData(3));
+		SimpleContainerData pages = new SimpleContainerData(DATA);
+		ContainerData data = new ContainerData() {
+			@Override
+			public int get(int i) {
+				if (i < 3) {
+					return pages.get(i);
+				}
+				int mask = 0;
+				for (int arm = 0; arm < layout.arms(); arm++) {
+					if (be.hasFilter(arm)) {
+						mask |= 1 << arm;
+					}
+				}
+				return mask;
+			}
+
+			@Override
+			public void set(int i, int v) {
+				if (i < 3) {
+					pages.set(i, v);
+				}
+			}
+
+			@Override
+			public int getCount() {
+				return DATA;
+			}
+		};
+		return new FilterMenu(id, inv, layout, be, data);
+	}
+
+	/** Does this arm have any filter set (on any page)? */
+	public boolean hasFilter(int arm) {
+		return ((pages.get(3) >> arm) & 1) == 1;
 	}
 
 	private FilterMenu(int id, Inventory inv, FilterLayout layout, PipeNodeBlockEntity be, ContainerData pages) {

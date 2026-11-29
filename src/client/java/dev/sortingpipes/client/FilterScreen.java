@@ -186,9 +186,10 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 	@Override
 	protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		super.extractLabels(g, mouseX, mouseY); // title + "Inventory"
-		if (layout.extractor()) {
-			Component hint = Component.translatable("sorting_pipes.menu.pull_all");
-			g.text(font, hint, layout.gridX(0) + (FilterLayout.GRID_W - font.width(hint)) / 2, layout.gridY(0) - 10, TEXT_DIM, false);
+		// Extractor with nothing in its filter: say so in the empty space left of the grid (gone once something's added).
+		if (layout.extractor() && !menu.hasFilter(0)) {
+			Component none = Component.translatable("sorting_pipes.menu.no_filter");
+			g.text(font, none, layout.gridX(0) - 6 - font.width(none), layout.gridY(0) + FilterLayout.GRID_H / 2 - 4, TEXT_DIM, false);
 		}
 	}
 }

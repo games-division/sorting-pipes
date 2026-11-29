@@ -39,7 +39,7 @@ public record FilterLayout(BlockPos pos, boolean extractor, int dirs, int flows)
 	public static final int T_WIDTH = 200;
 	public static final int T_HEIGHT = 194;
 	public static final int X_WIDTH = 176;
-	public static final int X_HEIGHT = 162;
+	public static final int X_HEIGHT = 154;
 	public static final int PAGER = 10; // each small page button is 10 x 10
 
 	public int arms() {
@@ -77,7 +77,7 @@ public record FilterLayout(BlockPos pos, boolean extractor, int dirs, int flows)
 
 	public int gridY(int arm) {
 		if (extractor) {
-			return 26;
+			return 18;
 		}
 		return arm == 2 ? 58 : 18;
 	}

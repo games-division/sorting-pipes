@@ -1,5 +1,4 @@
 {
-  "parent": "minecraft:block/block",
   "textures": {
     "rim": "sorting_pipes:block/pipe_rim",
     "end": "sorting_pipes:block/pipe_end",
@@ -11,67 +10,53 @@
       "from": [
         5,
         5,
-        5
+        0
       ],
       "to": [
         11,
         11,
-        11
+        4
       ],
       "faces": {
         "up": {
           "texture": "#side",
           "uv": [
             5,
-            5,
+            2,
             11,
-            11
-          ]
+            6
+          ],
+          "rotation": 0
         },
         "down": {
           "texture": "#side",
           "uv": [
             5,
-            5,
+            2,
             11,
-            11
-          ]
-        },
-        "north": {
-          "texture": "#side",
-          "uv": [
-            5,
-            5,
-            11,
-            11
-          ]
-        },
-        "south": {
-          "texture": "#side",
-          "uv": [
-            5,
-            5,
-            11,
-            11
-          ]
+            6
+          ],
+          "rotation": 180
         },
         "east": {
           "texture": "#side",
           "uv": [
             5,
-            5,
+            2,
             11,
-            11
-          ]
+            6
+          ],
+          "rotation": 90
         },
         "west": {
           "texture": "#side",
           "uv": [
             5,
-            5,
+            2,
             11,
-            11
-          ]
+            6
+          ],
+          "rotation": 270
         }
       }
     }

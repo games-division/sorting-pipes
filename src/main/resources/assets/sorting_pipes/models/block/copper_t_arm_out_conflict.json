@@ -3,7 +3,7 @@
     "rim": "sorting_pipes:block/pipe_rim",
     "end": "sorting_pipes:block/pipe_end",
     "particle": "sorting_pipes:block/pipe_rim",
-    "side": "sorting_pipes:block/pipe_side"
+    "arrow": "sorting_pipes:block/pipe_arm_conflict"
   },
   "elements": [
     {
@@ -19,42 +19,42 @@
       ],
       "faces": {
         "up": {
-          "texture": "#side",
+          "texture": "#arrow",
           "uv": [
             5,
-            0,
+            2,
             11,
-            4
+            6
           ],
           "rotation": 0
         },
         "down": {
-          "texture": "#side",
+          "texture": "#arrow",
           "uv": [
             5,
-            0,
+            2,
             11,
-            4
+            6
           ],
           "rotation": 180
         },
         "east": {
-          "texture": "#side",
+          "texture": "#arrow",
           "uv": [
             5,
-            0,
+            2,
             11,
-            4
+            6
           ],
           "rotation": 90
         },
         "west": {
-          "texture": "#side",
+          "texture": "#arrow",
           "uv": [
             5,
-            0,
+            2,
             11,
-            4
+            6
           ],
           "rotation": 270
         }

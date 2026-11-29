@@ -5,16 +5,19 @@ package dev.sortingpipes.block;
 
 import net.minecraft.util.StringRepresentable;
 
-/** One face of a T piece: no arm, an arm joined to a pipe/T (no flange), or an arm with a flange (open/container). */
-public enum ArmState implements StringRepresentable {
-	NONE("none"),
-	JOINED("joined"),
-	OPEN("open");
+/** Direction of an arm relative to its piece: items come IN through it, or go OUT through it. */
+public enum Flow implements StringRepresentable {
+	IN("in"),
+	OUT("out");
 
 	private final String name;
 
-	ArmState(String name) {
+	Flow(String name) {
 		this.name = name;
+	}
+
+	public Flow flipped() {
+		return this == IN ? OUT : IN;
 	}
 
 	@Override

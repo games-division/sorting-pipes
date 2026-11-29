@@ -112,6 +112,11 @@ public class PipeBlock extends Block {
 			} else {
 				return straightFromLook(ctx, face.getAxis());
 			}
+		} else if (clicked.getBlock() instanceof TPieceBlock && TPieceBlock.hasArm(clicked, face)) {
+			// Follow the T arm: an OUT arm feeds us, an IN arm takes from us.
+			boolean armOut = TPieceBlock.armFlow(clicked, face) == Flow.OUT;
+			in = armOut ? toClicked : face;
+			out = armOut ? face : toClicked;
 		} else if (PipeConnections.isContainer(level, clickedPos)) {
 			// Looking at the container -> flow into it; looking away -> flow out of it.
 			boolean intoContainer = ctx.getNearestLookingDirection() == toClicked;
@@ -120,7 +125,49 @@ public class PipeBlock extends Block {
 		} else {
 			return straightFromLook(ctx, face.getAxis());
 		}
+		// Turn the corner: if the free end would just run straight on, but a loose pipe (or T arm) beside us
+		// can take/give the flow, point that end at it instead.
+		if (clicked.getBlock() instanceof PipeBlock || clicked.getBlock() instanceof TPieceBlock) {
+			if (out == face) {
+				Direction side = cornerNeighbour(level, pos, in, true);
+				if (side != null) {
+					out = side;
+				}
+			} else if (in == face) {
+				Direction side = cornerNeighbour(level, pos, out, false);
+				if (side != null) {
+					in = side;
+				}
+			}
+		}
 		return withConflict(level, pos, ends(defaultBlockState(), in, out));
+	}
+
+	/**
+	 * A side (other than {@code used}) where a neighbour can join our free end: for an outlet, a pipe whose IN faces
+	 * us (or whose loose IN end can bend to us) or a T arm that flows IN; for an inlet, the reverse.
+	 */
+	private static Direction cornerNeighbour(BlockGetter level, BlockPos pos, Direction used, boolean forOutlet) {
+		for (Direction d : Direction.values()) {
+			if (d == used) {
+				continue;
+			}
+			BlockPos npos = pos.relative(d);
+			BlockState n = level.getBlockState(npos);
+			Direction back = d.getOpposite();
+			if (n.getBlock() instanceof PipeBlock) {
+				EnumProperty<Direction> want = forOutlet ? IN : OUT;
+				if (endFacing(n, back) == want || bendableEnd(level, npos, back, want) == want) {
+					return d;
+				}
+			} else if (n.getBlock() instanceof TPieceBlock) {
+				Flow arm = TPieceBlock.armFlow(n, back);
+				if (arm == (forOutlet ? Flow.IN : Flow.OUT)) {
+					return d;
+				}
+			}
+		}
+		return null;
 	}
 
 	private BlockState straightFromLook(BlockPlaceContext ctx, Direction.Axis axis) {
@@ -191,8 +238,7 @@ public class PipeBlock extends Block {
 	/**
 	 * Conflict (red arrow) when one of our ends is joined to something that can't work with it:
 	 * - another pipe with the same kind of end: OUT meets OUT (both pushing) or IN meets IN (both pulling);
-	 * - a T piece we feed that has no way out (every arm is fed, nothing takes, no container, no open arm);
-	 * - a T piece we take from that nothing feeds.
+	 * - a T piece arm with the same kind of flow (we push into an OUT arm, or pull from an IN arm).
 	 */
 	public static boolean hasConflict(BlockGetter level, BlockPos pos, BlockState state) {
 		for (EnumProperty<Direction> end : java.util.List.of(IN, OUT)) {
@@ -202,13 +248,9 @@ public class PipeBlock extends Block {
 			if (endFacing(n, side.getOpposite()) == end) {
 				return true;
 			}
-			if (n.getBlock() instanceof TPieceBlock && TPieceBlock.hasArm(n, side.getOpposite())) {
-				if (end == OUT && !TPieceBlock.hasExit(level, npos, n)) {
-					return true;
-				}
-				if (end == IN && !TPieceBlock.hasInput(level, npos, n)) {
-					return true;
-				}
+			Flow arm = n.getBlock() instanceof TPieceBlock ? TPieceBlock.armFlow(n, side.getOpposite()) : null;
+			if ((end == OUT && arm == Flow.OUT) || (end == IN && arm == Flow.IN)) {
+				return true; // both pushing, or both pulling
 			}
 		}
 		return false;

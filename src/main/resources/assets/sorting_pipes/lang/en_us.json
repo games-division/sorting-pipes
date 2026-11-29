@@ -5,13 +5,15 @@
   "sorting_pipes.status.pipe": "Copper pipe · in %s → out %s · %s/%s items · %s",
   "sorting_pipes.status.ok": "§aOK",
   "sorting_pipes.status.conflict": "§cDirection conflict",
-  "sorting_pipes.status.t_piece": "Copper T piece · %s/3 arms connected · %s",
-  "sorting_pipes.status.locked": "§6locked",
-  "sorting_pipes.status.auto": "§7auto-orienting",
+  "sorting_pipes.status.t_piece": "Copper T piece · %s · %s · %s · %s",
   "sorting_pipes.dir.north": "north",
   "sorting_pipes.dir.south": "south",
   "sorting_pipes.dir.east": "east",
   "sorting_pipes.dir.west": "west",
   "sorting_pipes.dir.up": "up",
-  "sorting_pipes.dir.down": "down"
+  "sorting_pipes.dir.down": "down",
+  "sorting_pipes.status.arm": "%s: %s",
+  "sorting_pipes.flow.in": "in",
+  "sorting_pipes.flow.out": "out",
+  "sorting_pipes.status.click_arm": "Click one of the T piece's arms to flip it"
 }

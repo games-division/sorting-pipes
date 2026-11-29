@@ -10,6 +10,7 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -174,14 +175,59 @@ public class TPieceBlock extends Block {
 		for (Direction d : arms(state)) {
 			PipeBlock.bendToward(level, pos.relative(d), d.getOpposite(), PipeBlock.OUT, false);
 		}
+		level.scheduleTick(pos, this, 1); // then set the joined pipes' conflict arrows
 	}
 
 	@Override
 	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
 			Direction dir, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+		// A pipe on one arm changed: re-check the pipes on the other arms next tick (their conflict depends on us).
+		ticks.scheduleTick(pos, this, 1);
 		Set<Direction> current = arms(state);
 		Set<Direction> best = bestArms(level, pos, current);
 		return best.equals(current) ? state : withArms(state, best);
+	}
+
+	@Override
+	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+		for (Direction d : arms(state)) {
+			BlockPos npos = pos.relative(d);
+			BlockState n = level.getBlockState(npos);
+			if (n.getBlock() instanceof PipeBlock) {
+				BlockState updated = PipeBlock.withConflict(level, npos, n);
+				if (updated != n) {
+					level.setBlock(npos, updated, Block.UPDATE_CLIENTS);
+				}
+			}
+		}
+	}
+
+	// ---- what flows through this T (for the pipes' conflict arrows) ---------------------------
+
+	/** Some arm can take items away: a pipe whose IN faces us, a container, or an open (unconnected) arm. */
+	public static boolean hasExit(BlockGetter level, BlockPos pos, BlockState state) {
+		for (Direction d : arms(state)) {
+			BlockState n = level.getBlockState(pos.relative(d));
+			if (n.getBlock() instanceof PipeBlock) {
+				if (n.getValue(PipeBlock.IN) == d.getOpposite()) {
+					return true;
+				}
+			} else if (!(n.getBlock() instanceof TPieceBlock)) {
+				return true; // a container, or an open arm (items will spill out there)
+			}
+		}
+		return false;
+	}
+
+	/** Some arm brings items in: a pipe whose OUT faces us. */
+	public static boolean hasInput(BlockGetter level, BlockPos pos, BlockState state) {
+		for (Direction d : arms(state)) {
+			BlockState n = level.getBlockState(pos.relative(d));
+			if (n.getBlock() instanceof PipeBlock && n.getValue(PipeBlock.OUT) == d.getOpposite()) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	@Override

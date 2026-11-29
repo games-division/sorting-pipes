@@ -3,7 +3,8 @@
     "rim": "sorting_pipes:block/pipe_rim",
     "end": "sorting_pipes:block/pipe_end",
     "particle": "sorting_pipes:block/pipe_rim",
-    "arrow": "sorting_pipes:block/pipe_side"
+    "arrow": "sorting_pipes:block/pipe_side",
+    "side": "sorting_pipes:block/pipe_side"
   },
   "elements": [
     {
@@ -26,7 +27,7 @@
             11,
             5
           ],
-          "rotation": 180
+          "rotation": 0
         },
         "down": {
           "texture": "#arrow",
@@ -36,7 +37,7 @@
             11,
             5
           ],
-          "rotation": 0
+          "rotation": 180
         },
         "east": {
           "texture": "#arrow",
@@ -46,7 +47,7 @@
             11,
             5
           ],
-          "rotation": 270
+          "rotation": 90
         },
         "west": {
           "texture": "#arrow",
@@ -56,7 +57,7 @@
             11,
             5
           ],
-          "rotation": 90
+          "rotation": 270
         }
       }
     },

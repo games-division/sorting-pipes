@@ -1,11 +1,6 @@
 {
   "multipart": [
     {
-      "apply": {
-        "model": "sorting_pipes:block/copper_pipe_core"
-      }
-    },
-    {
       "when": {
         "in": "north",
         "conflict": "false"

@@ -185,21 +185,32 @@ public class PipeBlock extends Block {
 	// ---- conflicts -------------------------------------------------------------------------------
 
 	/**
-	 * Conflict = a neighbouring pipe joined to one of our ends with the same kind of end:
-	 * our OUT meets its OUT (both pushing) or our IN meets its IN (both pulling).
+	 * Conflict (red arrow) when one of our ends is joined to something that can't work with it:
+	 * - another pipe with the same kind of end: OUT meets OUT (both pushing) or IN meets IN (both pulling);
+	 * - a T piece we feed that has no way out (every arm is fed, nothing takes, no container, no open arm);
+	 * - a T piece we take from that nothing feeds.
 	 */
 	public static boolean hasConflict(BlockGetter level, BlockPos pos, BlockState state) {
 		for (EnumProperty<Direction> end : java.util.List.of(IN, OUT)) {
 			Direction side = state.getValue(end);
-			BlockState n = level.getBlockState(pos.relative(side));
+			BlockPos npos = pos.relative(side);
+			BlockState n = level.getBlockState(npos);
 			if (endFacing(n, side.getOpposite()) == end) {
 				return true;
+			}
+			if (n.getBlock() instanceof TPieceBlock && n.getValue(TPieceBlock.arm(side.getOpposite()))) {
+				if (end == OUT && !TPieceBlock.hasExit(level, npos, n)) {
+					return true;
+				}
+				if (end == IN && !TPieceBlock.hasInput(level, npos, n)) {
+					return true;
+				}
 			}
 		}
 		return false;
 	}
 
-	private static BlockState withConflict(BlockGetter level, BlockPos pos, BlockState state) {
+	public static BlockState withConflict(BlockGetter level, BlockPos pos, BlockState state) {
 		return state.setValue(CONFLICT, hasConflict(level, pos, state));
 	}
 

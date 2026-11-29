@@ -12,7 +12,7 @@
       "from": [
         5,
         5,
-        5
+        0
       ],
       "to": [
         11,
@@ -21,80 +21,12 @@
       ],
       "faces": {
         "up": {
-          "texture": "#side",
-          "uv": [
-            5,
-            5,
-            11,
-            11
-          ]
-        },
-        "down": {
-          "texture": "#side",
-          "uv": [
-            5,
-            5,
-            11,
-            11
-          ]
-        },
-        "north": {
-          "texture": "#side",
-          "uv": [
-            5,
-            5,
-            11,
-            11
-          ]
-        },
-        "south": {
-          "texture": "#side",
-          "uv": [
-            5,
-            5,
-            11,
-            11
-          ]
-        },
-        "east": {
-          "texture": "#side",
-          "uv": [
-            5,
-            5,
-            11,
-            11
-          ]
-        },
-        "west": {
-          "texture": "#side",
-          "uv": [
-            5,
-            5,
-            11,
-            11
-          ]
-        }
-      }
-    },
-    {
-      "from": [
-        5,
-        5,
-        0
-      ],
-      "to": [
-        11,
-        11,
-        5
-      ],
-      "faces": {
-        "up": {
           "texture": "#arrow",
           "uv": [
             5,
             0,
             11,
-            5
+            11
           ],
           "rotation": 0
         },
@@ -104,7 +36,7 @@
             5,
             0,
             11,
-            5
+            11
           ],
           "rotation": 180
         },
@@ -114,7 +46,7 @@
             5,
             0,
             11,
-            5
+            11
           ],
           "rotation": 90
         },
@@ -124,9 +56,18 @@
             5,
             0,
             11,
-            5
+            11
           ],
           "rotation": 270
+        },
+        "south": {
+          "texture": "#side",
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ]
         }
       }
     },
@@ -188,7 +129,7 @@
             11,
             5
           ],
-          "rotation": 0
+          "rotation": 180
         },
         "down": {
           "texture": "#side",
@@ -198,7 +139,7 @@
             11,
             5
           ],
-          "rotation": 180
+          "rotation": 0
         },
         "west": {
           "texture": "#side",
@@ -208,7 +149,7 @@
             11,
             5
           ],
-          "rotation": 270
+          "rotation": 90
         },
         "east": {
           "texture": "#side",
@@ -218,7 +159,7 @@
             11,
             5
           ],
-          "rotation": 90
+          "rotation": 270
         }
       }
     },

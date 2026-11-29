@@ -13,14 +13,14 @@ import net.minecraft.network.codec.StreamCodec;
  * menu (slot positions) and screen (drawing). T piece: run drawn left/right, branch drawn below the hub, always.
  *
  * @param pos       the block
- * @param extractor true = single filter grid (extractor), false = T piece (three arms)
+ * @param mode      0 = T piece (three arms), 1 = extractor (one grid), 2 = plain pipe (upgrade slot only)
  * @param dirs      per arm slot (a, b, c): Direction ordinal of that arm
  * @param flows     per arm slot: 0 = in (greyed, no filter), 1 = out
  */
-public record FilterLayout(BlockPos pos, boolean extractor, int dirs, int flows) {
+public record FilterLayout(BlockPos pos, int mode, int dirs, int flows) {
 	public static final StreamCodec<ByteBuf, FilterLayout> STREAM_CODEC = StreamCodec.composite(
 			BlockPos.STREAM_CODEC, FilterLayout::pos,
-			ByteBufCodecs.BOOL, FilterLayout::extractor,
+			ByteBufCodecs.VAR_INT, FilterLayout::mode,
 			ByteBufCodecs.VAR_INT, FilterLayout::dirs,
 			ByteBufCodecs.VAR_INT, FilterLayout::flows,
 			FilterLayout::new);
@@ -41,9 +41,40 @@ public record FilterLayout(BlockPos pos, boolean extractor, int dirs, int flows)
 	public static final int X_WIDTH = 176;
 	public static final int X_HEIGHT = 154;
 	public static final int PAGER = 10; // each small page button is 10 x 10
+	public static final int P_WIDTH = 176;
+	public static final int P_HEIGHT = 134;
+	public static final int T = 0, EXTRACTOR = 1, PIPE = 2;
+
+	public boolean extractor() {
+		return mode == EXTRACTOR;
+	}
+
+	public boolean pipe() {
+		return mode == PIPE;
+	}
+
+	/** Top-left of the upgrade (redstone) slot: T = on the hub, extractor = left of its grid, pipe = centred. */
+	public int upgradeX() {
+		return switch (mode) {
+			case T -> T_WIDTH / 2 - SLOT / 2;
+			case EXTRACTOR -> gridX(0) - 30;
+			default -> P_WIDTH / 2 - SLOT / 2;
+		};
+	}
+
+	public int upgradeY() {
+		return switch (mode) {
+			case T, EXTRACTOR -> gridY(0) + GRID_H / 2 - SLOT / 2;
+			default -> 22;
+		};
+	}
 
 	public int arms() {
-		return extractor ? 1 : 3;
+		return switch (mode) {
+			case T -> 3;
+			case EXTRACTOR -> 1;
+			default -> 0;
+		};
 	}
 
 	/** Direction ordinal of arm slot i (packed 3 bits per arm). */
@@ -52,20 +83,20 @@ public record FilterLayout(BlockPos pos, boolean extractor, int dirs, int flows)
 	}
 
 	public boolean isOut(int arm) {
-		return extractor || ((flows >> arm) & 1) == 1;
+		return mode != T || ((flows >> arm) & 1) == 1;
 	}
 
 	public int width() {
-		return extractor ? X_WIDTH : T_WIDTH;
+		return switch (mode) { case T -> T_WIDTH; case EXTRACTOR -> X_WIDTH; default -> P_WIDTH; };
 	}
 
 	public int height() {
-		return extractor ? X_HEIGHT : T_HEIGHT;
+		return switch (mode) { case T -> T_HEIGHT; case EXTRACTOR -> X_HEIGHT; default -> P_HEIGHT; };
 	}
 
 	/** Top-left of arm slot i's 3x2 grid. Slot a (run +) = right, b (run -) = left, c (branch) = below the hub. */
 	public int gridX(int arm) {
-		if (extractor) {
+		if (mode == EXTRACTOR) {
 			return (X_WIDTH - GRID_W) / 2;
 		}
 		return switch (arm) {
@@ -76,7 +107,7 @@ public record FilterLayout(BlockPos pos, boolean extractor, int dirs, int flows)
 	}
 
 	public int gridY(int arm) {
-		if (extractor) {
+		if (mode == EXTRACTOR) {
 			return 18;
 		}
 		return arm == 2 ? 58 : 18;
@@ -84,7 +115,7 @@ public record FilterLayout(BlockPos pos, boolean extractor, int dirs, int flows)
 
 	/** Top-left of arm i's pager (back above forward), on the grid's outer side (left arm: left; others: right). */
 	public int pagerX(int arm) {
-		if (!extractor && arm == 1) {
+		if (mode == T && arm == 1) {
 			return gridX(arm) - PAGER - 3;
 		}
 		return gridX(arm) + GRID_W + 3;

@@ -203,7 +203,7 @@ public class TPieceBlock extends Block implements EntityBlock {
 		}
 		boolean conflict = mismatch || !anyIn || !anyOut;
 		return s.setValue(STATUS, conflict ? PipeStatus.CONFLICT
-				: s.getValue(STATUS) == PipeStatus.JAMMED ? PipeStatus.JAMMED : PipeStatus.OK);
+				: s.getValue(STATUS) == PipeStatus.CONFLICT ? PipeStatus.OK : s.getValue(STATUS));
 	}
 
 	@Override
@@ -377,7 +377,7 @@ public class TPieceBlock extends Block implements EntityBlock {
 				flows |= 1 << i;
 			}
 		}
-		var layout = new dev.sortingpipes.menu.FilterLayout(pos, false, dev.sortingpipes.menu.FilterLayout.packDirs(
+		var layout = new dev.sortingpipes.menu.FilterLayout(pos, dev.sortingpipes.menu.FilterLayout.T, dev.sortingpipes.menu.FilterLayout.packDirs(
 				shape.slot(0).ordinal(), shape.slot(1).ordinal(), shape.slot(2).ordinal()), flows);
 		dev.sortingpipes.registry.ModMenus.open(player, be, layout, Component.translatable("sorting_pipes.menu.t_title"));
 	}

@@ -72,7 +72,7 @@ public class ExtractorBlock extends PipeBlock {
 
 	public void openFilters(Level level, BlockPos pos, BlockState state, Player player) {
 		if (level.getBlockEntity(pos) instanceof dev.sortingpipes.block.entity.PipeNodeBlockEntity be) {
-			var layout = new dev.sortingpipes.menu.FilterLayout(pos, true, state.getValue(OUT).ordinal(), 1);
+			var layout = new dev.sortingpipes.menu.FilterLayout(pos, dev.sortingpipes.menu.FilterLayout.EXTRACTOR, state.getValue(OUT).ordinal(), 1);
 			dev.sortingpipes.registry.ModMenus.open(player, be, layout,
 					net.minecraft.network.chat.Component.translatable("sorting_pipes.menu.extractor_title"));
 		}

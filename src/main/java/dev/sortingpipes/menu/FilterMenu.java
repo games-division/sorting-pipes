@@ -27,6 +27,7 @@ public class FilterMenu extends AbstractContainerMenu {
 	private final Container grid;       // arms * 16 visible ghost slots
 	private final ContainerData pages;  // current page per arm (synced to the client)
 	private final PipeNodeBlockEntity be; // null on the client
+	private final Container upgrade;    // the real redstone slot
 
 	/** Synced values: [0..2] = current page per arm, [3] = bit mask of arms that have any filter set. */
 	private static final int DATA = 4;
@@ -80,7 +81,8 @@ public class FilterMenu extends AbstractContainerMenu {
 		this.be = be;
 		this.pages = pages;
 		int arms = layout.arms();
-		this.grid = be == null ? new SimpleContainer(arms * FilterLayout.PER_PAGE) : be.filterView(arms, pages);
+		this.grid = be == null ? new SimpleContainer(Math.max(1, arms * FilterLayout.PER_PAGE)) : be.filterView(arms, pages);
+		this.upgrade = be == null ? new SimpleContainer(1) : be.upgradeView();
 
 		for (int arm = 0; arm < arms; arm++) {
 			boolean locked = !layout.isOut(arm);
@@ -90,6 +92,7 @@ public class FilterMenu extends AbstractContainerMenu {
 				addSlot(new GhostSlot(grid, arm * FilterLayout.PER_PAGE + i, x, y, locked));
 			}
 		}
+		addSlot(new UpgradeSlot(upgrade, layout.upgradeX() + 1, layout.upgradeY() + 1));
 		for (int row = 0; row < 3; row++) {
 			for (int col = 0; col < 9; col++) {
 				addSlot(new Slot(inv, col + row * 9 + 9, layout.invX() + col * 18 + 1, layout.invY() + row * 18 + 1));
@@ -124,8 +127,25 @@ public class FilterMenu extends AbstractContainerMenu {
 			broadcastChanges();
 			return;
 		}
-		if (slotId >= ghostCount() && input == ContainerInput.QUICK_MOVE) {
+		int upgradeIndex = ghostCount();
+		if (slotId == upgradeIndex && input == ContainerInput.QUICK_MOVE) {
+			ItemStack dust = slots.get(upgradeIndex).getItem();
+			if (!dust.isEmpty()) {
+				moveItemStackTo(dust, upgradeIndex + 1, slots.size(), true); // back to the player's inventory
+				slots.get(upgradeIndex).setChanged();
+			}
+			broadcastChanges();
+			return;
+		}
+		if (slotId > upgradeIndex && input == ContainerInput.QUICK_MOVE) {
 			ItemStack stack = slots.get(slotId).getItem();
+			Slot up = slots.get(upgradeIndex);
+			if (!stack.isEmpty() && !up.hasItem() && up.mayPlace(stack)) {
+				up.set(stack.split(1)); // shift-clicking redstone dust installs it
+				slots.get(slotId).setChanged();
+				broadcastChanges();
+				return;
+			}
 			if (!stack.isEmpty()) {
 				for (int i = 0; i < ghostCount(); i++) {
 					if (!((GhostSlot) slots.get(i)).locked && grid.getItem(i).isEmpty()) {
@@ -164,6 +184,23 @@ public class FilterMenu extends AbstractContainerMenu {
 		}
 		return !be.isRemoved() && player.distanceToSqr(layout.pos().getX() + 0.5, layout.pos().getY() + 0.5,
 				layout.pos().getZ() + 0.5) <= 64.0;
+	}
+
+	/** The upgrade slot: one real redstone dust turns on redstone control (powered = open, unpowered = closed). */
+	public static class UpgradeSlot extends Slot {
+		UpgradeSlot(Container c, int x, int y) {
+			super(c, 0, x, y);
+		}
+
+		@Override
+		public boolean mayPlace(ItemStack stack) {
+			return stack.is(net.minecraft.world.item.Items.REDSTONE);
+		}
+
+		@Override
+		public int getMaxStackSize() {
+			return 1;
+		}
 	}
 
 	/** A filter tile: shows a ghost copy; can't be picked up or placed into directly (the menu handles clicks). */

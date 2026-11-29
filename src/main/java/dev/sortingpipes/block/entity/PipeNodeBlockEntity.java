@@ -138,6 +138,40 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		}
 	}
 
+	/** Upgrade slot: a real item (redstone dust = redstone control). Dropped when the section is broken. */
+	private ItemStack upgrade = ItemStack.EMPTY;
+
+	public boolean hasRedstoneControl() {
+		return upgrade.is(net.minecraft.world.item.Items.REDSTONE);
+	}
+
+	/** Redstone-controlled and not powered: closed. */
+	public boolean isClosed(Level level, BlockPos pos) {
+		return hasRedstoneControl() && !level.hasNeighborSignal(pos);
+	}
+
+	/** The upgrade slot as a one-slot container for the menu (real item, max 1). */
+	public net.minecraft.world.Container upgradeView() {
+		PipeNodeBlockEntity be = this;
+		return new net.minecraft.world.Container() {
+			@Override public int getContainerSize() { return 1; }
+			@Override public boolean isEmpty() { return be.upgrade.isEmpty(); }
+			@Override public ItemStack getItem(int slot) { return be.upgrade; }
+			@Override public int getMaxStackSize() { return 1; }
+			@Override public ItemStack removeItem(int slot, int amount) { return removeItemNoUpdate(slot); }
+			@Override public ItemStack removeItemNoUpdate(int slot) {
+				ItemStack old = be.upgrade;
+				be.upgrade = ItemStack.EMPTY;
+				be.setChanged();
+				return old;
+			}
+			@Override public void setItem(int slot, ItemStack stack) { be.upgrade = stack; be.setChanged(); }
+			@Override public void setChanged() { be.setChanged(); }
+			@Override public boolean stillValid(Player player) { return true; }
+			@Override public void clearContent() { be.upgrade = ItemStack.EMPTY; be.setChanged(); }
+		};
+	}
+
 	/** Oldest first. */
 	private final List<Entry> entries = new ArrayList<>();
 	private long nextSeq;
@@ -187,6 +221,10 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		}
 		stepTimer = 0;
 
+		if (isClosed(level, pos)) {
+			setStatus(level, pos, state, PipeStatus.CLOSED); // redstone-controlled, unpowered: hold everything
+			return;
+		}
 		boolean blocked = false;
 		int moved = 0;
 		while (!entries.isEmpty() && moved < THROUGHPUT) {
@@ -243,16 +281,18 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		}
 	}
 
-	/** Show amber when full and stuck; smoke at the front of a jam (the next piece isn't jammed). */
-	private void updateJam(ServerLevel level, BlockPos pos, BlockState state, boolean jammed) {
+	/** Set ok / jammed / closed (never overrides a conflict, which the block itself works out). */
+	private static void setStatus(ServerLevel level, BlockPos pos, BlockState state, PipeStatus wanted) {
 		var statusProp = state.getBlock() instanceof PipeBlock ? PipeBlock.STATUS : TPieceBlock.STATUS;
 		PipeStatus current = state.getValue(statusProp);
-		if (current != PipeStatus.CONFLICT) {
-			PipeStatus wanted = jammed ? PipeStatus.JAMMED : PipeStatus.OK;
-			if (wanted != current) {
-				level.setBlock(pos, state.setValue(statusProp, wanted), Block.UPDATE_CLIENTS);
-			}
+		if (current != PipeStatus.CONFLICT && wanted != current) {
+			level.setBlock(pos, state.setValue(statusProp, wanted), Block.UPDATE_CLIENTS);
 		}
+	}
+
+	/** Show amber when full and stuck; smoke at the front of a jam (the next piece isn't jammed). */
+	private void updateJam(ServerLevel level, BlockPos pos, BlockState state, boolean jammed) {
+		setStatus(level, pos, state, jammed ? PipeStatus.JAMMED : PipeStatus.OK);
 		if (jammed && state.getBlock() instanceof PipeBlock) {
 			Direction out = state.getValue(PipeBlock.OUT);
 			BlockState next = level.getBlockState(pos.relative(out));
@@ -337,6 +377,9 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		entries.forEach(list::add);
 		out.putLong("next_seq", nextSeq);
 		out.putInt("round_robin", roundRobin);
+		if (!upgrade.isEmpty()) {
+			out.store("upgrade", ItemStack.CODEC, upgrade);
+		}
 		out.putInt("filter_layout", 2);
 		var fl = out.list("filters", FilterEntry.CODEC);
 		for (int i = 0; i < filters.length; i++) {
@@ -353,6 +396,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		in.listOrEmpty("items", Entry.CODEC).forEach(entries::add);
 		nextSeq = in.getLongOr("next_seq", 0L);
 		roundRobin = in.getIntOr("round_robin", 0);
+		upgrade = in.read("upgrade", ItemStack.CODEC).orElse(ItemStack.EMPTY);
 		java.util.Arrays.fill(filters, ItemStack.EMPTY);
 		boolean oldLayout = in.getIntOr("filter_layout", 1) < 2; // 0.6.0 stored 3 rows of 9
 		for (FilterEntry e : in.listOrEmpty("filters", FilterEntry.CODEC)) {
@@ -367,6 +411,10 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
 		if (level != null) {
 			Containers.dropContents(level, pos, this); // breaking a pipe drops what was inside
+			if (!upgrade.isEmpty()) {
+				Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, upgrade);
+				upgrade = ItemStack.EMPTY;
+			}
 		}
 		super.preRemoveSideEffects(pos, state);
 	}

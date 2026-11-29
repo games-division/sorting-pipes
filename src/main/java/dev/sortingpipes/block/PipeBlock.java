@@ -360,7 +360,7 @@ public class PipeBlock extends Block implements EntityBlock {
 	/** Recompute everything that depends on the neighbours: conflict arrow and which ends get a flange. */
 	public static BlockState withConflict(BlockGetter level, BlockPos pos, BlockState state) {
 		PipeStatus status = hasConflict(level, pos, state) ? PipeStatus.CONFLICT
-				: state.getValue(STATUS) == PipeStatus.JAMMED ? PipeStatus.JAMMED : PipeStatus.OK;
+				: state.getValue(STATUS) == PipeStatus.CONFLICT ? PipeStatus.OK : state.getValue(STATUS);
 		return state.setValue(STATUS, status)
 				.setValue(IN_FLANGE, !PipeConnections.joinedToPipe(level, pos, state.getValue(IN)))
 				.setValue(OUT_FLANGE, !PipeConnections.joinedToPipe(level, pos, state.getValue(OUT)));

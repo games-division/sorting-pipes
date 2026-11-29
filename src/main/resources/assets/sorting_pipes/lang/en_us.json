@@ -22,5 +22,8 @@
   "sorting_pipes.menu.t_title": "T Piece Filters",
   "sorting_pipes.menu.extractor_title": "Extractor Filter",
   "sorting_pipes.menu.page": "Page %s/%s",
-  "sorting_pipes.menu.no_filter": "No filter"
+  "sorting_pipes.menu.no_filter": "No filter",
+  "sorting_pipes.menu.pipe_title": "Copper Pipe",
+  "sorting_pipes.menu.upgrade": "Redstone: powered = open, unpowered = closed",
+  "sorting_pipes.status.closed": "§8Closed (redstone)"
 }

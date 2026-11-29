@@ -96,9 +96,14 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 		g.fill(x0, y0, x0 + w - 1, y0 + h - 1, PANEL_LIGHT);
 		g.fill(x0 + 1, y0 + 1, x0 + w - 1, y0 + h - 1, PANEL);
 
-		if (!layout.extractor()) {
+		if (layout.mode() == FilterLayout.T) {
 			drawPipes(g, x0, y0);
+		} else if (layout.pipe()) {
+			int my = y0 + layout.upgradeY() + 9;
+			g.fill(x0 + 20, my - 3, x0 + layout.width() - 20, my + 3, COPPER_DARK);
+			g.fill(x0 + 20, my - 2, x0 + layout.width() - 20, my + 2, COPPER);
 		}
+		drawUpgradeSlot(g, x0 + layout.upgradeX(), y0 + layout.upgradeY());
 		for (int arm = 0; arm < layout.arms(); arm++) {
 			int gx = x0 + layout.gridX(arm);
 			int gy = y0 + layout.gridY(arm);
@@ -129,8 +134,8 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 		int branchTop = y0 + layout.gridY(2);
 		g.fill(cx - 3, midY, cx + 3, branchTop, COPPER_DARK);
 		g.fill(cx - 2, midY, cx + 2, branchTop, COPPER);
-		g.fill(cx - 6, midY - 6, cx + 6, midY + 6, COPPER_DARK);
-		g.fill(cx - 5, midY - 5, cx + 5, midY + 5, COPPER);
+		g.fill(cx - 12, midY - 12, cx + 12, midY + 12, COPPER_DARK); // hub: a copper frame around the redstone slot
+		g.fill(cx - 11, midY - 11, cx + 11, midY + 11, COPPER);
 	}
 
 	/**
@@ -168,6 +173,14 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 		}
 	}
 
+	/** The upgrade slot; a faint red tint while empty shows that redstone dust goes here. */
+	private void drawUpgradeSlot(GuiGraphicsExtractor g, int x, int y) {
+		slot(g, x, y, false);
+		if (menu.slots.get(layout.arms() * FilterLayout.PER_PAGE).getItem().isEmpty()) {
+			g.fill(x + 1, y + 1, x + 17, y + 17, 0x40C81E1E);
+		}
+	}
+
 	private void drawGrid(GuiGraphicsExtractor g, int x, int y, boolean greyed) {
 		for (int i = 0; i < FilterLayout.PER_PAGE; i++) {
 			slot(g, x + (i % FilterLayout.COLS) * FilterLayout.SLOT, y + (i / FilterLayout.COLS) * FilterLayout.SLOT, greyed);
@@ -186,10 +199,11 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 	@Override
 	protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		super.extractLabels(g, mouseX, mouseY); // title + "Inventory"
-		// Extractor with nothing in its filter: say so in the empty space left of the grid (gone once something's added).
+		// Extractor with nothing in its filter: say so inside the empty grid (gone once something's added).
 		if (layout.extractor() && !menu.hasFilter(0)) {
 			Component none = Component.translatable("sorting_pipes.menu.no_filter");
-			g.text(font, none, layout.gridX(0) - 6 - font.width(none), layout.gridY(0) + FilterLayout.GRID_H / 2 - 4, TEXT_DIM, false);
+			g.text(font, none, layout.gridX(0) + (FilterLayout.GRID_W - font.width(none)) / 2,
+					layout.gridY(0) + FilterLayout.GRID_H / 2 - 4, TEXT_DIM, false);
 		}
 	}
 }

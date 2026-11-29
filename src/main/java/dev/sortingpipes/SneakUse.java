@@ -12,7 +12,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Sneak + right-click with an empty MAIN hand opens the filter panel (T piece, extractor) or shows a pipe's status.
+ * Sneak + right-click with an empty MAIN hand opens the panel: filters + upgrade slot (T piece, extractor),
+ * upgrade slot only (plain pipe).
  * Vanilla skips a block's own use action while sneaking if EITHER hand holds something (e.g. a totem in the
  * off-hand), so this hooks in earlier, through Fabric's use-block event, and only looks at the main hand.
  */
@@ -39,7 +40,11 @@ public final class SneakUse {
 				return InteractionResult.SUCCESS;
 			}
 			if (state.getBlock() instanceof PipeBlock) {
-				if (!level.isClientSide()) {
+				if (!level.isClientSide()
+						&& level.getBlockEntity(hit.getBlockPos()) instanceof dev.sortingpipes.block.entity.PipeNodeBlockEntity be) {
+					var layout = new dev.sortingpipes.menu.FilterLayout(hit.getBlockPos(), dev.sortingpipes.menu.FilterLayout.PIPE, 0, 0);
+					dev.sortingpipes.registry.ModMenus.open(player, be, layout,
+							net.minecraft.network.chat.Component.translatable("sorting_pipes.menu.pipe_title"));
 					player.sendOverlayMessage(PipeBlock.status(level, hit.getBlockPos(), state));
 				}
 				return InteractionResult.SUCCESS;

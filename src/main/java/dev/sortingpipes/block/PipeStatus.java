@@ -5,11 +5,13 @@ package dev.sortingpipes.block;
 
 import net.minecraft.util.StringRepresentable;
 
-/** Indicator colour on a pipe/T exit: green (ok), amber (jammed: full and can't pass items on), red (conflict). */
+/** Exit indicator: green ok, amber jammed (full and stuck), red conflict, dark grey closed (redstone, unpowered). */
 public enum PipeStatus implements StringRepresentable {
 	OK("ok"),
 	JAMMED("jammed"),
-	CONFLICT("conflict");
+	CONFLICT("conflict"),
+	/** Redstone-controlled and unpowered: items wait, an extractor doesn't pull (dark grey dot). */
+	CLOSED("closed");
 
 	private final String name;
 

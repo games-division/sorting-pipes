@@ -66,6 +66,14 @@
     },
     {
       "when": {
+        "feed": "north"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_in"
+      }
+    },
+    {
+      "when": {
         "in": "south"
       },
       "apply": {
@@ -132,6 +140,15 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_pipe_flange",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "feed": "south"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_in",
         "y": 180
       }
     },
@@ -208,6 +225,15 @@
     },
     {
       "when": {
+        "feed": "east"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_in",
+        "y": 90
+      }
+    },
+    {
+      "when": {
         "in": "west"
       },
       "apply": {
@@ -274,6 +300,15 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_pipe_flange",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "feed": "west"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_in",
         "y": 270
       }
     },
@@ -350,6 +385,15 @@
     },
     {
       "when": {
+        "feed": "up"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_in",
+        "x": 270
+      }
+    },
+    {
+      "when": {
         "in": "down"
       },
       "apply": {
@@ -416,6 +460,15 @@
       },
       "apply": {
         "model": "sorting_pipes:block/copper_pipe_flange",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "feed": "down"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_in",
         "x": 90
       }
     }

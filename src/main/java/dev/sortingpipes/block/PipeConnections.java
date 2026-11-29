@@ -24,6 +24,9 @@ public final class PipeConnections {
 	public static boolean canConnect(BlockGetter level, BlockPos pos, Direction side) {
 		BlockPos npos = pos.relative(side);
 		BlockState n = level.getBlockState(npos);
+		if (n.getBlock() instanceof ExtractorBlock) {
+			return side.getOpposite() != n.getValue(PipeBlock.IN); // any face but the funnel (exit, or an inline feed)
+		}
 		if (n.getBlock() instanceof PipeBlock) {
 			Direction back = side.getOpposite();
 			return n.getValue(PipeBlock.IN) == back || n.getValue(PipeBlock.OUT) == back;
@@ -31,7 +34,18 @@ public final class PipeConnections {
 		if (n.getBlock() instanceof TPieceBlock) {
 			return TPieceBlock.hasArm(n, side.getOpposite());
 		}
+		BlockState self = level.getBlockState(pos);
+		if (self.getBlock() instanceof ExtractorBlock && self.getValue(PipeBlock.IN) == side && isFillSource(level, npos)) {
+			return true; // an extractor's funnel on a cauldron or hive
+		}
 		return isContainer(level, npos, side.getOpposite());
+	}
+
+	/** A block an extractor fills things from as they pass: a cauldron (buckets, bottles) or a hive (bottles, shears). */
+	public static boolean isFillSource(BlockGetter level, BlockPos pos) {
+		var b = level.getBlockState(pos).getBlock();
+		return b instanceof net.minecraft.world.level.block.AbstractCauldronBlock
+				|| b instanceof net.minecraft.world.level.block.BeehiveBlock;
 	}
 
 	/** Joined to another pipe or T piece through {@code side} (a pipe-to-pipe joint: no flange drawn). */

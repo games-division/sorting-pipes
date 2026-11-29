@@ -247,6 +247,9 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 			setStatus(level, pos, state, PipeStatus.CLOSED); // redstone-controlled, unpowered: hold everything
 			return;
 		}
+		if (state.getBlock() instanceof ExtractorBlock && state.getValue(PipeBlock.STATUS) != PipeStatus.CONFLICT) {
+			fillFromSource(level, pos, state);
+		}
 		boolean blocked = false;
 		int moved = 0;
 		while (!entries.isEmpty() && moved < THROUGHPUT) {
@@ -281,7 +284,9 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 			return;
 		}
 		boolean filtered = hasFilter(0);
-		int want = Math.min(THROUGHPUT, CAPACITY - entries.size());
+		// Inline (fed from upstream): only fill up to half, so items passing through always have room.
+		int limit = state.getValue(ExtractorBlock.FEED) == dev.sortingpipes.block.FeedSide.NONE ? CAPACITY : CAPACITY / 2;
+		int want = Math.min(THROUGHPUT, limit - entries.size());
 		for (int i = 0; i < want; i++) {
 			ItemStack taken = ItemStack.EMPTY;
 			try (Transaction tx = Transaction.openOuter()) {
@@ -301,6 +306,89 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 				break;
 			}
 		}
+	}
+
+	/**
+	 * Extractor on a cauldron or hive: the oldest item here that can be filled from it is (once per step, when the
+	 * source is ready): empty bucket from a full cauldron, glass bottle from a water cauldron or a full hive, shears on
+	 * a full hive (3 honeycomb; the shears pass on). Like a dispenser, harvesting a hive doesn't anger the bees.
+	 */
+	private void fillFromSource(ServerLevel level, BlockPos pos, BlockState state) {
+		BlockPos src = pos.relative(state.getValue(PipeBlock.IN));
+		BlockState bs = level.getBlockState(src);
+		if (!dev.sortingpipes.block.PipeConnections.isFillSource(level, src)) {
+			return;
+		}
+		for (int i = 0; i < entries.size(); i++) {
+			Entry e = entries.get(i);
+			List<ItemStack> out = fill(level, src, bs, e.stack());
+			if (out != null) {
+				entries.remove(i);
+				for (int k = 0; k < out.size(); k++) {
+					entries.add(i + k, new Entry(out.get(k), e.age(), k == 0 ? e.seq() : nextSeq++));
+				}
+				setChanged();
+				return;
+			}
+		}
+	}
+
+	/** What {@code stack} becomes when filled from the block at {@code src} (null: it can't be). Updates the block. */
+	private static List<ItemStack> fill(ServerLevel level, BlockPos src, BlockState bs, ItemStack stack) {
+		boolean fullLayered = bs.hasProperty(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL)
+				&& bs.getValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL) == net.minecraft.world.level.block.LayeredCauldronBlock.MAX_FILL_LEVEL;
+		boolean fullHive = bs.getBlock() instanceof net.minecraft.world.level.block.BeehiveBlock
+				&& bs.getValue(net.minecraft.world.level.block.BeehiveBlock.HONEY_LEVEL) >= net.minecraft.world.level.block.BeehiveBlock.MAX_HONEY_LEVELS;
+		if (stack.is(net.minecraft.world.item.Items.BUCKET)) {
+			ItemStack filled = null;
+			net.minecraft.sounds.SoundEvent sound = null;
+			if (bs.is(net.minecraft.world.level.block.Blocks.WATER_CAULDRON) && fullLayered) {
+				filled = new ItemStack(net.minecraft.world.item.Items.WATER_BUCKET);
+				sound = net.minecraft.sounds.SoundEvents.BUCKET_FILL;
+			} else if (bs.is(net.minecraft.world.level.block.Blocks.LAVA_CAULDRON)) {
+				filled = new ItemStack(net.minecraft.world.item.Items.LAVA_BUCKET);
+				sound = net.minecraft.sounds.SoundEvents.BUCKET_FILL_LAVA;
+			} else if (bs.is(net.minecraft.world.level.block.Blocks.POWDER_SNOW_CAULDRON) && fullLayered) {
+				filled = new ItemStack(net.minecraft.world.item.Items.POWDER_SNOW_BUCKET);
+				sound = net.minecraft.sounds.SoundEvents.BUCKET_FILL_POWDER_SNOW;
+			}
+			if (filled != null) {
+				level.setBlock(src, net.minecraft.world.level.block.Blocks.CAULDRON.defaultBlockState(), Block.UPDATE_ALL);
+				level.playSound(null, src, sound, net.minecraft.sounds.SoundSource.BLOCKS, 0.8f, 1f);
+				return List.of(filled);
+			}
+		} else if (stack.is(net.minecraft.world.item.Items.GLASS_BOTTLE)) {
+			if (bs.is(net.minecraft.world.level.block.Blocks.WATER_CAULDRON)) {
+				net.minecraft.world.level.block.LayeredCauldronBlock.lowerFillLevel(bs, level, src);
+				level.playSound(null, src, net.minecraft.sounds.SoundEvents.BOTTLE_FILL, net.minecraft.sounds.SoundSource.BLOCKS, 0.8f, 1f);
+				return List.of(net.minecraft.world.item.alchemy.PotionContents.createItemStack(
+						net.minecraft.world.item.Items.POTION, net.minecraft.world.item.alchemy.Potions.WATER));
+			}
+			if (fullHive) {
+				harvest(level, src, bs);
+				level.playSound(null, src, net.minecraft.sounds.SoundEvents.BOTTLE_FILL, net.minecraft.sounds.SoundSource.BLOCKS, 0.8f, 1f);
+				return List.of(new ItemStack(net.minecraft.world.item.Items.HONEY_BOTTLE));
+			}
+		} else if (stack.is(net.minecraft.world.item.Items.SHEARS) && fullHive) {
+			harvest(level, src, bs);
+			level.playSound(null, src, net.minecraft.sounds.SoundEvents.BEEHIVE_SHEAR, net.minecraft.sounds.SoundSource.BLOCKS, 0.8f, 1f);
+			ItemStack shears = stack.copy();
+			shears.hurtAndBreak(1, level, null, item -> {});
+			List<ItemStack> out = new ArrayList<>();
+			if (!shears.isEmpty()) {
+				out.add(shears);
+			}
+			for (int k = 0; k < 3; k++) {
+				out.add(new ItemStack(net.minecraft.world.item.Items.HONEYCOMB));
+			}
+			return out;
+		}
+		return null;
+	}
+
+	private static void harvest(ServerLevel level, BlockPos src, BlockState bs) {
+		((net.minecraft.world.level.block.BeehiveBlock) bs.getBlock()).releaseBeesAndResetHoneyLevel(level, bs, src, null,
+				net.minecraft.world.level.block.entity.BeehiveBlockEntity.BeeReleaseStatus.BEE_RELEASED);
 	}
 
 	/** Set ok / jammed / closed (never overrides a conflict, which the block itself works out). */
@@ -365,6 +453,9 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		BlockPos npos = pos.relative(dir);
 		BlockState n = level.getBlockState(npos);
 		Direction back = dir.getOpposite();
+		if (n.getBlock() instanceof ExtractorBlock && ExtractorBlock.acceptsFeed(n, back)) {
+			return level.getBlockEntity(npos) instanceof PipeNodeBlockEntity be && be.accept(stack); // inline feed
+		}
 		if (n.getBlock() instanceof PipeBlock) {
 			return n.getValue(PipeBlock.IN) == back && level.getBlockEntity(npos) instanceof PipeNodeBlockEntity be && be.accept(stack);
 		}
@@ -449,6 +540,9 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 
 	private boolean isInSide(Direction side) {
 		BlockState s = getBlockState();
+		if (s.getBlock() instanceof ExtractorBlock) {
+			return s.getValue(PipeBlock.IN) == side || ExtractorBlock.acceptsFeed(s, side);
+		}
 		if (s.getBlock() instanceof PipeBlock) {
 			return s.getValue(PipeBlock.IN) == side;
 		}

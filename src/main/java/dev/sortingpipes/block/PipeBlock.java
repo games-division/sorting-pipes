@@ -162,6 +162,9 @@ public class PipeBlock extends Block implements EntityBlock {
 		BlockPos npos = pos.relative(toClicked);
 		BlockState n = level.getBlockState(npos);
 		Direction back = toClicked.getOpposite();
+		if (n.getBlock() instanceof ExtractorBlock && ExtractorBlock.acceptsFeed(n, back)) {
+			return new Flow[]{Flow.OUT}; // into an inline extractor's side
+		}
 		if (n.getBlock() instanceof PipeBlock) {
 			EnumProperty<Direction> facing = endFacing(n, back);
 			if (facing != null) {
@@ -193,6 +196,9 @@ public class PipeBlock extends Block implements EntityBlock {
 		BlockPos npos = pos.relative(side);
 		BlockState n = level.getBlockState(npos);
 		Direction back = side.getOpposite();
+		if (n.getBlock() instanceof ExtractorBlock && back != n.getValue(IN) && back != n.getValue(OUT)) {
+			return ExtractorBlock.acceptsFeed(n, back) && mine == Flow.OUT ? 3 : -3; // feed an inline extractor
+		}
 		if (n.getBlock() instanceof PipeBlock) {
 			EnumProperty<Direction> facing = endFacing(n, back);
 			if (facing != null) {
@@ -415,6 +421,10 @@ public class PipeBlock extends Block implements EntityBlock {
 			if (endFacing(n, side.getOpposite()) == end) {
 				return true;
 			}
+			if (n.getBlock() instanceof ExtractorBlock && side.getOpposite() != n.getValue(IN) && side.getOpposite() != n.getValue(OUT)
+					&& (end == IN || !ExtractorBlock.acceptsFeed(n, side.getOpposite()))) {
+				return true; // an extractor's side only takes a feed (and only one)
+			}
 			Flow arm = n.getBlock() instanceof TPieceBlock ? TPieceBlock.armFlow(n, side.getOpposite()) : null;
 			if ((end == OUT && arm == Flow.OUT) || (end == IN && arm == Flow.IN)) {
 				return true; // both pushing, or both pulling
@@ -433,6 +443,9 @@ public class PipeBlock extends Block implements EntityBlock {
 	public static BlockState withConflict(BlockGetter level, BlockPos pos, BlockState state) {
 		PipeStatus status = hasConflict(level, pos, state) ? PipeStatus.CONFLICT
 				: state.getValue(STATUS) == PipeStatus.CONFLICT ? PipeStatus.OK : state.getValue(STATUS);
+		if (state.getBlock() instanceof ExtractorBlock) {
+			state = state.setValue(ExtractorBlock.FEED, ExtractorBlock.computeFeed(level, pos, state));
+		}
 		return state.setValue(STATUS, status)
 				.setValue(IN_FLANGE, !PipeConnections.joinedToPipe(level, pos, state.getValue(IN)))
 				.setValue(OUT_FLANGE, !PipeConnections.joinedToPipe(level, pos, state.getValue(OUT)));

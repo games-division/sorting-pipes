@@ -60,9 +60,9 @@ public class ExtractorBlock extends PipeBlock {
 		return Shapes.or(Block.box(5, 5, 5, 11, 11, 11), funnelShape(state.getValue(IN)), TPieceBlock.armShape(state.getValue(OUT)));
 	}
 
-	/** Stepped funnel on face {@code d}: 12x12 mouth, then 10x10, 8x8, and the 6x6 neck. */
+	/** Stepped funnel on face {@code d}: 12x12 mouth, then 10x10 and 8x8, 3 px each (into the pipe core). */
 	private static VoxelShape funnelShape(Direction d) {
-		return Shapes.or(slab(d, 2, 0, 2), slab(d, 3, 2, 3), slab(d, 4, 3, 4), slab(d, 5, 4, 5));
+		return Shapes.or(slab(d, 2, 0, 3), slab(d, 3, 3, 6), slab(d, 4, 6, 9));
 	}
 
 	/** A square slab against face {@code d}: inset {@code inset} px on the other two axes, {@code d0}..{@code d1} px deep. */

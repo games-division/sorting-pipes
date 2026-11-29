@@ -174,7 +174,11 @@ public class PipeBlock extends Block implements EntityBlock {
 				}
 			}
 		}
-		return withConflict(level, pos, ends(defaultBlockState(), in, intoNearbyContainer(level, pos, in, out)));
+		// Extending a run from a pipe/T: the exit carries straight on (joining whatever is ahead, even if that shows
+		// a conflict); it's only aimed into a nearby container when we were placed on a container.
+		boolean extendingRun = clicked.getBlock() instanceof PipeBlock || clicked.getBlock() instanceof TPieceBlock;
+		return withConflict(level, pos, ends(defaultBlockState(), in,
+				extendingRun ? out : intoNearbyContainer(level, pos, in, out)));
 	}
 
 	/** If the exit end {@code out} would be loose, aim it at a container beside us instead (if there is one). */
@@ -248,11 +252,38 @@ public class PipeBlock extends Block implements EntityBlock {
 		return score;
 	}
 
-	/** Wrench: turn the pipe a quarter turn around {@code axis}. */
+	/**
+	 * Wrench: step the pipe through every shape lying in the plane across {@code axis} (the clicked face's axis), in a
+	 * fixed order: the 4 bends going round, then the 2 straights, then back to the first bend. Sneak steps backwards.
+	 * Flow direction is kept consistent with the cycle (right-click still reverses it).
+	 */
 	public static void rotate(Level level, BlockPos pos, BlockState s, Direction.Axis axis, boolean clockwise) {
-		Direction in = dev.sortingpipes.item.WrenchItem.turn(s.getValue(IN), axis, clockwise);
-		Direction out = dev.sortingpipes.item.WrenchItem.turn(s.getValue(OUT), axis, clockwise);
-		level.setBlock(pos, withConflict(level, pos, ends(s, in, out)), Block.UPDATE_ALL);
+		// Ring of the 4 directions around the axis, clockwise.
+		Direction start = axis == Direction.Axis.Y ? Direction.NORTH : Direction.UP;
+		Direction[] ring = new Direction[4];
+		ring[0] = start;
+		for (int i = 1; i < 4; i++) {
+			ring[i] = ring[i - 1].getClockWise(axis);
+		}
+		Direction[][] cycle = {
+				{ring[0], ring[1]}, {ring[1], ring[2]}, {ring[2], ring[3]}, {ring[3], ring[0]}, // bends
+				{ring[0], ring[2]}, {ring[1], ring[3]}};                                         // straights
+		Direction in = s.getValue(IN);
+		Direction out = s.getValue(OUT);
+		int index = -1;
+		boolean reversed = false;
+		for (int i = 0; i < cycle.length; i++) {
+			if (cycle[i][0] == in && cycle[i][1] == out) {
+				index = i;
+			} else if (cycle[i][0] == out && cycle[i][1] == in) {
+				index = i;
+				reversed = true;
+			}
+		}
+		int next = index < 0 ? 0 : Math.floorMod(index + (clockwise ? 1 : -1), cycle.length);
+		Direction nIn = reversed ? cycle[next][1] : cycle[next][0];
+		Direction nOut = reversed ? cycle[next][0] : cycle[next][1];
+		level.setBlock(pos, withConflict(level, pos, ends(s, nIn, nOut)), Block.UPDATE_ALL);
 	}
 
 	/** Reverse a pipe (swap in/out) and refresh its arrows. Used when a new pipe adapts to an existing piece. */

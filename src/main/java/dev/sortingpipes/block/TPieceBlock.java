@@ -296,6 +296,19 @@ public class TPieceBlock extends Block implements EntityBlock {
 	 */
 	public void rotate(Level level, BlockPos pos, BlockState state, Direction.Axis axis, boolean clockwise) {
 		TShape shape = state.getValue(SHAPE);
+		if (shape.axis == axis || shape.branch.getAxis() == axis) {
+			// Not lying in the plane across the clicked axis: first lay it flat in that plane. Arms keep their slot
+			// (flow and filters stay with a, b, c); later clicks turn it within the plane.
+			Direction.Axis third = otherAxis(axis, shape.axis == axis ? shape.branch.getAxis() : shape.axis);
+			Direction.Axis run = shape.axis == axis ? shape.branch.getAxis() : shape.axis;
+			TShape flat = TShape.of(run, Direction.fromAxisAndDirection(third, Direction.AxisDirection.POSITIVE));
+			if (level.getBlockEntity(pos) instanceof PipeNodeBlockEntity be) {
+				be.setWrenched(true);
+			}
+			level.setBlock(pos, refresh(level, pos, state.setValue(SHAPE, flat)), Block.UPDATE_ALL);
+			level.scheduleTick(pos, this, 1);
+			return;
+		}
 		Direction[] turned = new Direction[3];
 		for (int i = 0; i < 3; i++) {
 			turned[i] = dev.sortingpipes.item.WrenchItem.turn(shape.slot(i), axis, clockwise);
@@ -314,6 +327,16 @@ public class TPieceBlock extends Block implements EntityBlock {
 		}
 		level.setBlock(pos, refresh(level, pos, s), Block.UPDATE_ALL);
 		level.scheduleTick(pos, this, 1);
+	}
+
+	/** The axis that is neither {@code a} nor {@code b}. */
+	private static Direction.Axis otherAxis(Direction.Axis a, Direction.Axis b) {
+		for (Direction.Axis x : Direction.Axis.values()) {
+			if (x != a && x != b) {
+				return x;
+			}
+		}
+		return a;
 	}
 
 	// ---- shape ---------------------------------------------------------------------------------

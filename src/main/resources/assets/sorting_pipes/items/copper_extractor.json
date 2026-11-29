@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "sorting_pipes:block/copper_extractor_inventory"
+  }
+}

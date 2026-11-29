@@ -10,6 +10,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import dev.sortingpipes.block.ExtractorBlock;
 import dev.sortingpipes.block.PipeBlock;
 import dev.sortingpipes.block.TPieceBlock;
 import java.util.function.Function;
@@ -26,6 +27,9 @@ public final class ModBlocks {
 
 	public static final Block COPPER_T_PIECE = registerBlock("copper_t_piece", TPieceBlock::new, pipeProps());
 	public static final Item COPPER_T_PIECE_ITEM = registerBlockItem("copper_t_piece", COPPER_T_PIECE);
+
+	public static final Block COPPER_EXTRACTOR = registerBlock("copper_extractor", ExtractorBlock::new, pipeProps());
+	public static final Item COPPER_EXTRACTOR_ITEM = registerBlockItem("copper_extractor", COPPER_EXTRACTOR);
 
 	private static BlockBehaviour.Properties pipeProps() {
 		return BlockBehaviour.Properties.of()

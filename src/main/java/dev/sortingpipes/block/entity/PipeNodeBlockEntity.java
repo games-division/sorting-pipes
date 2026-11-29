@@ -5,6 +5,7 @@ package dev.sortingpipes.block.entity;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.sortingpipes.block.ExtractorBlock;
 import dev.sortingpipes.block.Flow;
 import dev.sortingpipes.block.PipeBlock;
 import dev.sortingpipes.block.PipeStatus;
@@ -16,6 +17,7 @@ import java.util.List;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -117,7 +119,39 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		if (moved > 0) {
 			setChanged();
 		}
+		if (state.getBlock() instanceof ExtractorBlock) {
+			pullFromSource(level, pos, state); // pulled items wait one step before moving on
+		}
 		updateJam(level, pos, state, blocked && isFull());
+	}
+
+	/** Extractor: take up to THROUGHPUT items (as space allows) from the container its funnel (IN end) faces. */
+	private void pullFromSource(ServerLevel level, BlockPos pos, BlockState state) {
+		if (state.getValue(PipeBlock.STATUS) == PipeStatus.CONFLICT) {
+			return;
+		}
+		Direction in = state.getValue(PipeBlock.IN);
+		Storage<ItemVariant> source = ItemStorage.SIDED.find(level, pos.relative(in), in.getOpposite());
+		if (source == null) {
+			return;
+		}
+		int want = Math.min(THROUGHPUT, CAPACITY - entries.size());
+		for (int i = 0; i < want; i++) {
+			ItemStack taken = ItemStack.EMPTY;
+			try (Transaction tx = Transaction.openOuter()) {
+				for (StorageView<ItemVariant> view : source.nonEmptyViews()) {
+					ItemVariant variant = view.getResource();
+					if (source.extract(variant, 1, tx) == 1) {
+						taken = variant.toStack(1);
+						tx.commit();
+						break;
+					}
+				}
+			}
+			if (taken.isEmpty() || !accept(taken)) {
+				break;
+			}
+		}
 	}
 
 	/** Show amber when full and stuck; smoke at the front of a jam (the next piece isn't jammed). */

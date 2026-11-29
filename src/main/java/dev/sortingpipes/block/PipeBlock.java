@@ -89,7 +89,7 @@ public class PipeBlock extends Block implements EntityBlock {
 
 	// ---- helpers -------------------------------------------------------------------------------
 
-	private static BlockState ends(BlockState s, Direction in, Direction out) {
+	protected static BlockState ends(BlockState s, Direction in, Direction out) {
 		return s.setValue(IN, in).setValue(OUT, out);
 	}
 
@@ -170,7 +170,7 @@ public class PipeBlock extends Block implements EntityBlock {
 	}
 
 	/** If the exit end {@code out} would be loose, aim it at a container beside us instead (if there is one). */
-	private static Direction intoNearbyContainer(BlockGetter level, BlockPos pos, Direction in, Direction out) {
+	protected static Direction intoNearbyContainer(BlockGetter level, BlockPos pos, Direction in, Direction out) {
 		if (!isLooseEnd(level, pos, out)) {
 			return out;
 		}
@@ -186,7 +186,7 @@ public class PipeBlock extends Block implements EntityBlock {
 	 * A side (other than {@code used}) where a neighbour can join our free end: for an outlet, a pipe whose IN faces
 	 * us (or whose loose IN end can bend to us) or a T arm that flows IN; for an inlet, the reverse.
 	 */
-	private static Direction cornerNeighbour(BlockGetter level, BlockPos pos, Direction used, boolean forOutlet) {
+	protected static Direction cornerNeighbour(BlockGetter level, BlockPos pos, Direction used, boolean forOutlet) {
 		for (Direction d : Direction.values()) {
 			if (d == used) {
 				continue;
@@ -386,8 +386,9 @@ public class PipeBlock extends Block implements EntityBlock {
 		return InteractionResult.SUCCESS_SERVER;
 	}
 
-	private static Component status(Level level, BlockPos pos, BlockState state) {
-		return Component.translatable("sorting_pipes.status.pipe",
+	protected static Component status(Level level, BlockPos pos, BlockState state) {
+		String key = state.getBlock() instanceof ExtractorBlock ? "sorting_pipes.status.extractor" : "sorting_pipes.status.pipe";
+		return Component.translatable(key,
 				Component.translatable("sorting_pipes.dir." + state.getValue(IN).getSerializedName()),
 				Component.translatable("sorting_pipes.dir." + state.getValue(OUT).getSerializedName()),
 				itemsIn(level, pos), PipeNodeBlockEntity.CAPACITY,

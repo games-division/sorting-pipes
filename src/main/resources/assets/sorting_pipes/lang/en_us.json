@@ -16,5 +16,7 @@
   "sorting_pipes.flow.in": "in",
   "sorting_pipes.flow.out": "out",
   "sorting_pipes.status.click_arm": "Click one of the T piece's arms to flip it",
-  "sorting_pipes.status.jammed": "§6Jammed"
+  "sorting_pipes.status.jammed": "§6Jammed",
+  "block.sorting_pipes.copper_extractor": "Copper Extractor",
+  "sorting_pipes.status.extractor": "Copper extractor · from %s → out %s · %s/%s items · %s"
 }

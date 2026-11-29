@@ -27,6 +27,7 @@ public final class ModCreativeTab {
 				.displayItems((params, output) -> {
 					output.accept(ModBlocks.COPPER_PIPE_ITEM);
 					output.accept(ModBlocks.COPPER_T_PIECE_ITEM);
+					output.accept(ModBlocks.COPPER_EXTRACTOR_ITEM);
 				})
 				.build());
 	}

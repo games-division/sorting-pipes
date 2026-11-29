@@ -115,9 +115,11 @@ public class PipeBlock extends Block implements EntityBlock {
 	// ---- placement: continue / bend an existing pipe, or face a container ----------------------
 
 	/**
-	 * Placement: score every possible (in, out) orientation by how well each end would connect, and pick the best.
-	 * The clicked block comes first: if it can join, the new pipe must connect to it (and a good connection there
-	 * scores extra). Ties go to straight pipes, then carrying on away from the clicked block, then the look direction.
+	 * Placement starts from the clicked block: one end ALWAYS faces it. That block decides the flow at that end where
+	 * it can (a pipe end / T arm facing us: the opposite flow; a loose pipe end that will bend to us: its OUT feeds our
+	 * IN, else its IN takes our OUT; a container: we flow INTO it). The other end is the best of the remaining 5 faces
+	 * (scored by {@link #endScore}); ties go to straight on, then the look direction. Only when the clicked block
+	 * doesn't decide the flow (plain block, unturned T) are both flows tried.
 	 */
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
@@ -125,46 +127,61 @@ public class PipeBlock extends Block implements EntityBlock {
 		BlockPos pos = ctx.getClickedPos();
 		Direction face = ctx.getClickedFace();
 		Direction toClicked = face.getOpposite();
-		BlockState clicked = level.getBlockState(pos.relative(toClicked));
 		Direction look = ctx.getNearestLookingDirection();
-		boolean clickedJoinable = endScore(level, pos, toClicked, Flow.IN) > 0 || endScore(level, pos, toClicked, Flow.OUT) > 0;
 
+		Flow[] clickedFlows = flowsAt(level, pos, toClicked);
 		Direction bestIn = toClicked;
 		Direction bestOut = face;
 		double best = Double.NEGATIVE_INFINITY;
-		for (Direction in : Direction.values()) {
-			for (Direction out : Direction.values()) {
-				if (in == out || (clickedJoinable && in != toClicked && out != toClicked)) {
-					continue; // a joinable clicked block must be one of our ends
+		for (Flow atClicked : clickedFlows) {
+			Flow otherFlow = atClicked == Flow.IN ? Flow.OUT : Flow.IN;
+			for (Direction other : Direction.values()) {
+				if (other == toClicked) {
+					continue;
 				}
-				double s = endScore(level, pos, in, Flow.IN) + endScore(level, pos, out, Flow.OUT);
-				if (in == toClicked && endScore(level, pos, in, Flow.IN) >= 3) {
-					s += 3; // a good connection with the clicked block
+				double s = endScore(level, pos, other, otherFlow);
+				if (other == face) {
+					s += 0.5; // straight on
 				}
-				if (out == toClicked && endScore(level, pos, out, Flow.OUT) >= 3) {
-					s += 3;
-				}
-				if (!clickedJoinable && clicked.getBlock() instanceof PipeBlock
-						&& in == clicked.getValue(IN) && out == clicked.getValue(OUT)) {
-					s += 1; // can't join the clicked pipe: lie parallel with the same flow
-				}
-				if (in == out.getOpposite()) {
-					s += 0.5;  // straight over bent
-				}
-				if (out == face || in == face) {
-					s += 0.2;  // carry on away from the clicked block
-				}
+				Direction out = otherFlow == Flow.OUT ? other : toClicked;
 				if (out == look) {
-					s += 0.1;  // finally, the way the player is looking
+					s += 0.1;
 				}
 				if (s > best) {
 					best = s;
-					bestIn = in;
-					bestOut = out;
+					bestIn = atClicked == Flow.IN ? toClicked : other;
+					bestOut = atClicked == Flow.IN ? other : toClicked;
 				}
 			}
 		}
 		return withConflict(level, pos, ends(defaultBlockState(), bestIn, bestOut));
+	}
+
+	/** Which flow(s) our end facing the clicked block may have: decided by that block where it can be. */
+	private static Flow[] flowsAt(BlockGetter level, BlockPos pos, Direction toClicked) {
+		BlockPos npos = pos.relative(toClicked);
+		BlockState n = level.getBlockState(npos);
+		Direction back = toClicked.getOpposite();
+		if (n.getBlock() instanceof PipeBlock) {
+			EnumProperty<Direction> facing = endFacing(n, back);
+			if (facing != null) {
+				return new Flow[]{facing == OUT ? Flow.IN : Flow.OUT};
+			}
+			if (bendableEnd(level, npos, back, OUT) == OUT) {
+				return new Flow[]{Flow.IN};   // its loose OUT bends to feed us
+			}
+			if (bendableEnd(level, npos, back, IN) == IN) {
+				return new Flow[]{Flow.OUT};  // its loose IN bends to take from us
+			}
+		} else if (n.getBlock() instanceof TPieceBlock) {
+			Flow arm = TPieceBlock.armFlow(n, back);
+			if (arm != null) {
+				return new Flow[]{arm.flipped()};
+			}
+		} else if (PipeConnections.isContainer(level, npos)) {
+			return new Flow[]{Flow.OUT};      // into the container
+		}
+		return new Flow[]{Flow.IN, Flow.OUT}; // the clicked block doesn't decide: try both
 	}
 
 	/**

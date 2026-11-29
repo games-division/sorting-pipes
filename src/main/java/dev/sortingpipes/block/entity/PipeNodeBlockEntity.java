@@ -53,7 +53,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		).apply(i, Entry::new));
 	}
 
-	/** Filters per arm slot (T: a, b, c; extractor: 0), FilterLayout.PER_ARM (64) ghost copies each. */
+	/** Filters per arm slot (T: a, b, c; extractor: 0): up to 60 used (10 pages x 6), stored with a stride of 64. */
 	public static final int FILTER_ARMS = 3;
 	private static final int PER_ARM = dev.sortingpipes.menu.FilterLayout.PER_ARM;
 	private static final int PER_PAGE = dev.sortingpipes.menu.FilterLayout.PER_PAGE;
@@ -90,8 +90,8 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	}
 
 	/**
-	 * The visible page of each arm's filter, as a container for the filter menu: slot (arm * 16 + i) shows filter
-	 * entry (arm * 64 + page * 16 + i). Writes go straight to this block entity.
+	 * The visible page of each arm's filter, as a container for the filter menu: slot (arm * 6 + i) shows filter
+	 * entry (arm * 64 + page * 6 + i). Writes go straight to this block entity.
 	 */
 	public net.minecraft.world.Container filterView(int arms, net.minecraft.world.inventory.ContainerData pages) {
 		PipeNodeBlockEntity be = this;

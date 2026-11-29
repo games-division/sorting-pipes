@@ -7,7 +7,9 @@ import dev.sortingpipes.menu.FilterLayout;
 import dev.sortingpipes.menu.FilterMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.ImageButton;
+import net.minecraft.client.gui.components.WidgetSprites;
+import net.minecraft.resources.Identifier;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -25,7 +27,12 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 	private static final int SLOT_DARK = 0xFF373737;
 	private static final int COPPER = 0xFFC46F3C;
 	private static final int COPPER_DARK = 0xFF8C4A26;
-	private static final int GREY_OUT = 0xAA6E6E6E;
+	private static final int GREY_OUT = 0xC0505050;
+	// Vanilla page arrows (as on paged screens such as the creative inventory), brighter when hovered.
+	private static final WidgetSprites BACK = new WidgetSprites(Identifier.withDefaultNamespace("widget/page_backward"),
+			Identifier.withDefaultNamespace("widget/page_backward_highlighted"));
+	private static final WidgetSprites FORWARD = new WidgetSprites(Identifier.withDefaultNamespace("widget/page_forward"),
+			Identifier.withDefaultNamespace("widget/page_forward_highlighted"));
 	private static final int TEXT = 0xFF404040;
 	private static final int TEXT_DIM = 0xFF7A7A7A;
 
@@ -48,11 +55,10 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 				continue; // IN arms have no filter, so no paging
 			}
 			int x = leftPos + layout.gridX(arm);
-			int y = topPos + layout.gridY(arm) + 4 * FilterLayout.SLOT + 2;
+			int y = topPos + layout.gridY(arm) + FilterLayout.GRID_H + 2;
 			int id = arm * 2;
-			addRenderableWidget(Button.builder(Component.literal("<"), b -> click(id)).bounds(x, y, 14, 12).build());
-			addRenderableWidget(Button.builder(Component.literal(">"), b -> click(id + 1))
-					.bounds(x + 4 * FilterLayout.SLOT - 14, y, 14, 12).build());
+			addRenderableWidget(new ImageButton(x, y, 18, 10, BACK, b -> click(id)));
+			addRenderableWidget(new ImageButton(x + FilterLayout.GRID_W - 18, y, 18, 10, FORWARD, b -> click(id + 1)));
 		}
 	}
 
@@ -92,9 +98,8 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 
 	/** Copper run between the left and right grids, a hub in the middle, and the branch going down. */
 	private void drawPipes(GuiGraphicsExtractor g, int x0, int y0) {
-		int grid = 4 * FilterLayout.SLOT;
-		int midY = y0 + layout.gridY(0) + grid / 2;
-		int left = x0 + layout.gridX(1) + grid;
+		int midY = y0 + layout.gridY(0) + FilterLayout.GRID_H / 2;
+		int left = x0 + layout.gridX(1) + FilterLayout.GRID_W;
 		int right = x0 + layout.gridX(0);
 		int cx = x0 + layout.width() / 2;
 		g.fill(left, midY - 6, right, midY + 6, COPPER_DARK);
@@ -102,13 +107,13 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 		int branchTop = y0 + layout.gridY(2);
 		g.fill(cx - 6, midY, cx + 6, branchTop, COPPER_DARK);
 		g.fill(cx - 5, midY, cx + 5, branchTop, COPPER);
-		g.fill(cx - 12, midY - 12, cx + 12, midY + 12, COPPER_DARK);
-		g.fill(cx - 11, midY - 11, cx + 11, midY + 11, COPPER);
+		g.fill(cx - 10, midY - 10, cx + 10, midY + 10, COPPER_DARK);
+		g.fill(cx - 9, midY - 9, cx + 9, midY + 9, COPPER);
 	}
 
 	private void drawGrid(GuiGraphicsExtractor g, int x, int y, boolean greyed) {
 		for (int i = 0; i < FilterLayout.PER_PAGE; i++) {
-			slot(g, x + (i % 4) * FilterLayout.SLOT, y + (i / 4) * FilterLayout.SLOT, greyed);
+			slot(g, x + (i % FilterLayout.COLS) * FilterLayout.SLOT, y + (i / FilterLayout.COLS) * FilterLayout.SLOT, greyed);
 		}
 	}
 
@@ -124,11 +129,8 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 	@Override
 	protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		super.extractLabels(g, mouseX, mouseY); // title + "Inventory"
-		int grid = 4 * FilterLayout.SLOT;
 		int order = 0;
 		for (int arm = 0; arm < layout.arms(); arm++) {
-			int gx = layout.gridX(arm);
-			int gy = layout.gridY(arm);
 			boolean out = layout.isOut(arm);
 			if (out) {
 				order++;
@@ -140,13 +142,15 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 				Component dir = Component.translatable("sorting_pipes.dir." + Direction.from3DDataValue(
 						layout.dir(arm)).getSerializedName());
 				label = out
-						? Component.translatable("sorting_pipes.menu.arm", dir, Component.literal("out " + "•".repeat(order)))
+						? Component.translatable("sorting_pipes.menu.arm", dir, Component.literal("•".repeat(order)))
 						: Component.translatable("sorting_pipes.menu.arm", dir, Component.translatable("sorting_pipes.menu.no_filter"));
 			}
-			g.centeredText(font, label, gx + grid / 2, gy - 10, out ? TEXT : TEXT_DIM);
-			if (out) {
-				g.centeredText(font, Component.translatable("sorting_pipes.menu.page", menu.page(arm) + 1, FilterLayout.PAGES),
-						gx + grid / 2, gy + grid + 4, TEXT);
+			int colour = out ? TEXT : TEXT_DIM;
+			if (!layout.extractor() && arm == 2) {
+				// Branch arm: label to the left of its grid, so the copper branch pipe above stays clear.
+				g.text(font, label, layout.gridX(arm) - 4 - font.width(label), layout.gridY(arm) + FilterLayout.GRID_H / 2 - 4, colour, false);
+			} else {
+				g.centeredText(font, label, layout.gridX(arm) + FilterLayout.GRID_W / 2, layout.gridY(arm) - 10, colour);
 			}
 		}
 	}

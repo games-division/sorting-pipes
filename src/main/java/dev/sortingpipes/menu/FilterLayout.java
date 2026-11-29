@@ -25,16 +25,21 @@ public record FilterLayout(BlockPos pos, boolean extractor, int dirs, int flows)
 			ByteBufCodecs.VAR_INT, FilterLayout::flows,
 			FilterLayout::new);
 
-	public static final int PER_PAGE = 16;   // 4 x 4 grid
-	public static final int PAGES = 4;
-	public static final int PER_ARM = PER_PAGE * PAGES; // 64 filter items per arm
+	public static final int COLS = 3;
+	public static final int ROWS = 2;
+	public static final int PER_PAGE = COLS * ROWS; // 3 x 2 grid
+	public static final int PAGES = 10;             // 60 filter items per arm
+	/** Storage stride per arm in the block entity (unchanged since 0.6.1, so saved filters keep their places). */
+	public static final int PER_ARM = 64;
 	public static final int SLOT = 18;
+	public static final int GRID_W = COLS * SLOT;
+	public static final int GRID_H = ROWS * SLOT;
 
 	// Panel geometry (pixels inside the screen image).
-	public static final int T_WIDTH = 232;
-	public static final int T_HEIGHT = 298;
+	public static final int T_WIDTH = 200;
+	public static final int T_HEIGHT = 238;
 	public static final int X_WIDTH = 176;
-	public static final int X_HEIGHT = 214;
+	public static final int X_HEIGHT = 176;
 
 	public int arms() {
 		return extractor ? 1 : 3;
@@ -57,23 +62,23 @@ public record FilterLayout(BlockPos pos, boolean extractor, int dirs, int flows)
 		return extractor ? X_HEIGHT : T_HEIGHT;
 	}
 
-	/** Top-left of arm slot i's 4x4 grid. Slot a (run +) = right, b (run -) = left, c (branch) = below the hub. */
+	/** Top-left of arm slot i's 3x2 grid. Slot a (run +) = right, b (run -) = left, c (branch) = below the hub. */
 	public int gridX(int arm) {
 		if (extractor) {
-			return (X_WIDTH - 4 * SLOT) / 2;
+			return (X_WIDTH - GRID_W) / 2;
 		}
 		return switch (arm) {
-			case 0 -> T_WIDTH - 10 - 4 * SLOT;
-			case 1 -> 10;
-			default -> (T_WIDTH - 4 * SLOT) / 2;
+			case 0 -> T_WIDTH - 8 - GRID_W;
+			case 1 -> 8;
+			default -> (T_WIDTH - GRID_W) / 2;
 		};
 	}
 
 	public int gridY(int arm) {
 		if (extractor) {
-			return 30;
+			return 28;
 		}
-		return arm == 2 ? 140 : 30;
+		return arm == 2 ? 90 : 27;
 	}
 
 	/** Player inventory top-left. */

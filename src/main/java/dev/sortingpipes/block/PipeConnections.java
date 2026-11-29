@@ -5,7 +5,10 @@ package dev.sortingpipes.block;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.minecraft.world.Container;
+import net.minecraft.world.WorldlyContainerHolder;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -28,7 +31,7 @@ public final class PipeConnections {
 		if (n.getBlock() instanceof TPieceBlock) {
 			return TPieceBlock.hasArm(n, side.getOpposite());
 		}
-		return isContainer(level, npos);
+		return isContainer(level, npos, side.getOpposite());
 	}
 
 	/** Joined to another pipe or T piece through {@code side} (a pipe-to-pipe joint: no flange drawn). */
@@ -37,8 +40,33 @@ public final class PipeConnections {
 		return (n.getBlock() instanceof PipeBlock || n.getBlock() instanceof TPieceBlock) && canConnect(level, pos, side);
 	}
 
-	/** Any block entity that is a vanilla {@link Container} (chest, barrel, hopper, furnace...). */
+	/**
+	 * Anything that holds items: a vanilla {@link Container} (chest, barrel, hopper, furnace, crafter...), a block
+	 * like the composter, or another mod's block exposed through Fabric's item transfer API.
+	 */
 	public static boolean isContainer(BlockGetter level, BlockPos pos) {
-		return level.getBlockEntity(pos) instanceof Container;
+		return isContainer(level, pos, null);
+	}
+
+	/** As {@link #isContainer(BlockGetter, BlockPos)}, checked through {@code face} when known (null: any face). */
+	public static boolean isContainer(BlockGetter level, BlockPos pos, Direction face) {
+		if (level.getBlockEntity(pos) instanceof Container) {
+			return true;
+		}
+		BlockState state = level.getBlockState(pos);
+		if (state.getBlock() instanceof WorldlyContainerHolder) {
+			return true;
+		}
+		if (level instanceof Level world && !state.isAir()) {
+			if (face != null) {
+				return ItemStorage.SIDED.find(world, pos, state, null, face) != null;
+			}
+			for (Direction d : Direction.values()) {
+				if (ItemStorage.SIDED.find(world, pos, state, null, d) != null) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 }

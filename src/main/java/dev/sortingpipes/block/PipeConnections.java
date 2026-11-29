@@ -15,18 +15,24 @@ public final class PipeConnections {
 
 	/**
 	 * Can a piece at {@code pos} connect through its {@code side} face to whatever is next to it?
-	 * Straight pipes only connect along their own axis; T pieces only through an arm facing us;
+	 * Pipes connect through either of their two ends; T pieces only through an arm facing us;
 	 * any block entity that is a vanilla {@link Container} (chest, barrel, hopper...) connects.
 	 */
 	public static boolean canConnect(BlockGetter level, BlockPos pos, Direction side) {
 		BlockPos npos = pos.relative(side);
 		BlockState n = level.getBlockState(npos);
 		if (n.getBlock() instanceof PipeBlock) {
-			return n.getValue(PipeBlock.FLOW).getAxis() == side.getAxis();
+			Direction back = side.getOpposite();
+			return n.getValue(PipeBlock.IN) == back || n.getValue(PipeBlock.OUT) == back;
 		}
 		if (n.getBlock() instanceof TPieceBlock) {
 			return n.getValue(TPieceBlock.arm(side.getOpposite()));
 		}
-		return level.getBlockEntity(npos) instanceof Container;
+		return isContainer(level, npos);
+	}
+
+	/** Any block entity that is a vanilla {@link Container} (chest, barrel, hopper, furnace...). */
+	public static boolean isContainer(BlockGetter level, BlockPos pos) {
+		return level.getBlockEntity(pos) instanceof Container;
 	}
 }

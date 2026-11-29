@@ -1,31 +1,30 @@
 {
-  "parent": "minecraft:block/block",
   "textures": {
     "rim": "sorting_pipes:block/pipe_rim",
     "end": "sorting_pipes:block/pipe_end",
     "particle": "sorting_pipes:block/pipe_rim",
-    "arrow": "sorting_pipes:block/pipe_side_arrow"
+    "arrow": "sorting_pipes:block/pipe_arm_arrow"
   },
   "elements": [
     {
       "from": [
         5,
         5,
-        2
+        0
       ],
       "to": [
         11,
         11,
-        14
+        5
       ],
       "faces": {
         "up": {
           "texture": "#arrow",
           "uv": [
             5,
-            2,
+            0,
             11,
-            14
+            5
           ],
           "rotation": 0
         },
@@ -33,9 +32,9 @@
           "texture": "#arrow",
           "uv": [
             5,
-            2,
+            0,
             11,
-            14
+            5
           ],
           "rotation": 180
         },
@@ -43,9 +42,9 @@
           "texture": "#arrow",
           "uv": [
             5,
-            2,
+            0,
             11,
-            14
+            5
           ],
           "rotation": 90
         },
@@ -53,9 +52,9 @@
           "texture": "#arrow",
           "uv": [
             5,
-            2,
+            0,
             11,
-            14
+            5
           ],
           "rotation": 270
         }
@@ -96,44 +95,6 @@
         },
         "south": {
           "texture": "#rim"
-        }
-      }
-    },
-    {
-      "from": [
-        4,
-        4,
-        14
-      ],
-      "to": [
-        12,
-        12,
-        16
-      ],
-      "faces": {
-        "up": {
-          "texture": "#rim"
-        },
-        "down": {
-          "texture": "#rim"
-        },
-        "east": {
-          "texture": "#rim"
-        },
-        "west": {
-          "texture": "#rim"
-        },
-        "north": {
-          "texture": "#rim"
-        },
-        "south": {
-          "texture": "#end",
-          "uv": [
-            4,
-            4,
-            12,
-            12
-          ]
         }
       }
     }

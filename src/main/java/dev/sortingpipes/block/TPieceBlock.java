@@ -11,7 +11,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -158,7 +160,7 @@ public class TPieceBlock extends Block {
 		return shape;
 	}
 
-	private static VoxelShape armShape(Direction d) {
+	public static VoxelShape armShape(Direction d) {
 		return switch (d) {
 			case NORTH -> Shapes.or(Block.box(5, 5, 0, 11, 11, 4), Block.box(4, 4, 0, 12, 12, 2));
 			case SOUTH -> Shapes.or(Block.box(5, 5, 12, 11, 11, 16), Block.box(4, 4, 14, 12, 12, 16));
@@ -167,6 +169,12 @@ public class TPieceBlock extends Block {
 			case DOWN -> Shapes.or(Block.box(5, 0, 5, 11, 4, 11), Block.box(4, 0, 4, 12, 2, 12));
 			case UP -> Shapes.or(Block.box(5, 12, 5, 11, 16, 11), Block.box(4, 14, 4, 12, 16, 12));
 		};
+	}
+
+	@Override
+	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+			InteractionHand hand, BlockHitResult hit) {
+		return stack.isEmpty() ? super.useItemOn(stack, state, level, pos, player, hand, hit) : InteractionResult.PASS;
 	}
 
 	@Override

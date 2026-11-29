@@ -3,16 +3,16 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 package dev.sortingpipes.block;
 
-import java.util.EnumMap;
-import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -30,95 +30,166 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A straight, directional copper pipe. Items flow towards {@link #FLOW}.
- * Thin tube (6 px) with a flanged rim (8 px) at each end, along the flow axis.
+ * A two-ended directional copper pipe: items enter through {@link #IN} and leave through {@link #OUT}.
+ * Straight when the ends are opposite, a bend otherwise. No automatic junctions (that's the T piece's job).
  */
 public class PipeBlock extends Block {
-	/** The direction items travel in. The pipe's axis is this direction's axis. */
-	public static final EnumProperty<Direction> FLOW = EnumProperty.create("flow", Direction.class);
-	/** True when a connected pipe on the same line points the opposite way (red arrow). */
+	public static final EnumProperty<Direction> IN = EnumProperty.create("in", Direction.class);
+	public static final EnumProperty<Direction> OUT = EnumProperty.create("out", Direction.class);
+	/** True when a connected neighbour pipe disagrees with this pipe's direction (red arrows). */
 	public static final BooleanProperty CONFLICT = BooleanProperty.create("conflict");
 
-	private static final Map<Direction.Axis, VoxelShape> SHAPES = new EnumMap<>(Direction.Axis.class);
-	static {
-		SHAPES.put(Direction.Axis.Z, Shapes.or(Block.box(5, 5, 0, 11, 11, 16),
-				Block.box(4, 4, 0, 12, 12, 2), Block.box(4, 4, 14, 12, 12, 16)));
-		SHAPES.put(Direction.Axis.X, Shapes.or(Block.box(0, 5, 5, 16, 11, 11),
-				Block.box(0, 4, 4, 2, 12, 12), Block.box(14, 4, 4, 16, 12, 12)));
-		SHAPES.put(Direction.Axis.Y, Shapes.or(Block.box(5, 0, 5, 11, 16, 11),
-				Block.box(4, 0, 4, 12, 2, 12), Block.box(4, 14, 4, 12, 16, 12)));
-	}
+	private static final VoxelShape CORE = Block.box(5, 5, 5, 11, 11, 11);
 
 	public PipeBlock(BlockBehaviour.Properties props) {
 		super(props);
-		registerDefaultState(stateDefinition.any().setValue(FLOW, Direction.NORTH).setValue(CONFLICT, false));
+		registerDefaultState(stateDefinition.any()
+				.setValue(IN, Direction.SOUTH).setValue(OUT, Direction.NORTH).setValue(CONFLICT, false));
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(FLOW, CONFLICT);
+		builder.add(IN, OUT, CONFLICT);
 	}
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-		return SHAPES.get(state.getValue(FLOW).getAxis());
+		return Shapes.or(CORE, TPieceBlock.armShape(state.getValue(IN)), TPieceBlock.armShape(state.getValue(OUT)));
 	}
 
-	// ---- placement: axis from the clicked face, direction inherited from a pipe on the same line ----
+	// ---- helpers -------------------------------------------------------------------------------
+
+	private static BlockState ends(BlockState s, Direction in, Direction out) {
+		return s.setValue(IN, in).setValue(OUT, out);
+	}
+
+	/** Is this end of the pipe free, i.e. not joined to another pipe/T/container? */
+	private static boolean isLooseEnd(BlockGetter level, BlockPos pos, Direction end) {
+		return !PipeConnections.canConnect(level, pos, end);
+	}
+
+	/** Does the pipe at {@code npos} have an end facing {@code towards}? Returns IN/OUT/null. */
+	private static EnumProperty<Direction> endFacing(BlockState n, Direction towards) {
+		if (!(n.getBlock() instanceof PipeBlock)) {
+			return null;
+		}
+		if (n.getValue(OUT) == towards) {
+			return OUT;
+		}
+		if (n.getValue(IN) == towards) {
+			return IN;
+		}
+		return null;
+	}
+
+	// ---- placement: continue / bend an existing pipe, or face a container ----------------------
 
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
 		Level level = ctx.getLevel();
 		BlockPos pos = ctx.getClickedPos();
-		Direction face = ctx.getClickedFace();
-		Direction.Axis axis = face.getAxis();
+		Direction face = ctx.getClickedFace();          // from the clicked block towards the new pipe
+		Direction toClicked = face.getOpposite();       // from the new pipe back to the clicked block
+		BlockPos clickedPos = pos.relative(toClicked);
+		BlockState clicked = level.getBlockState(clickedPos);
 
-		Direction flow = null;
-		// 1) The block we placed against, then 2) the block at the far end: copy a same-axis pipe's direction.
-		for (Direction side : new Direction[]{face.getOpposite(), face}) {
-			BlockState n = level.getBlockState(pos.relative(side));
-			if (n.getBlock() instanceof PipeBlock && n.getValue(FLOW).getAxis() == axis) {
-				flow = n.getValue(FLOW);
+		Direction in;
+		Direction out;
+		if (clicked.getBlock() instanceof PipeBlock) {
+			// Continue the clicked pipe's flow: if it flows out towards us (now or after bending), we take it in.
+			boolean clickedOutLoose = isLooseEnd(level, clickedPos, clicked.getValue(OUT));
+			boolean clickedInLoose = isLooseEnd(level, clickedPos, clicked.getValue(IN));
+			if (clicked.getValue(OUT) == face || (clickedOutLoose && clicked.getValue(IN) != face)) {
+				in = toClicked;
+				out = face;                             // keep going straight away from it
+			} else if (clicked.getValue(IN) == face || clickedInLoose) {
+				in = face;                              // we feed into the clicked pipe
+				out = toClicked;
+			} else {
+				return straightFromLook(ctx, face.getAxis());
+			}
+		} else if (PipeConnections.isContainer(level, clickedPos)) {
+			// Looking at the container -> flow into it; looking away -> flow out of it.
+			boolean intoContainer = ctx.getNearestLookingDirection() == toClicked;
+			in = intoContainer ? face : toClicked;
+			out = intoContainer ? toClicked : face;
+		} else {
+			return straightFromLook(ctx, face.getAxis());
+		}
+		return withConflict(level, pos, ends(defaultBlockState(), in, out));
+	}
+
+	private BlockState straightFromLook(BlockPlaceContext ctx, Direction.Axis axis) {
+		Direction out = null;
+		for (Direction look : ctx.getNearestLookingDirections()) {
+			if (look.getAxis() == axis) {
+				out = look;
 				break;
 			}
 		}
-		// 3) Otherwise follow where the player is looking, along this axis.
-		if (flow == null) {
-			for (Direction look : ctx.getNearestLookingDirections()) {
-				if (look.getAxis() == axis) {
-					flow = look;
-					break;
-				}
-			}
+		if (out == null) {
+			out = ctx.getClickedFace();
 		}
-		if (flow == null) {
-			flow = face;
-		}
-		return defaultBlockState().setValue(FLOW, flow).setValue(CONFLICT, hasConflict(level, pos, flow));
+		return withConflict(ctx.getLevel(), ctx.getClickedPos(), ends(defaultBlockState(), out.getOpposite(), out));
 	}
 
-	// ---- conflicts: a same-line neighbour pipe pointing the other way ----
+	/** After placing, bend the clicked pipe's loose end round to meet us (if it didn't already). */
+	@Override
+	public void setPlacedBy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
+		super.setPlacedBy(level, pos, state, placer, stack);
+		if (level.isClientSide()) {
+			return;
+		}
+		for (Direction side : new Direction[]{state.getValue(IN), state.getValue(OUT)}) {
+			BlockPos npos = pos.relative(side);
+			BlockState n = level.getBlockState(npos);
+			if (!(n.getBlock() instanceof PipeBlock) || endFacing(n, side.getOpposite()) != null) {
+				continue; // not a pipe, or already joined to us
+			}
+			boolean weTakeFromIt = side == state.getValue(IN);
+			EnumProperty<Direction> endToMove = weTakeFromIt ? OUT : IN;
+			EnumProperty<Direction> otherEnd = weTakeFromIt ? IN : OUT;
+			if (isLooseEnd(level, npos, n.getValue(endToMove)) && n.getValue(otherEnd) != side.getOpposite()) {
+				BlockState bent = n.setValue(endToMove, side.getOpposite());
+				level.setBlock(npos, withConflict(level, npos, bent), Block.UPDATE_ALL);
+			}
+		}
+	}
 
-	public static boolean hasConflict(BlockGetter level, BlockPos pos, Direction flow) {
-		for (Direction end : new Direction[]{flow, flow.getOpposite()}) {
-			BlockState n = level.getBlockState(pos.relative(end));
-			if (n.getBlock() instanceof PipeBlock && n.getValue(FLOW) == flow.getOpposite()) {
+	// ---- conflicts -------------------------------------------------------------------------------
+
+	/**
+	 * Conflict = a neighbouring pipe joined to one of our ends with the same kind of end:
+	 * our OUT meets its OUT (both pushing) or our IN meets its IN (both pulling).
+	 */
+	public static boolean hasConflict(BlockGetter level, BlockPos pos, BlockState state) {
+		for (EnumProperty<Direction> end : java.util.List.of(IN, OUT)) {
+			Direction side = state.getValue(end);
+			BlockState n = level.getBlockState(pos.relative(side));
+			if (endFacing(n, side.getOpposite()) == end) {
 				return true;
 			}
 		}
 		return false;
 	}
 
+	private static BlockState withConflict(BlockGetter level, BlockPos pos, BlockState state) {
+		return state.setValue(CONFLICT, hasConflict(level, pos, state));
+	}
+
 	@Override
 	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
 			Direction dir, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
-		if (dir.getAxis() != state.getValue(FLOW).getAxis()) {
-			return state;
-		}
-		return state.setValue(CONFLICT, hasConflict(level, pos, state.getValue(FLOW)));
+		return withConflict(level, pos, state);
 	}
 
-	// ---- interaction: right-click flips, sneak + right-click shows status ----
+	// ---- interaction: empty hand only (holding an item = normal use, e.g. placing more pipes) ----
+
+	@Override
+	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+			InteractionHand hand, BlockHitResult hit) {
+		return stack.isEmpty() ? super.useItemOn(stack, state, level, pos, player, hand, hit) : InteractionResult.PASS;
+	}
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
@@ -129,21 +200,19 @@ public class PipeBlock extends Block {
 			player.sendOverlayMessage(status(state));
 			return InteractionResult.SUCCESS_SERVER;
 		}
-		Direction flipped = state.getValue(FLOW).getOpposite();
-		BlockState next = state.setValue(FLOW, flipped).setValue(CONFLICT, hasConflict(level, pos, flipped));
-		level.setBlock(pos, next, Block.UPDATE_ALL); // neighbours re-check their own conflict via updateShape
+		BlockState reversed = withConflict(level, pos, ends(state, state.getValue(OUT), state.getValue(IN)));
+		level.setBlock(pos, reversed, Block.UPDATE_ALL); // neighbours re-check their conflict via updateShape
 		level.playSound(null, pos, SoundEvents.COPPER_BULB_TURN_ON, SoundSource.BLOCKS, 0.6f, 1.2f);
-		player.sendOverlayMessage(status(next));
+		player.sendOverlayMessage(status(reversed));
 		return InteractionResult.SUCCESS_SERVER;
 	}
 
 	private static Component status(BlockState state) {
-		Direction flow = state.getValue(FLOW);
-		boolean conflict = state.getValue(CONFLICT);
-		// Item count and copper stage are placeholders until item movement and oxidation land (stages 2b/4).
+		// Item count and copper stage are placeholders until item movement and oxidation land.
 		return Component.translatable("sorting_pipes.status.pipe",
-				Component.translatable("sorting_pipes.dir." + flow.getSerializedName()),
+				Component.translatable("sorting_pipes.dir." + state.getValue(IN).getSerializedName()),
+				Component.translatable("sorting_pipes.dir." + state.getValue(OUT).getSerializedName()),
 				0, 4,
-				Component.translatable(conflict ? "sorting_pipes.status.conflict" : "sorting_pipes.status.ok"));
+				Component.translatable(state.getValue(CONFLICT) ? "sorting_pipes.status.conflict" : "sorting_pipes.status.ok"));
 	}
 }

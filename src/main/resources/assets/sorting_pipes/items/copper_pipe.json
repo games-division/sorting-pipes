@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "sorting_pipes:block/copper_pipe"
+    "model": "sorting_pipes:block/copper_pipe_inventory"
   }
 }

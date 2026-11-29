@@ -248,6 +248,13 @@ public class PipeBlock extends Block implements EntityBlock {
 		return score;
 	}
 
+	/** Wrench: turn the pipe a quarter turn around {@code axis}. */
+	public static void rotate(Level level, BlockPos pos, BlockState s, Direction.Axis axis, boolean clockwise) {
+		Direction in = dev.sortingpipes.item.WrenchItem.turn(s.getValue(IN), axis, clockwise);
+		Direction out = dev.sortingpipes.item.WrenchItem.turn(s.getValue(OUT), axis, clockwise);
+		level.setBlock(pos, withConflict(level, pos, ends(s, in, out)), Block.UPDATE_ALL);
+	}
+
 	/** Reverse a pipe (swap in/out) and refresh its arrows. Used when a new pipe adapts to an existing piece. */
 	public static void reverse(Level level, BlockPos pos) {
 		BlockState s = level.getBlockState(pos);

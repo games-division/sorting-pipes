@@ -28,6 +28,7 @@ public final class ModCreativeTab {
 					output.accept(ModBlocks.COPPER_PIPE_ITEM);
 					output.accept(ModBlocks.COPPER_T_PIECE_ITEM);
 					output.accept(ModBlocks.COPPER_EXTRACTOR_ITEM);
+					output.accept(ModItems.COPPER_WRENCH);
 				})
 				.build());
 	}

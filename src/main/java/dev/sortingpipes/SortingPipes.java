@@ -6,6 +6,7 @@ package dev.sortingpipes;
 import dev.sortingpipes.registry.ModBlockEntities;
 import dev.sortingpipes.registry.ModBlocks;
 import dev.sortingpipes.registry.ModCreativeTab;
+import dev.sortingpipes.registry.ModItems;
 import dev.sortingpipes.registry.ModMenus;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
@@ -24,6 +25,7 @@ public final class SortingPipes implements ModInitializer {
 	public void onInitialize() {
 		ModBlocks.init();
 		ModBlockEntities.init();
+		ModItems.init();
 		ModMenus.init();
 		ModCreativeTab.init();
 		SneakUse.register();

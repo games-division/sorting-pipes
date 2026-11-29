@@ -254,7 +254,8 @@ public class TPieceBlock extends Block implements EntityBlock {
 			Direction dir, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
 		ticks.scheduleTick(pos, this, 1);
 		TShape current = state.getValue(SHAPE);
-		TShape best = bestShape(level, pos, current, false);
+		boolean wrenched = level.getBlockEntity(pos) instanceof PipeNodeBlockEntity be && be.isWrenched();
+		TShape best = wrenched ? current : bestShape(level, pos, current, false); // a wrenched T stays put
 		BlockState s = best == current ? state : withShape(level, pos, state, best, false);
 		return refresh(level, pos, s);
 	}
@@ -287,6 +288,32 @@ public class TPieceBlock extends Block implements EntityBlock {
 				}
 			}
 		}
+	}
+
+	/**
+	 * Wrench: turn the T a quarter turn around {@code axis}. Each arm keeps its flow and its filters; the T is then
+	 * marked as wrenched so it no longer re-orients itself.
+	 */
+	public void rotate(Level level, BlockPos pos, BlockState state, Direction.Axis axis, boolean clockwise) {
+		TShape shape = state.getValue(SHAPE);
+		Direction[] turned = new Direction[3];
+		for (int i = 0; i < 3; i++) {
+			turned[i] = dev.sortingpipes.item.WrenchItem.turn(shape.slot(i), axis, clockwise);
+		}
+		TShape next = TShape.of(turned[0].getAxis(), turned[2]);
+		int[] map = new int[3]; // old slot i -> new slot map[i]
+		BlockState s = state.setValue(SHAPE, next);
+		for (int i = 0; i < 3; i++) {
+			map[i] = next.slotOf(turned[i]);
+			s = s.setValue(FLOWS.get(map[i]), state.getValue(FLOWS.get(i)))
+					.setValue(FILTERED.get(map[i]), state.getValue(FILTERED.get(i)));
+		}
+		if (level.getBlockEntity(pos) instanceof PipeNodeBlockEntity be) {
+			be.permuteArms(map);
+			be.setWrenched(true);
+		}
+		level.setBlock(pos, refresh(level, pos, s), Block.UPDATE_ALL);
+		level.scheduleTick(pos, this, 1);
 	}
 
 	// ---- shape ---------------------------------------------------------------------------------

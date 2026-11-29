@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "sorting_pipes:item/copper_wrench"
+  }
+}

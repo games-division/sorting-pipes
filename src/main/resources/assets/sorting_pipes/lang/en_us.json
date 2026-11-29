@@ -25,5 +25,7 @@
   "sorting_pipes.menu.no_filter": "No filter",
   "sorting_pipes.menu.pipe_title": "Copper Pipe",
   "sorting_pipes.menu.upgrade": "Redstone: powered = open, unpowered = closed",
-  "sorting_pipes.status.closed": "§8Closed (redstone)"
+  "sorting_pipes.status.closed": "§8Closed (redstone)",
+  "item.sorting_pipes.copper_wrench": "Plumber's Wrench",
+  "sorting_pipes.wrench.extractor": "An extractor's funnel stays on its container"
 }

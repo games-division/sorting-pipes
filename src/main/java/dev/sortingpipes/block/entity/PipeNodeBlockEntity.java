@@ -138,6 +138,28 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		}
 	}
 
+	/** A T piece the player has turned with the wrench: it keeps that orientation (no auto-orienting). */
+	private boolean wrenched;
+
+	public boolean isWrenched() {
+		return wrenched;
+	}
+
+	public void setWrenched(boolean w) {
+		wrenched = w;
+		setChanged();
+	}
+
+	/** After a T piece is rotated: arm slot i's filters move to slot map[i]. */
+	public void permuteArms(int[] map) {
+		ItemStack[] old = filters.clone();
+		for (int i = 0; i < 3; i++) {
+			System.arraycopy(old, i * PER_ARM, filters, map[i] * PER_ARM, PER_ARM);
+		}
+		roundRobin = 0;
+		setChanged();
+	}
+
 	/** Upgrade slot: a real item (redstone dust = redstone control). Dropped when the section is broken. */
 	private ItemStack upgrade = ItemStack.EMPTY;
 
@@ -377,6 +399,9 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		entries.forEach(list::add);
 		out.putLong("next_seq", nextSeq);
 		out.putInt("round_robin", roundRobin);
+		if (wrenched) {
+			out.putInt("wrenched", 1);
+		}
 		if (!upgrade.isEmpty()) {
 			out.store("upgrade", ItemStack.CODEC, upgrade);
 		}
@@ -396,6 +421,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		in.listOrEmpty("items", Entry.CODEC).forEach(entries::add);
 		nextSeq = in.getLongOr("next_seq", 0L);
 		roundRobin = in.getIntOr("round_robin", 0);
+		wrenched = in.getIntOr("wrenched", 0) == 1;
 		upgrade = in.read("upgrade", ItemStack.CODEC).orElse(ItemStack.EMPTY);
 		java.util.Arrays.fill(filters, ItemStack.EMPTY);
 		boolean oldLayout = in.getIntOr("filter_layout", 1) < 2; // 0.6.0 stored 3 rows of 9

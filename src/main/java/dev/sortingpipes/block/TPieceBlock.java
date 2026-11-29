@@ -25,8 +25,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import java.util.EnumMap;
+import java.util.Map;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -42,22 +43,22 @@ public class TPieceBlock extends Block {
 
 	public TPieceBlock(BlockBehaviour.Properties props) {
 		super(props);
-		BlockState s = stateDefinition.any();
-		for (Direction d : Direction.values()) {
-			s = s.setValue(arm(d), false);
-		}
-		registerDefaultState(withArms(s, EnumSet.of(Direction.NORTH, Direction.SOUTH, Direction.EAST)));
+		registerDefaultState(withArms(stateDefinition.any(), EnumSet.of(Direction.NORTH, Direction.SOUTH, Direction.EAST)));
 	}
 
-	public static BooleanProperty arm(Direction d) {
-		return switch (d) {
-			case NORTH -> BlockStateProperties.NORTH;
-			case SOUTH -> BlockStateProperties.SOUTH;
-			case EAST -> BlockStateProperties.EAST;
-			case WEST -> BlockStateProperties.WEST;
-			case UP -> BlockStateProperties.UP;
-			case DOWN -> BlockStateProperties.DOWN;
-		};
+	private static final Map<Direction, EnumProperty<ArmState>> ARMS = new EnumMap<>(Direction.class);
+	static {
+		for (Direction d : Direction.values()) {
+			ARMS.put(d, EnumProperty.create(d.getSerializedName(), ArmState.class));
+		}
+	}
+
+	public static EnumProperty<ArmState> arm(Direction d) {
+		return ARMS.get(d);
+	}
+
+	public static boolean hasArm(BlockState s, Direction d) {
+		return s.getValue(arm(d)) != ArmState.NONE;
 	}
 
 	@Override
@@ -70,16 +71,27 @@ public class TPieceBlock extends Block {
 	private static Set<Direction> arms(BlockState s) {
 		Set<Direction> out = EnumSet.noneOf(Direction.class);
 		for (Direction d : Direction.values()) {
-			if (s.getValue(arm(d))) {
+			if (hasArm(s, d)) {
 				out.add(d);
 			}
 		}
 		return out;
 	}
 
+	/** Set the arm layout; every arm starts as OPEN (flanged) until {@link #withJoins} checks the neighbours. */
 	private static BlockState withArms(BlockState s, Set<Direction> arms) {
 		for (Direction d : Direction.values()) {
-			s = s.setValue(arm(d), arms.contains(d));
+			s = s.setValue(arm(d), arms.contains(d) ? ArmState.OPEN : ArmState.NONE);
+		}
+		return s;
+	}
+
+	/** Arms joined to a pipe/T lose their flange (JOINED); the rest keep it (OPEN). */
+	private static BlockState withJoins(BlockGetter level, BlockPos pos, BlockState s) {
+		for (Direction d : Direction.values()) {
+			if (hasArm(s, d)) {
+				s = s.setValue(arm(d), PipeConnections.joinedToPipe(level, pos, d) ? ArmState.JOINED : ArmState.OPEN);
+			}
 		}
 		return s;
 	}
@@ -161,7 +173,7 @@ public class TPieceBlock extends Block {
 				bestScore = score;
 			}
 		}
-		return withArms(defaultBlockState(), best);
+		return withJoins(ctx.getLevel(), ctx.getClickedPos(), withArms(defaultBlockState(), best));
 	}
 
 	/** After placing, bend neighbouring pipes' loose ends round to join our arms. */
@@ -185,7 +197,7 @@ public class TPieceBlock extends Block {
 		ticks.scheduleTick(pos, this, 1);
 		Set<Direction> current = arms(state);
 		Set<Direction> best = bestArms(level, pos, current);
-		return best.equals(current) ? state : withArms(state, best);
+		return withJoins(level, pos, best.equals(current) ? state : withArms(state, best));
 	}
 
 	@Override

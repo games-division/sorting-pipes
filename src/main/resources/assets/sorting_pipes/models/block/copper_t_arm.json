@@ -59,44 +59,6 @@
           "rotation": 270
         }
       }
-    },
-    {
-      "from": [
-        4,
-        4,
-        0
-      ],
-      "to": [
-        12,
-        12,
-        2
-      ],
-      "faces": {
-        "up": {
-          "texture": "#rim"
-        },
-        "down": {
-          "texture": "#rim"
-        },
-        "east": {
-          "texture": "#rim"
-        },
-        "west": {
-          "texture": "#rim"
-        },
-        "north": {
-          "texture": "#end",
-          "uv": [
-            4,
-            4,
-            12,
-            12
-          ]
-        },
-        "south": {
-          "texture": "#rim"
-        }
-      }
     }
   ]
 }

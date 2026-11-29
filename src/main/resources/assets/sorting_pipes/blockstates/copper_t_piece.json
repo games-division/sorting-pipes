@@ -7,7 +7,7 @@
     },
     {
       "when": {
-        "north": "true"
+        "north": "joined|open"
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm"
@@ -15,7 +15,15 @@
     },
     {
       "when": {
-        "south": "true"
+        "north": "open"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_flange"
+      }
+    },
+    {
+      "when": {
+        "south": "joined|open"
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm",
@@ -24,7 +32,16 @@
     },
     {
       "when": {
-        "east": "true"
+        "south": "open"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_flange",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "joined|open"
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm",
@@ -33,7 +50,16 @@
     },
     {
       "when": {
-        "west": "true"
+        "east": "open"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_flange",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "west": "joined|open"
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm",
@@ -42,7 +68,16 @@
     },
     {
       "when": {
-        "up": "true"
+        "west": "open"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_flange",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "joined|open"
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm",
@@ -51,10 +86,28 @@
     },
     {
       "when": {
-        "down": "true"
+        "up": "open"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_flange",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "down": "joined|open"
       },
       "apply": {
         "model": "sorting_pipes:block/copper_t_arm",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "open"
+      },
+      "apply": {
+        "model": "sorting_pipes:block/copper_pipe_flange",
         "x": 90
       }
     }

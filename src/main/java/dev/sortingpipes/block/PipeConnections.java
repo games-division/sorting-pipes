@@ -26,9 +26,15 @@ public final class PipeConnections {
 			return n.getValue(PipeBlock.IN) == back || n.getValue(PipeBlock.OUT) == back;
 		}
 		if (n.getBlock() instanceof TPieceBlock) {
-			return n.getValue(TPieceBlock.arm(side.getOpposite()));
+			return TPieceBlock.hasArm(n, side.getOpposite());
 		}
 		return isContainer(level, npos);
+	}
+
+	/** Joined to another pipe or T piece through {@code side} (a pipe-to-pipe joint: no flange drawn). */
+	public static boolean joinedToPipe(BlockGetter level, BlockPos pos, Direction side) {
+		BlockState n = level.getBlockState(pos.relative(side));
+		return (n.getBlock() instanceof PipeBlock || n.getBlock() instanceof TPieceBlock) && canConnect(level, pos, side);
 	}
 
 	/** Any block entity that is a vanilla {@link Container} (chest, barrel, hopper, furnace...). */

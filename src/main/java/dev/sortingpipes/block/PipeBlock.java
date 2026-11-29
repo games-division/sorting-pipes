@@ -38,18 +38,22 @@ public class PipeBlock extends Block {
 	public static final EnumProperty<Direction> OUT = EnumProperty.create("out", Direction.class);
 	/** True when a connected neighbour pipe disagrees with this pipe's direction (red arrows). */
 	public static final BooleanProperty CONFLICT = BooleanProperty.create("conflict");
+	/** Draw a flange on that end: true unless the end is joined to another pipe or T piece. */
+	public static final BooleanProperty IN_FLANGE = BooleanProperty.create("in_flange");
+	public static final BooleanProperty OUT_FLANGE = BooleanProperty.create("out_flange");
 
 	private static final VoxelShape CORE = Block.box(5, 5, 5, 11, 11, 11);
 
 	public PipeBlock(BlockBehaviour.Properties props) {
 		super(props);
 		registerDefaultState(stateDefinition.any()
-				.setValue(IN, Direction.SOUTH).setValue(OUT, Direction.NORTH).setValue(CONFLICT, false));
+				.setValue(IN, Direction.SOUTH).setValue(OUT, Direction.NORTH).setValue(CONFLICT, false)
+				.setValue(IN_FLANGE, true).setValue(OUT_FLANGE, true));
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(IN, OUT, CONFLICT);
+		builder.add(IN, OUT, CONFLICT, IN_FLANGE, OUT_FLANGE);
 	}
 
 	@Override
@@ -198,7 +202,7 @@ public class PipeBlock extends Block {
 			if (endFacing(n, side.getOpposite()) == end) {
 				return true;
 			}
-			if (n.getBlock() instanceof TPieceBlock && n.getValue(TPieceBlock.arm(side.getOpposite()))) {
+			if (n.getBlock() instanceof TPieceBlock && TPieceBlock.hasArm(n, side.getOpposite())) {
 				if (end == OUT && !TPieceBlock.hasExit(level, npos, n)) {
 					return true;
 				}
@@ -210,8 +214,11 @@ public class PipeBlock extends Block {
 		return false;
 	}
 
+	/** Recompute everything that depends on the neighbours: conflict arrow and which ends get a flange. */
 	public static BlockState withConflict(BlockGetter level, BlockPos pos, BlockState state) {
-		return state.setValue(CONFLICT, hasConflict(level, pos, state));
+		return state.setValue(CONFLICT, hasConflict(level, pos, state))
+				.setValue(IN_FLANGE, !PipeConnections.joinedToPipe(level, pos, state.getValue(IN)))
+				.setValue(OUT_FLANGE, !PipeConnections.joinedToPipe(level, pos, state.getValue(OUT)));
 	}
 
 	@Override

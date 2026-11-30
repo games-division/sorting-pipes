@@ -1,0 +1,6 @@
+{
+  "parent": "sorting_pipes:block/copper_t_hub",
+  "textures": {
+    "hub": "sorting_pipes:block/pipe_hub_closed"
+  }
+}

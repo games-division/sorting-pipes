@@ -89,7 +89,7 @@ for name in imgs:
     key = re.sub(r"_(ok|jammed|conflict|closed|filtered|arrow)$", "", name)
     if name in ("pipe_arm_arrow",):
         key = "pipe_arm"
-    if name in ("pipe_hub_conflict", "pipe_hub_jammed"):
+    if name in ("pipe_hub_conflict", "pipe_hub_jammed", "pipe_hub_closed"):
         key = "pipe_hub"
     groups.setdefault(key, []).append(name)
 mask = {}

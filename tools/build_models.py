@@ -88,7 +88,7 @@ def t_arm(tex):
 
 dump("models/block/copper_t_arm_in.json", {"textures": {**TEX, "side": f"{NS}:block/pipe_side"}, "elements": t_arm("#side")})
 for n in (1, 2, 3):
-    for status in ("ok", "conflict", "filtered", "closed"):  # a jam shows on the hub, not the pips
+    for status in ("ok", "conflict", "filtered"):  # jams and closed show on the hub, not the pips
         dump(f"models/block/copper_t_arm_out{n}_{status}.json",
              {"textures": {**TEX, "arrow": f"{NS}:block/t_arm_pips{n}_{status}"}, "elements": t_arm("#arrow")})
 
@@ -96,6 +96,8 @@ dump("models/block/copper_t_hub_conflict.json", {"parent": f"{NS}:block/copper_t
      "textures": {"hub": f"{NS}:block/pipe_hub_conflict"}})
 dump("models/block/copper_t_hub_jammed.json", {"parent": f"{NS}:block/copper_t_hub",
      "textures": {"hub": f"{NS}:block/pipe_hub_jammed"}})
+dump("models/block/copper_t_hub_closed.json", {"parent": f"{NS}:block/copper_t_hub",
+     "textures": {"hub": f"{NS}:block/pipe_hub_closed"}})
 dump("blockstates/copper_t_piece.json", {"variants": {"": {"fabric:type": f"{NS}:pipe_node"}}})
 
 # Inventory model: hub + arms north, south, east (a "T" lying flat).

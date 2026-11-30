@@ -29,6 +29,7 @@ public final class SortingPipes implements ModInitializer {
 		ModMenus.init();
 		ModCreativeTab.init();
 		SneakUse.register();
+		dev.sortingpipes.block.Weathering.register();
 		LOGGER.info("Sorting Pipes loaded");
 	}
 }

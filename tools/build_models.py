@@ -9,7 +9,10 @@ NS = "sorting_pipes"
 for d in ("models/block", "models/item", "blockstates", "items"):
     os.makedirs(f"{A}/{d}", exist_ok=True)
 
+WRITTEN = {}
+
 def dump(rel, obj):
+    WRITTEN[rel] = obj
     with open(f"{A}/{rel}", "w") as f:
         json.dump(obj, f, indent=2)
 
@@ -62,19 +65,8 @@ for kind, inward in (("in", True), ("out", False)):
             "elements": pipe_arm("#arrow", inward),
         })
 
-ROT = {"north": {}, "south": {"y": 180}, "east": {"y": 90}, "west": {"y": 270}, "up": {"x": 270}, "down": {"x": 90}}
 dump("models/block/copper_pipe_flange.json", {"textures": TEX, "elements": [rim(0, 2, "north")]})
-parts = []  # the core is part of the OUT arm model (so the arrow runs across it)
-SUFFIX = {"ok": "", "jammed": "_jammed", "conflict": "_conflict", "closed": "_closed"}
-for kind in ("in", "out"):
-    for d, rot in ROT.items():
-        if kind == "in":
-            parts.append({"when": {"in": d}, "apply": {"model": f"{NS}:block/copper_pipe_in", **rot}})
-        else:
-            for status, suffix in SUFFIX.items():
-                parts.append({"when": {"out": d, "status": status}, "apply": {"model": f"{NS}:block/copper_pipe_out{suffix}", **rot}})
-        parts.append({"when": {kind: d, f"{kind}_flange": "true"}, "apply": {"model": f"{NS}:block/copper_pipe_flange", **rot}})
-dump("blockstates/copper_pipe.json", {"multipart": parts})
+dump("blockstates/copper_pipe.json", {"variants": {"": {"fabric:type": f"{NS}:pipe_node"}}})
 
 # --- T piece ---------------------------------------------------------------------------------
 hub_faces = {f: {"texture": "#hub"} for f in ("up", "down", "north", "south", "east", "west")}
@@ -93,35 +85,9 @@ for n in (1, 2, 3):
         dump(f"models/block/copper_t_arm_out{n}_{status}.json",
              {"textures": {**TEX, "arrow": f"{NS}:block/t_arm_pips{n}_{status}"}, "elements": t_arm("#arrow")})
 
-# Must match dev.sortingpipes.block.TShape: (name, axis, branch); slots A = +axis, B = -axis, C = branch.
-POS = {"x": "east", "y": "up", "z": "south"}
-NEG = {"x": "west", "y": "down", "z": "north"}
-SHAPES = [("x_up", "x", "up"), ("x_down", "x", "down"), ("x_north", "x", "north"), ("x_south", "x", "south"),
-          ("y_north", "y", "north"), ("y_south", "y", "south"), ("y_east", "y", "east"), ("y_west", "y", "west"),
-          ("z_up", "z", "up"), ("z_down", "z", "down"), ("z_east", "z", "east"), ("z_west", "z", "west")]
 dump("models/block/copper_t_hub_conflict.json", {"parent": f"{NS}:block/copper_t_hub",
      "textures": {"hub": f"{NS}:block/pipe_hub_conflict"}})
-multipart = [{"when": {"status": "ok|jammed|closed"}, "apply": {"model": f"{NS}:block/copper_t_hub"}},
-             {"when": {"status": "conflict"}, "apply": {"model": f"{NS}:block/copper_t_hub_conflict"}}]
-for name, axis, branch in SHAPES:
-    for slot, d in (("a", POS[axis]), ("b", NEG[axis]), ("c", branch)):
-        rot = ROT[d]
-        multipart.append({"when": {"shape": name, slot: "in"}, "apply": {"model": f"{NS}:block/copper_t_arm_in", **rot}})
-        # Order number of this OUT arm = 1 + number of earlier slots (a, b, ...) that are also OUT.
-        earlier = {"a": [], "b": ["a"], "c": ["a", "b"]}[slot]
-        combos = [{}]
-        for e in earlier:
-            combos = [dict(c, **{e: f}) for c in combos for f in ("in", "out")]
-        for combo in combos:
-            n = 1 + sum(1 for v in combo.values() if v == "out")
-            for status in ("jammed", "conflict", "closed"):
-                when = {"shape": name, slot: "out", "status": status, **combo}
-                multipart.append({"when": when, "apply": {"model": f"{NS}:block/copper_t_arm_out{n}_{status}", **rot}})
-            for filtered, look in (("false", "ok"), ("true", "filtered")):
-                when = {"shape": name, slot: "out", "status": "ok", f"{slot}_filtered": filtered, **combo}
-                multipart.append({"when": when, "apply": {"model": f"{NS}:block/copper_t_arm_out{n}_{look}", **rot}})
-        multipart.append({"when": {"shape": name, f"{slot}_flange": "true"}, "apply": {"model": f"{NS}:block/copper_pipe_flange", **rot}})
-dump("blockstates/copper_t_piece.json", {"multipart": multipart})
+dump("blockstates/copper_t_piece.json", {"variants": {"": {"fabric:type": f"{NS}:pipe_node"}}})
 
 # Inventory model: hub + arms north, south, east (a "T" lying flat).
 def rotate_y90(el):
@@ -167,17 +133,7 @@ dump("models/block/copper_pipe_out_filtered.json", {
     "textures": {**TEX, "arrow": f"{NS}:block/pipe_arm_filtered", "side": f"{NS}:block/pipe_side"},
     "elements": pipe_arm("#arrow", False),
 })
-eparts = []
-for d, rot in ROT.items():
-    eparts.append({"when": {"in": d}, "apply": {"model": f"{NS}:block/copper_extractor_funnel", **rot}})
-    for status, suffix in (("jammed", "_jammed"), ("conflict", "_conflict"), ("closed", "_closed")):
-        eparts.append({"when": {"out": d, "status": status}, "apply": {"model": f"{NS}:block/copper_pipe_out{suffix}", **rot}})
-    eparts.append({"when": {"out": d, "status": "ok", "filtered": "false"}, "apply": {"model": f"{NS}:block/copper_pipe_out", **rot}})
-    eparts.append({"when": {"out": d, "status": "ok", "filtered": "true"}, "apply": {"model": f"{NS}:block/copper_pipe_out_filtered", **rot}})
-    eparts.append({"when": {"out": d, "out_flange": "true"}, "apply": {"model": f"{NS}:block/copper_pipe_flange", **rot}})
-    # inline feed: a plain inlet arm on the side an upstream pipe pushes into (always pipe-joined: no flange)
-    eparts.append({"when": {"feed": d}, "apply": {"model": f"{NS}:block/copper_pipe_in", **rot}})
-dump("blockstates/copper_extractor.json", {"multipart": eparts})
+dump("blockstates/copper_extractor.json", {"variants": {"": {"fabric:type": f"{NS}:pipe_node"}}})
 dump("models/block/copper_extractor_inventory.json", {
     "parent": "minecraft:block/block",
     "textures": {**TEX, "side": f"{NS}:block/pipe_side", "mouth": f"{NS}:block/funnel_mouth",
@@ -195,4 +151,20 @@ pipe_inv = {
 }
 dump("models/block/copper_pipe_inventory.json", pipe_inv)
 dump("items/copper_pipe.json", {"model": {"type": "minecraft:model", "model": f"{NS}:block/copper_pipe_inventory"}})
+# Oxidation copies of every part model: same shape, textures swapped for <texture>_s1/_s2/_s3 (tools/build_oxidation.py).
+def textures_of(rel):
+    m = WRITTEN.get(rel, {})
+    t = {}
+    parent = m.get("parent", "")
+    if parent.startswith(f"{NS}:block/"):
+        t.update(textures_of("models/block/" + parent.split("/", 1)[1] + ".json"))
+    t.update(m.get("textures", {}))
+    return t
+
+for rel in [r for r in WRITTEN if r.startswith("models/block/") and "inventory" not in r and not r.endswith(tuple(f"_s{n}.json" for n in (1, 2, 3)))]:
+    name = rel[len("models/block/"):-len(".json")]
+    tex = textures_of(rel)
+    for n in (1, 2, 3):
+        dump(f"models/block/{name}_s{n}.json", {"parent": f"{NS}:block/{name}",
+             "textures": {k: v + f"_s{n}" for k, v in tex.items() if v.startswith(f"{NS}:")}})
 print("models written")

@@ -1,0 +1,10 @@
+{
+  "parent": "sorting_pipes:block/copper_pipe_out_conflict",
+  "textures": {
+    "rim": "sorting_pipes:block/pipe_rim_s2",
+    "end": "sorting_pipes:block/pipe_end_s2",
+    "particle": "sorting_pipes:block/pipe_rim_s2",
+    "arrow": "sorting_pipes:block/pipe_arm_conflict_s2",
+    "side": "sorting_pipes:block/pipe_side_s2"
+  }
+}

@@ -27,5 +27,11 @@
   "sorting_pipes.menu.upgrade": "Redstone: powered = open, unpowered = closed",
   "sorting_pipes.status.closed": "§8Closed (redstone)",
   "item.sorting_pipes.copper_wrench": "Plumber's Wrench",
-  "sorting_pipes.wrench.extractor": "An extractor's funnel stays on its container"
+  "sorting_pipes.wrench.extractor": "An extractor's funnel stays on its container",
+  "sorting_pipes.stage.fresh": "Fresh copper",
+  "sorting_pipes.stage.exposed": "Exposed",
+  "sorting_pipes.stage.weathered": "Weathered",
+  "sorting_pipes.stage.oxidized": "Oxidised",
+  "sorting_pipes.status.stage": " · %s",
+  "sorting_pipes.status.stage_waxed": " · %s (waxed)"
 }

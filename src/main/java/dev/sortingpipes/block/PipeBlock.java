@@ -42,24 +42,18 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class PipeBlock extends Block implements EntityBlock {
 	public static final EnumProperty<Direction> IN = EnumProperty.create("in", Direction.class);
 	public static final EnumProperty<Direction> OUT = EnumProperty.create("out", Direction.class);
-	/** Exit dot colour: ok (green), jammed (amber, set by the block entity), conflict (red). */
-	public static final EnumProperty<PipeStatus> STATUS = EnumProperty.create("status", PipeStatus.class);
-	/** Draw a flange on that end: true unless the end is joined to another pipe or T piece. */
-	public static final BooleanProperty IN_FLANGE = BooleanProperty.create("in_flange");
-	public static final BooleanProperty OUT_FLANGE = BooleanProperty.create("out_flange");
 
 	private static final VoxelShape CORE = Block.box(5, 5, 5, 11, 11, 11);
 
 	public PipeBlock(BlockBehaviour.Properties props) {
 		super(props);
 		registerDefaultState(stateDefinition.any()
-				.setValue(IN, Direction.SOUTH).setValue(OUT, Direction.NORTH).setValue(STATUS, PipeStatus.OK)
-				.setValue(IN_FLANGE, true).setValue(OUT_FLANGE, true));
+				.setValue(IN, Direction.SOUTH).setValue(OUT, Direction.NORTH));
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(IN, OUT, STATUS, IN_FLANGE, OUT_FLANGE);
+		builder.add(IN, OUT); // identity only: everything else is derived (see Appearance)
 	}
 
 	// ---- block entity: items in transit -------------------------------------------------------
@@ -76,6 +70,14 @@ public class PipeBlock extends Block implements EntityBlock {
 			return null;
 		}
 		return (BlockEntityTicker<T>) (BlockEntityTicker<PipeNodeBlockEntity>) PipeNodeBlockEntity::serverTick;
+	}
+
+	/** Oxidation: age on random ticks (see PipeNodeBlockEntity#weather). */
+	@Override
+	protected void randomTick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, RandomSource random) {
+		if (level.getBlockEntity(pos) instanceof PipeNodeBlockEntity be) {
+			be.weather(random);
+		}
 	}
 
 	private static int itemsIn(Level level, BlockPos pos) {
@@ -148,13 +150,13 @@ public class PipeBlock extends Block implements EntityBlock {
 			if (bestFlow != null) {
 				Direction in = bestFlow == Flow.IN ? toClicked : side;
 				Direction out = bestFlow == Flow.IN ? side : toClicked;
-				return withConflict(level, pos, ends(defaultBlockState(), in, out));
+				return ends(defaultBlockState(), in, out);
 			}
 		}
 		// Nothing to connect to: straight forward, flowing away from the clicked block (unless that block takes from us).
 		boolean intoClicked = clickedFlows.length == 1 && clickedFlows[0] == Flow.OUT;
-		return withConflict(level, pos, ends(defaultBlockState(),
-				intoClicked ? forward : toClicked, intoClicked ? toClicked : forward));
+		return ends(defaultBlockState(),
+				intoClicked ? forward : toClicked, intoClicked ? toClicked : forward);
 	}
 
 	/** Which flow(s) our end facing the clicked block may have: decided by that block where it can be. */
@@ -162,7 +164,7 @@ public class PipeBlock extends Block implements EntityBlock {
 		BlockPos npos = pos.relative(toClicked);
 		BlockState n = level.getBlockState(npos);
 		Direction back = toClicked.getOpposite();
-		if (n.getBlock() instanceof ExtractorBlock && ExtractorBlock.acceptsFeed(n, back)) {
+		if (n.getBlock() instanceof ExtractorBlock && ExtractorBlock.acceptsFeed(level, npos, n, back)) {
 			return new Flow[]{Flow.OUT}; // into an inline extractor's side
 		}
 		if (n.getBlock() instanceof PipeBlock) {
@@ -197,7 +199,7 @@ public class PipeBlock extends Block implements EntityBlock {
 		BlockState n = level.getBlockState(npos);
 		Direction back = side.getOpposite();
 		if (n.getBlock() instanceof ExtractorBlock && back != n.getValue(IN) && back != n.getValue(OUT)) {
-			return ExtractorBlock.acceptsFeed(n, back) && mine == Flow.OUT ? 3 : -3; // feed an inline extractor
+			return ExtractorBlock.acceptsFeed(level, npos, n, back) && mine == Flow.OUT ? 3 : -3; // feed an inline extractor
 		}
 		if (n.getBlock() instanceof PipeBlock) {
 			EnumProperty<Direction> facing = endFacing(n, back);
@@ -323,14 +325,14 @@ public class PipeBlock extends Block implements EntityBlock {
 		int next = index < 0 ? 0 : Math.floorMod(index + (clockwise ? 1 : -1), cycle.length);
 		Direction nIn = reversed ? cycle[next][1] : cycle[next][0];
 		Direction nOut = reversed ? cycle[next][0] : cycle[next][1];
-		level.setBlock(pos, withConflict(level, pos, ends(s, nIn, nOut)), Block.UPDATE_ALL);
+		level.setBlock(pos, ends(s, nIn, nOut), Block.UPDATE_ALL);
 	}
 
 	/** Reverse a pipe (swap in/out) and refresh its arrows. Used when a new pipe adapts to an existing piece. */
 	public static void reverse(Level level, BlockPos pos) {
 		BlockState s = level.getBlockState(pos);
 		if (s.getBlock() instanceof PipeBlock) {
-			level.setBlock(pos, withConflict(level, pos, ends(s, s.getValue(OUT), s.getValue(IN))), Block.UPDATE_ALL);
+			level.setBlock(pos, ends(s, s.getValue(OUT), s.getValue(IN)), Block.UPDATE_ALL);
 		}
 	}
 
@@ -352,8 +354,7 @@ public class PipeBlock extends Block implements EntityBlock {
 			in = out;
 			out = tmp;
 		}
-		return withConflict(ctx.getLevel(), ctx.getClickedPos(),
-				ends(defaultBlockState(), in, intoNearbyContainer(ctx.getLevel(), ctx.getClickedPos(), in, out)));
+		return ends(defaultBlockState(), in, intoNearbyContainer(ctx.getLevel(), ctx.getClickedPos(), in, out));
 	}
 
 	/** After placing, bend a neighbouring pipe's loose end round to meet us (if it isn't joined already). */
@@ -401,7 +402,7 @@ public class PipeBlock extends Block implements EntityBlock {
 			return false;
 		}
 		BlockState bent = level.getBlockState(npos).setValue(end, towards);
-		level.setBlock(npos, withConflict(level, npos, bent), Block.UPDATE_ALL);
+		level.setBlock(npos, bent, Block.UPDATE_ALL);
 		return true;
 	}
 
@@ -422,7 +423,7 @@ public class PipeBlock extends Block implements EntityBlock {
 				return true;
 			}
 			if (n.getBlock() instanceof ExtractorBlock && side.getOpposite() != n.getValue(IN) && side.getOpposite() != n.getValue(OUT)
-					&& (end == IN || !ExtractorBlock.acceptsFeed(n, side.getOpposite()))) {
+					&& (end == IN || !ExtractorBlock.acceptsFeed(level, npos, n, side.getOpposite()))) {
 				return true; // an extractor's side only takes a feed (and only one)
 			}
 			Flow arm = n.getBlock() instanceof TPieceBlock ? TPieceBlock.armFlow(n, side.getOpposite()) : null;
@@ -439,18 +440,6 @@ public class PipeBlock extends Block implements EntityBlock {
 		return false;
 	}
 
-	/** Recompute everything that depends on the neighbours: conflict arrow and which ends get a flange. */
-	public static BlockState withConflict(BlockGetter level, BlockPos pos, BlockState state) {
-		PipeStatus status = hasConflict(level, pos, state) ? PipeStatus.CONFLICT
-				: state.getValue(STATUS) == PipeStatus.CONFLICT ? PipeStatus.OK : state.getValue(STATUS);
-		if (state.getBlock() instanceof ExtractorBlock) {
-			state = state.setValue(ExtractorBlock.FEED, ExtractorBlock.computeFeed(level, pos, state));
-		}
-		return state.setValue(STATUS, status)
-				.setValue(IN_FLANGE, !PipeConnections.joinedToPipe(level, pos, state.getValue(IN)))
-				.setValue(OUT_FLANGE, !PipeConnections.joinedToPipe(level, pos, state.getValue(OUT)));
-	}
-
 	@Override
 	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
 			Direction dir, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
@@ -459,7 +448,7 @@ public class PipeBlock extends Block implements EntityBlock {
 				&& isLooseEnd(level, pos, state.getValue(OUT)) && PipeConnections.isContainer(level, neighborPos)) {
 			state = state.setValue(OUT, dir);
 		}
-		return withConflict(level, pos, state);
+		return state;
 	}
 
 	// ---- interaction: empty hand only (holding an item = normal use, e.g. placing more pipes) ----
@@ -479,7 +468,7 @@ public class PipeBlock extends Block implements EntityBlock {
 			player.sendOverlayMessage(status(level, pos, state));
 			return InteractionResult.SUCCESS_SERVER;
 		}
-		BlockState reversed = withConflict(level, pos, ends(state, state.getValue(OUT), state.getValue(IN)));
+		BlockState reversed = ends(state, state.getValue(OUT), state.getValue(IN));
 		level.setBlock(pos, reversed, Block.UPDATE_ALL); // neighbours re-check their conflict via updateShape
 		level.playSound(null, pos, SoundEvents.COPPER_BULB_TURN_ON, SoundSource.BLOCKS, 0.6f, 1.2f);
 		player.sendOverlayMessage(status(level, pos, reversed));
@@ -492,6 +481,7 @@ public class PipeBlock extends Block implements EntityBlock {
 				Component.translatable("sorting_pipes.dir." + state.getValue(IN).getSerializedName()),
 				Component.translatable("sorting_pipes.dir." + state.getValue(OUT).getSerializedName()),
 				itemsIn(level, pos), PipeNodeBlockEntity.CAPACITY,
-				Component.translatable("sorting_pipes.status." + state.getValue(STATUS).getSerializedName()));
+				Component.translatable("sorting_pipes.status." + Appearance.status(level, pos, state).getSerializedName()))
+				.append(Weathering.describe(level, pos));
 	}
 }

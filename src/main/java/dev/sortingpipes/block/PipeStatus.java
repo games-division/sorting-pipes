@@ -23,4 +23,14 @@ public enum PipeStatus implements StringRepresentable {
 	public String getSerializedName() {
 		return name;
 	}
+
+	/** By serialized name; unknown names read as OK. */
+	public static PipeStatus byName(String name) {
+		for (PipeStatus p : values()) {
+			if (p.getSerializedName().equals(name)) {
+				return p;
+			}
+		}
+		return OK;
+	}
 }

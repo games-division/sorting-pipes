@@ -11,6 +11,7 @@ import net.minecraft.client.gui.screens.MenuScreens;
 public final class SortingPipesClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		net.fabricmc.fabric.api.client.model.loading.v1.CustomUnbakedBlockStateModel.register(PipeNodeModel.TYPE, PipeNodeModel.Unbaked.CODEC);
 		MenuScreens.register(ModMenus.FILTER, FilterScreen::new);
 	}
 }

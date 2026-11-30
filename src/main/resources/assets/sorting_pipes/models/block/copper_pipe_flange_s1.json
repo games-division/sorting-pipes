@@ -1,0 +1,8 @@
+{
+  "parent": "sorting_pipes:block/copper_pipe_flange",
+  "textures": {
+    "rim": "sorting_pipes:block/pipe_rim_s1",
+    "end": "sorting_pipes:block/pipe_end_s1",
+    "particle": "sorting_pipes:block/pipe_rim_s1"
+  }
+}

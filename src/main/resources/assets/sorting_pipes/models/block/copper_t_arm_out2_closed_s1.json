@@ -1,0 +1,9 @@
+{
+  "parent": "sorting_pipes:block/copper_t_arm_out2_closed",
+  "textures": {
+    "rim": "sorting_pipes:block/pipe_rim_s1",
+    "end": "sorting_pipes:block/pipe_end_s1",
+    "particle": "sorting_pipes:block/pipe_rim_s1",
+    "arrow": "sorting_pipes:block/t_arm_pips2_closed_s1"
+  }
+}

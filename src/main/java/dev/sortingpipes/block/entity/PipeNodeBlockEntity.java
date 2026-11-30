@@ -42,8 +42,87 @@ import net.minecraft.world.level.storage.ValueOutput;
 public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer {
 	public static final int CAPACITY = 4;
 	public static final int STEP_TICKS = 8;
-	/** Items passed on per step. Fresh copper = 4; oxidation will lower this (stage 4). */
+	/** Items passed on per step by fresh copper; each oxidation stage passes one fewer (4, 3, 2, 1). */
 	public static final int THROUGHPUT = 4;
+
+	/** Oxidation stage: 0 fresh, 1 exposed, 2 weathered, 3 oxidised. Waxed sections stop ageing. */
+	private int stage;
+	private boolean waxed;
+
+	public int stage() {
+		return stage;
+	}
+
+	public boolean isWaxed() {
+		return waxed;
+	}
+
+	/** Items this section passes on per step at its oxidation stage. */
+	public int throughput() {
+		return THROUGHPUT - stage;
+	}
+
+	public void setStage(int s) {
+		stage = Math.max(0, Math.min(3, s));
+		synced();
+	}
+
+	public void setWaxed(boolean w) {
+		waxed = w;
+		synced();
+	}
+
+	/** Random tick: age one stage now and then, at vanilla copper's pace (an unwaxed block on its own). */
+	public void weather(net.minecraft.util.RandomSource random) {
+		if (waxed || stage >= 3) {
+			return;
+		}
+		float chance = 0.05688889f * (stage == 0 ? 0.75f : 1.0f);
+		if (random.nextFloat() < chance) {
+			setStage(stage + 1);
+		}
+	}
+
+	/** Save and send to clients (they draw the stage). */
+	private void synced() {
+		setChanged();
+		if (level != null && !level.isClientSide()) {
+			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+		}
+	}
+
+	@Override
+	public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+		return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+	}
+
+	@Override
+	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+		net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag(); // only what clients draw (never empty)
+		tag.putInt("stage", stage);
+		tag.putInt("waxed", waxed ? 1 : 0);
+		tag.putString("status", status.getSerializedName());
+		tag.putInt("filter_mask", filterMask);
+		return tag;
+	}
+
+	/** Run status (ok / jammed / closed; conflict is derived from neighbours) and which arms have a filter. */
+	private PipeStatus status = PipeStatus.OK;
+	private int filterMask;
+
+	/** Everything the look depends on that isn't in the block state or the neighbours. Immutable: read off-thread. */
+	public record RenderData(PipeStatus status, int filterMask, int stage) {
+		public static final RenderData DEFAULT = new RenderData(PipeStatus.OK, 0, 0);
+	}
+
+	@Override
+	public Object getRenderData() {
+		return new RenderData(status, filterMask, stage);
+	}
+
+	public PipeStatus runStatus() {
+		return status;
+	}
 
 	private record Entry(ItemStack stack, int age, long seq) {
 		static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -118,23 +197,17 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		};
 	}
 
-	/** Save, and update the block's blue "filtered" flags. */
+	/** Save, and refresh the blue filter marks (part of the render data) if they changed. */
 	private void filtersChanged() {
-		setChanged();
-		if (level == null || level.isClientSide()) {
-			return;
+		int mask = 0;
+		for (int i = 0; i < FILTER_ARMS; i++) {
+			mask |= hasFilter(i) ? 1 << i : 0;
 		}
-		BlockState s = getBlockState();
-		BlockState updated = s;
-		if (s.getBlock() instanceof TPieceBlock) {
-			for (int i = 0; i < 3; i++) {
-				updated = updated.setValue(TPieceBlock.FILTERED.get(i), hasFilter(i));
-			}
-		} else if (s.getBlock() instanceof ExtractorBlock) {
-			updated = updated.setValue(ExtractorBlock.FILTERED, hasFilter(0));
-		}
-		if (updated != s) {
-			level.setBlock(worldPosition, updated, Block.UPDATE_CLIENTS);
+		if (mask != filterMask) {
+			filterMask = mask;
+			synced();
+		} else {
+			setChanged();
 		}
 	}
 
@@ -247,12 +320,12 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 			setStatus(level, pos, state, PipeStatus.CLOSED); // redstone-controlled, unpowered: hold everything
 			return;
 		}
-		if (state.getBlock() instanceof ExtractorBlock && state.getValue(PipeBlock.STATUS) != PipeStatus.CONFLICT) {
+		if (state.getBlock() instanceof ExtractorBlock && !PipeBlock.hasConflict(level, pos, state)) {
 			fillFromSource(level, pos, state);
 		}
 		boolean blocked = false;
 		int moved = 0;
-		while (!entries.isEmpty() && moved < THROUGHPUT) {
+		while (!entries.isEmpty() && moved < throughput()) {
 			Entry head = entries.get(0);
 			if (head.age() < STEP_TICKS) {
 				break; // hasn't spent a full step in this section yet
@@ -275,7 +348,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 
 	/** Extractor: take up to THROUGHPUT items (as space allows) from the container its funnel (IN end) faces. */
 	private void pullFromSource(ServerLevel level, BlockPos pos, BlockState state) {
-		if (state.getValue(PipeBlock.STATUS) == PipeStatus.CONFLICT) {
+		if (PipeBlock.hasConflict(level, pos, state)) {
 			return;
 		}
 		Direction in = state.getValue(PipeBlock.IN);
@@ -285,8 +358,8 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		}
 		boolean filtered = hasFilter(0);
 		// Inline (fed from upstream): only fill up to half, so items passing through always have room.
-		int limit = state.getValue(ExtractorBlock.FEED) == dev.sortingpipes.block.FeedSide.NONE ? CAPACITY : CAPACITY / 2;
-		int want = Math.min(THROUGHPUT, limit - entries.size());
+		int limit = ExtractorBlock.feedSide(level, pos, state) == null ? CAPACITY : CAPACITY / 2;
+		int want = Math.min(throughput(), limit - entries.size());
 		for (int i = 0; i < want; i++) {
 			ItemStack taken = ItemStack.EMPTY;
 			try (Transaction tx = Transaction.openOuter()) {
@@ -391,12 +464,11 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 				net.minecraft.world.level.block.entity.BeehiveBlockEntity.BeeReleaseStatus.BEE_RELEASED);
 	}
 
-	/** Set ok / jammed / closed (never overrides a conflict, which the block itself works out). */
-	private static void setStatus(ServerLevel level, BlockPos pos, BlockState state, PipeStatus wanted) {
-		var statusProp = state.getBlock() instanceof PipeBlock ? PipeBlock.STATUS : TPieceBlock.STATUS;
-		PipeStatus current = state.getValue(statusProp);
-		if (current != PipeStatus.CONFLICT && wanted != current) {
-			level.setBlock(pos, state.setValue(statusProp, wanted), Block.UPDATE_CLIENTS);
+	/** Set ok / jammed / closed; clients are only told when it actually changes. */
+	private void setStatus(ServerLevel level, BlockPos pos, BlockState state, PipeStatus wanted) {
+		if (wanted != status) {
+			status = wanted;
+			synced();
 		}
 	}
 
@@ -406,8 +478,8 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		if (jammed && state.getBlock() instanceof PipeBlock) {
 			Direction out = state.getValue(PipeBlock.OUT);
 			BlockState next = level.getBlockState(pos.relative(out));
-			boolean nextJammed = (next.getBlock() instanceof PipeBlock && next.getValue(PipeBlock.STATUS) == PipeStatus.JAMMED)
-					|| (next.getBlock() instanceof TPieceBlock && next.getValue(TPieceBlock.STATUS) == PipeStatus.JAMMED);
+			boolean nextJammed = level.getBlockEntity(pos.relative(out)) instanceof PipeNodeBlockEntity nb
+					&& nb.runStatus() == PipeStatus.JAMMED;
 			if (!nextJammed) {
 				double x = pos.getX() + 0.5 + out.getStepX() * 0.45;
 				double y = pos.getY() + 0.5 + out.getStepY() * 0.45;
@@ -422,7 +494,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	/** Try to send one item out of this piece: a pipe through its OUT end, a T through its OUT arms in turn. */
 	private boolean pushOut(ServerLevel level, BlockPos pos, BlockState state, ItemStack stack) {
 		if (state.getBlock() instanceof PipeBlock) {
-			if (state.getValue(PipeBlock.STATUS) == PipeStatus.CONFLICT) {
+			if (PipeBlock.hasConflict(level, pos, state)) {
 				return false; // items stop at a conflict
 			}
 			return deliver(level, pos, state.getValue(PipeBlock.OUT), stack);
@@ -453,7 +525,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		BlockPos npos = pos.relative(dir);
 		BlockState n = level.getBlockState(npos);
 		Direction back = dir.getOpposite();
-		if (n.getBlock() instanceof ExtractorBlock && ExtractorBlock.acceptsFeed(n, back)) {
+		if (n.getBlock() instanceof ExtractorBlock && ExtractorBlock.acceptsFeed(level, npos, n, back)) {
 			return level.getBlockEntity(npos) instanceof PipeNodeBlockEntity be && be.accept(stack); // inline feed
 		}
 		if (n.getBlock() instanceof PipeBlock) {
@@ -496,6 +568,11 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		if (!upgrade.isEmpty()) {
 			out.store("upgrade", ItemStack.CODEC, upgrade);
 		}
+		out.putInt("stage", stage);
+		out.putString("status", status.getSerializedName());
+		if (waxed) {
+			out.putInt("waxed", 1);
+		}
 		out.putInt("filter_layout", 2);
 		var fl = out.list("filters", FilterEntry.CODEC);
 		for (int i = 0; i < filters.length; i++) {
@@ -514,6 +591,10 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		roundRobin = in.getIntOr("round_robin", 0);
 		wrenched = in.getIntOr("wrenched", 0) == 1;
 		upgrade = in.read("upgrade", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+		Object before = getRenderData();
+		stage = Math.max(0, Math.min(3, in.getIntOr("stage", 0)));
+		waxed = in.getIntOr("waxed", 0) == 1;
+		status = PipeStatus.byName(in.getStringOr("status", "ok"));
 		java.util.Arrays.fill(filters, ItemStack.EMPTY);
 		boolean oldLayout = in.getIntOr("filter_layout", 1) < 2; // 0.6.0 stored 3 rows of 9
 		for (FilterEntry e : in.listOrEmpty("filters", FilterEntry.CODEC)) {
@@ -521,6 +602,16 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 			if (slot >= 0 && slot < filters.length) {
 				filters[slot] = e.stack();
 			}
+		}
+		filterMask = in.getIntOr("filter_mask", -1);
+		if (filterMask < 0) { // full save: work it out from the filters
+			filterMask = 0;
+			for (int i = 0; i < FILTER_ARMS; i++) {
+				filterMask |= hasFilter(i) ? 1 << i : 0;
+			}
+		}
+		if (level != null && level.isClientSide() && !before.equals(getRenderData())) {
+			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_IMMEDIATE); // redraw now
 		}
 	}
 
@@ -541,7 +632,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	private boolean isInSide(Direction side) {
 		BlockState s = getBlockState();
 		if (s.getBlock() instanceof ExtractorBlock) {
-			return s.getValue(PipeBlock.IN) == side || ExtractorBlock.acceptsFeed(s, side);
+			return s.getValue(PipeBlock.IN) == side || (level != null && ExtractorBlock.acceptsFeed(level, worldPosition, s, side));
 		}
 		if (s.getBlock() instanceof PipeBlock) {
 			return s.getValue(PipeBlock.IN) == side;

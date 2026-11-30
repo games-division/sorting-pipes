@@ -48,32 +48,22 @@ public class TPieceBlock extends Block implements EntityBlock {
 	public static final EnumProperty<TShape> SHAPE = EnumProperty.create("shape", TShape.class);
 	public static final List<EnumProperty<Flow>> FLOWS = List.of(
 			EnumProperty.create("a", Flow.class), EnumProperty.create("b", Flow.class), EnumProperty.create("c", Flow.class));
-	public static final List<BooleanProperty> FLANGES = List.of(
-			BooleanProperty.create("a_flange"), BooleanProperty.create("b_flange"), BooleanProperty.create("c_flange"));
-	/** Arm has a filter set (blue pips when the arm is an exit). Kept in sync by the block entity. */
-	public static final List<BooleanProperty> FILTERED = List.of(
-			BooleanProperty.create("a_filtered"), BooleanProperty.create("b_filtered"), BooleanProperty.create("c_filtered"));
-	/** ok / jammed (amber) / conflict (red: an arm disagrees with what it's joined to, or no way in / out). */
-	public static final EnumProperty<PipeStatus> STATUS = EnumProperty.create("status", PipeStatus.class);
 
 	private static final VoxelShape HUB = Block.box(4, 4, 4, 12, 12, 12);
 
 	public TPieceBlock(BlockBehaviour.Properties props) {
 		super(props);
-		BlockState s = stateDefinition.any().setValue(SHAPE, TShape.Z_EAST).setValue(STATUS, PipeStatus.OK);
+		BlockState s = stateDefinition.any().setValue(SHAPE, TShape.Z_EAST);
 		for (int i = 0; i < 3; i++) {
-			s = s.setValue(FLOWS.get(i), i == 1 ? Flow.IN : Flow.OUT).setValue(FLANGES.get(i), true)
-					.setValue(FILTERED.get(i), false);
+			s = s.setValue(FLOWS.get(i), i == 1 ? Flow.IN : Flow.OUT);
 		}
 		registerDefaultState(s);
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(SHAPE, STATUS);
+		builder.add(SHAPE); // identity only: orientation + arm flows (96 states); the rest is derived (see Appearance)
 		FLOWS.forEach(builder::add);
-		FLANGES.forEach(builder::add);
-		FILTERED.forEach(builder::add);
 	}
 
 	// ---- queries used by pipes ---------------------------------------------------------------
@@ -183,27 +173,22 @@ public class TPieceBlock extends Block implements EntityBlock {
 		return s;
 	}
 
-	/** Recompute flanges (arms not joined to a pipe/T) and the conflict flag. */
-	private static BlockState refresh(BlockGetter level, BlockPos pos, BlockState s) {
+	/** Conflict (red): an arm disagrees with the piece it's joined to, or there's no way in or no way out. Derived. */
+	public static boolean hasConflict(BlockGetter level, BlockPos pos, BlockState s) {
 		TShape shape = s.getValue(SHAPE);
 		boolean anyIn = false;
 		boolean anyOut = false;
-		boolean mismatch = false;
 		for (int i = 0; i < 3; i++) {
 			Direction d = shape.slot(i);
 			Flow f = s.getValue(FLOWS.get(i));
 			anyIn |= f == Flow.IN;
 			anyOut |= f == Flow.OUT;
-			boolean joined = PipeConnections.joinedToPipe(level, pos, d);
-			s = s.setValue(FLANGES.get(i), !joined);
 			Flow expected = flowFromNeighbour(level, pos, d);
-			if (joined && expected != null && expected != f) {
-				mismatch = true;
+			if (expected != null && expected != f && PipeConnections.joinedToPipe(level, pos, d)) {
+				return true;
 			}
 		}
-		boolean conflict = mismatch || !anyIn || !anyOut;
-		return s.setValue(STATUS, conflict ? PipeStatus.CONFLICT
-				: s.getValue(STATUS) == PipeStatus.CONFLICT ? PipeStatus.OK : s.getValue(STATUS));
+		return !anyIn || !anyOut;
 	}
 
 	@Override
@@ -225,7 +210,7 @@ public class TPieceBlock extends Block implements EntityBlock {
 		for (int i = 0; i < 3; i++) {
 			s = s.setValue(FLOWS.get(i), shape.slot(i) == face.getOpposite() ? Flow.IN : Flow.OUT);
 		}
-		return refresh(level, pos, withShape(level, pos, s, shape, true));
+		return withShape(level, pos, s, shape, true);
 	}
 
 	@Override
@@ -242,7 +227,7 @@ public class TPieceBlock extends Block implements EntityBlock {
 			PipeBlock.bendToward(level, pos.relative(d), d.getOpposite(), armIn ? PipeBlock.OUT : PipeBlock.IN, false);
 		}
 		// This T is the new piece: take each arm's flow from the (existing) pipes now joined to it.
-		BlockState adopted = refresh(level, pos, withShape(level, pos, level.getBlockState(pos), shape, true));
+		BlockState adopted = withShape(level, pos, level.getBlockState(pos), shape, true);
 		if (adopted != level.getBlockState(pos)) {
 			level.setBlock(pos, adopted, Block.UPDATE_ALL);
 		}
@@ -257,15 +242,12 @@ public class TPieceBlock extends Block implements EntityBlock {
 		boolean wrenched = level.getBlockEntity(pos) instanceof PipeNodeBlockEntity be && be.isWrenched();
 		TShape best = wrenched ? current : bestShape(level, pos, current, false); // a wrenched T stays put
 		BlockState s = best == current ? state : withShape(level, pos, state, best, false);
-		return refresh(level, pos, s);
+		return s;
 	}
 
 	@Override
 	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-		BlockState s = refresh(level, pos, state);
-		if (s != state) {
-			level.setBlock(pos, s, Block.UPDATE_ALL);
-		}
+		BlockState s = state;
 		TShape shape = s.getValue(SHAPE);
 		for (int i = 0; i < 3; i++) {
 			Direction d = shape.slot(i);
@@ -280,11 +262,6 @@ public class TPieceBlock extends Block implements EntityBlock {
 				Direction otherEnd = pipePushes ? n.getValue(PipeBlock.IN) : n.getValue(PipeBlock.OUT);
 				if (disagrees && !PipeConnections.canConnect(level, npos, otherEnd)) {
 					PipeBlock.reverse(level, npos); // a new, dangling pipe adapts to the existing T
-				} else {
-					BlockState updated = PipeBlock.withConflict(level, npos, n);
-					if (updated != n) {
-						level.setBlock(npos, updated, Block.UPDATE_CLIENTS);
-					}
 				}
 			}
 		}
@@ -305,7 +282,7 @@ public class TPieceBlock extends Block implements EntityBlock {
 			if (level.getBlockEntity(pos) instanceof PipeNodeBlockEntity be) {
 				be.setWrenched(true);
 			}
-			level.setBlock(pos, refresh(level, pos, state.setValue(SHAPE, flat)), Block.UPDATE_ALL);
+			level.setBlock(pos, state.setValue(SHAPE, flat), Block.UPDATE_ALL);
 			level.scheduleTick(pos, this, 1);
 			return;
 		}
@@ -318,14 +295,13 @@ public class TPieceBlock extends Block implements EntityBlock {
 		BlockState s = state.setValue(SHAPE, next);
 		for (int i = 0; i < 3; i++) {
 			map[i] = next.slotOf(turned[i]);
-			s = s.setValue(FLOWS.get(map[i]), state.getValue(FLOWS.get(i)))
-					.setValue(FILTERED.get(map[i]), state.getValue(FILTERED.get(i)));
+			s = s.setValue(FLOWS.get(map[i]), state.getValue(FLOWS.get(i)));
 		}
 		if (level.getBlockEntity(pos) instanceof PipeNodeBlockEntity be) {
 			be.permuteArms(map);
 			be.setWrenched(true);
 		}
-		level.setBlock(pos, refresh(level, pos, s), Block.UPDATE_ALL);
+		level.setBlock(pos, s, Block.UPDATE_ALL);
 		level.scheduleTick(pos, this, 1);
 	}
 
@@ -390,6 +366,15 @@ public class TPieceBlock extends Block implements EntityBlock {
 		return stack.isEmpty() ? super.useItemOn(stack, state, level, pos, player, hand, hit) : InteractionResult.PASS;
 	}
 
+	/** Oxidation: age on random ticks (see PipeNodeBlockEntity#weather). */
+	@Override
+	protected void randomTick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos,
+			net.minecraft.util.RandomSource random) {
+		if (level.getBlockEntity(pos) instanceof PipeNodeBlockEntity be) {
+			be.weather(random);
+		}
+	}
+
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (level.isClientSide()) {
@@ -408,7 +393,7 @@ public class TPieceBlock extends Block implements EntityBlock {
 			player.sendOverlayMessage(Component.translatable("sorting_pipes.status.click_arm"));
 			return InteractionResult.SUCCESS_SERVER;
 		}
-		BlockState flipped = refresh(level, pos, state.setValue(FLOWS.get(slot), state.getValue(FLOWS.get(slot)).flipped()));
+		BlockState flipped = state.setValue(FLOWS.get(slot), state.getValue(FLOWS.get(slot)).flipped());
 		level.setBlock(pos, flipped, Block.UPDATE_ALL);
 		level.scheduleTick(pos, this, 1);
 		level.playSound(null, pos, SoundEvents.COPPER_BULB_TURN_ON, SoundSource.BLOCKS, 0.6f, 1.2f);
@@ -442,6 +427,7 @@ public class TPieceBlock extends Block implements EntityBlock {
 		}
 		return Component.translatable("sorting_pipes.status.t_piece", arms[0], arms[1], arms[2],
 				itemsIn(level, pos), PipeNodeBlockEntity.CAPACITY,
-				Component.translatable("sorting_pipes.status." + state.getValue(STATUS).getSerializedName()));
+				Component.translatable("sorting_pipes.status." + Appearance.status(level, pos, state).getSerializedName()))
+				.append(Weathering.describe(level, pos));
 	}
 }

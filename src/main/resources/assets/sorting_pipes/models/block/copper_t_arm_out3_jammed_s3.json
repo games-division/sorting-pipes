@@ -1,0 +1,9 @@
+{
+  "parent": "sorting_pipes:block/copper_t_arm_out3_jammed",
+  "textures": {
+    "rim": "sorting_pipes:block/pipe_rim_s3",
+    "end": "sorting_pipes:block/pipe_end_s3",
+    "particle": "sorting_pipes:block/pipe_rim_s3",
+    "arrow": "sorting_pipes:block/t_arm_pips3_jammed_s3"
+  }
+}

@@ -23,17 +23,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * (see PipeNodeBlockEntity) and sends them out of its OUT end like a pipe. It can't be flipped.
  */
 public class ExtractorBlock extends PipeBlock {
-	/** A filter is set: only matching items are pulled (blue exit dot). Kept in sync by the block entity. */
-	public static final net.minecraft.world.level.block.state.properties.BooleanProperty FILTERED =
-			net.minecraft.world.level.block.state.properties.BooleanProperty.create("filtered");
-
-	/** Inline feed: the side an upstream pipe/extractor/T pushes items into us through (they pass straight on). */
-	public static final net.minecraft.world.level.block.state.properties.EnumProperty<FeedSide> FEED =
-			net.minecraft.world.level.block.state.properties.EnumProperty.create("feed", FeedSide.class);
-
 	public ExtractorBlock(BlockBehaviour.Properties props) {
 		super(props);
-		registerDefaultState(defaultBlockState().setValue(FILTERED, false).setValue(FEED, FeedSide.NONE));
 	}
 
 	/** Does the neighbour on side {@code d} push items into us through that face? */
@@ -46,35 +37,25 @@ public class ExtractorBlock extends PipeBlock {
 		return n.getBlock() instanceof TPieceBlock && TPieceBlock.armFlow(n, back) == Flow.OUT;
 	}
 
-	/** Our feed side: the current one while it still feeds us, otherwise the first side (not funnel/exit) that does. */
-	public static FeedSide computeFeed(BlockGetter level, BlockPos pos, BlockState state) {
+	/** Our inline feed side: the first side (not funnel or exit) a neighbour pushes into, or null. Derived, not stored. */
+	public static Direction feedSide(BlockGetter level, BlockPos pos, BlockState state) {
 		Direction in = state.getValue(IN);
 		Direction out = state.getValue(OUT);
-		Direction cur = state.getValue(FEED).dir();
-		if (cur != null && cur != in && cur != out && feedsInto(level, pos, cur)) {
-			return state.getValue(FEED);
-		}
 		for (Direction d : Direction.values()) {
 			if (d != in && d != out && feedsInto(level, pos, d)) {
-				return FeedSide.of(d);
+				return d;
 			}
 		}
-		return FeedSide.NONE;
+		return null;
 	}
 
-	/** Can a pipe end on face {@code back} of extractor {@code n} push into it? (A side face, free or already ours.) */
-	public static boolean acceptsFeed(BlockState n, Direction back) {
+	/** Can a pipe end on face {@code back} of the extractor {@code n} at {@code npos} push into it? (Free side, or ours.) */
+	public static boolean acceptsFeed(BlockGetter level, BlockPos npos, BlockState n, Direction back) {
 		if (back == n.getValue(IN) || back == n.getValue(OUT)) {
 			return false;
 		}
-		Direction cur = n.getValue(FEED).dir();
+		Direction cur = feedSide(level, npos, n);
 		return cur == null || cur == back;
-	}
-
-	@Override
-	protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
-		super.createBlockStateDefinition(builder);
-		builder.add(FILTERED, FEED);
 	}
 
 	@Override
@@ -100,7 +81,7 @@ public class ExtractorBlock extends PipeBlock {
 			feed = bendableExtractor(level, pos, toClicked);
 		}
 		if (feed != null && feed.getOpposite() != toClicked) {
-			return withConflict(level, pos, ends(defaultBlockState(), toClicked, feed.getOpposite()));
+			return ends(defaultBlockState(), toClicked, feed.getOpposite());
 		}
 		// Funnel on the clicked container; exit straight away from it, unless a pipe/T/container beside us can take it.
 		Direction out = face;
@@ -108,7 +89,7 @@ public class ExtractorBlock extends PipeBlock {
 		if (side != null && side != toClicked) {
 			out = side;
 		}
-		return withConflict(level, pos, ends(defaultBlockState(), toClicked, intoNearbyContainer(level, pos, toClicked, out)));
+		return ends(defaultBlockState(), toClicked, intoNearbyContainer(level, pos, toClicked, out));
 	}
 
 	/** A side with a neighbouring extractor whose loose exit could bend round to feed us (null if none). */
@@ -133,9 +114,8 @@ public class ExtractorBlock extends PipeBlock {
 		}
 		Direction behind = state.getValue(OUT).getOpposite();
 		BlockPos npos = pos.relative(behind);
-		if (behind != state.getValue(IN) && level.getBlockState(npos).getBlock() instanceof ExtractorBlock
-				&& bendToward(level, npos, behind.getOpposite(), OUT, true)) {
-			level.setBlock(pos, withConflict(level, pos, level.getBlockState(pos)), Block.UPDATE_ALL);
+		if (behind != state.getValue(IN) && level.getBlockState(npos).getBlock() instanceof ExtractorBlock) {
+			bendToward(level, npos, behind.getOpposite(), OUT, true);
 		}
 	}
 
@@ -164,7 +144,7 @@ public class ExtractorBlock extends PipeBlock {
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
 		VoxelShape shape = Shapes.or(Block.box(5, 5, 5, 11, 11, 11), funnelShape(state.getValue(IN)), TPieceBlock.armShape(state.getValue(OUT)));
-		Direction feed = state.getValue(FEED).dir();
+		Direction feed = feedSide(level, pos, state);
 		return feed == null ? shape : Shapes.or(shape, TPieceBlock.armShape(feed));
 	}
 

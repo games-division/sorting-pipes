@@ -36,7 +36,8 @@ public final class ModBlocks {
 				.strength(3.0f, 6.0f)
 				.sound(SoundType.COPPER)
 				.requiresCorrectToolForDrops()
-				.noOcclusion();
+				.noOcclusion()
+				.randomTicks(); // oxidation
 	}
 
 	private static Block registerBlock(String name, Function<BlockBehaviour.Properties, Block> factory,

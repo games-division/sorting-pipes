@@ -43,13 +43,13 @@
   "sorting_pipes.hint.copper_pipe.2": "Place it against a pipe, T piece or container to join on.",
   "sorting_pipes.hint.copper_pipe.3": "Right-click (empty hand): reverse the flow",
   "sorting_pipes.hint.copper_pipe.4": "Sneak + right-click: status and redstone slot",
-  "sorting_pipes.hint.copper_pipe.5": "Wrench: reshape · Honeycomb: wax · Axe: scrape",
+  "sorting_pipes.hint.copper_pipe.5": "Wrench: reshape · Honeycomb (placed or crafted): wax · Axe: scrape",
   "sorting_pipes.hint.copper_t_piece.1": "Splits or merges flows. Turns to meet its neighbours",
   "sorting_pipes.hint.copper_t_piece.2": "until all three arms are joined.",
   "sorting_pipes.hint.copper_t_piece.3": "Right-click an arm (empty hand): flip that arm",
   "sorting_pipes.hint.copper_t_piece.4": "Sneak + right-click: exit filters and redstone slot",
   "sorting_pipes.hint.copper_t_piece.5": "Exits take turns (1-3 pips); matching filters go first.",
-  "sorting_pipes.hint.copper_t_piece.6": "Wrench: reshape it (it then stays put) · Honeycomb: wax",
+  "sorting_pipes.hint.copper_t_piece.6": "Wrench: reshape it (it then stays put) · Honeycomb (placed or crafted): wax",
   "sorting_pipes.hint.copper_extractor.1": "Place on a container, cauldron or hive to pull from it.",
   "sorting_pipes.hint.copper_extractor.2": "Pipes feeding its side pass straight through, so",
   "sorting_pipes.hint.copper_extractor.3": "a row of extractors can share one line.",
@@ -64,5 +64,6 @@
   "sorting_pipes.hint.copper_wrench.5": "Right-click an extractor: move its exit round (sneak: back).",
   "sorting_pipes.hint.copper_pipe.6": "Copper ages and slows down; redstone dust in its slot makes it a valve.",
   "sorting_pipes.hint.copper_pipe.7": "Crafters: fill the grid once by hand; pipes then keep that pattern.",
-  "sorting_pipes.hint.copper_t_piece.7": "Before a crafter: filter its exit to the ingredients, other exit = overflow."
+  "sorting_pipes.hint.copper_t_piece.7": "Before a crafter: filter its exit to the ingredients, other exit = overflow.",
+  "sorting_pipes.hint.copper_extractor.8": "Craft with honeycomb (or use it on a placed one) to wax it."
 }

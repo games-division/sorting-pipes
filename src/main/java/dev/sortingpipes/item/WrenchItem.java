@@ -8,7 +8,6 @@ import dev.sortingpipes.block.PipeBlock;
 import dev.sortingpipes.block.TPieceBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
@@ -19,8 +18,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Plumber's wrench: right-click a pipe or T piece to step it through its shapes for the axis of the clicked face
- * (see PipeBlock#rotate, TPieceBlock#rotate); sneak to step the other way. A wrenched T piece keeps the shape you
- * give it.
+ * (see PipeBlock#rotate, TPieceBlock#rotate), or an extractor to move its exit round (ExtractorBlock#moveExit); sneak
+ * to step the other way. A wrenched T piece keeps the shape you give it.
  */
 public class WrenchItem extends Item {
 	public WrenchItem(Properties props) {
@@ -35,8 +34,9 @@ public class WrenchItem extends Item {
 		Direction.Axis axis = ctx.getClickedFace().getAxis();
 		boolean clockwise = !ctx.isSecondaryUseActive();
 		if (state.getBlock() instanceof ExtractorBlock) {
-			if (!level.isClientSide() && ctx.getPlayer() != null) {
-				ctx.getPlayer().sendOverlayMessage(Component.translatable("sorting_pipes.wrench.extractor"));
+			if (!level.isClientSide()) {
+				ExtractorBlock.moveExit(level, pos, state, clockwise); // the funnel stays on its container
+				level.playSound(null, pos, SoundEvents.COPPER_BULB_TURN_OFF, SoundSource.BLOCKS, 0.7f, 1.4f);
 			}
 			return InteractionResult.SUCCESS;
 		}

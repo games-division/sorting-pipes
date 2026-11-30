@@ -27,7 +27,7 @@
   "sorting_pipes.menu.upgrade": "Redstone: powered = open, unpowered = closed",
   "sorting_pipes.status.closed": "§8Closed (redstone)",
   "item.sorting_pipes.copper_wrench": "Plumber's Wrench",
-  "sorting_pipes.wrench.extractor": "An extractor's funnel stays on its container",
+  "sorting_pipes.extractor.no_reverse": "Its exit points straight out from the funnel, and the funnel stays on its container: use the wrench to move the exit",
   "sorting_pipes.stage.fresh": "Fresh copper",
   "sorting_pipes.stage.exposed": "Exposed",
   "sorting_pipes.stage.weathered": "Weathered",
@@ -55,11 +55,13 @@
   "sorting_pipes.hint.copper_extractor.3": "a row of extractors can share one line.",
   "sorting_pipes.hint.copper_extractor.4": "Fills buckets, bottles and shears passing a full",
   "sorting_pipes.hint.copper_extractor.5": "cauldron or hive.",
-  "sorting_pipes.hint.copper_extractor.6": "Right-click: status · Sneak + right-click: filter",
+  "sorting_pipes.hint.copper_extractor.6": "Right-click (empty hand): reverse (exit and feed swap)",
+  "sorting_pipes.hint.copper_extractor.7": "Sneak + right-click: status and filter · Wrench: move the exit",
   "sorting_pipes.hint.copper_wrench.1": "Right-click a pipe: step through its shapes in the",
   "sorting_pipes.hint.copper_wrench.2": "plane of the clicked face (sneak: backwards).",
   "sorting_pipes.hint.copper_wrench.3": "Right-click a T piece: step through all 20 of its shapes",
   "sorting_pipes.hint.copper_wrench.4": "(flat, corners, upright) for the clicked face; it then stays put.",
+  "sorting_pipes.hint.copper_wrench.5": "Right-click an extractor: move its exit round (sneak: back).",
   "sorting_pipes.hint.copper_pipe.6": "Copper ages and slows down; redstone dust in its slot makes it a valve.",
   "sorting_pipes.hint.copper_pipe.7": "Crafters: fill the grid once by hand; pipes then keep that pattern."
 }

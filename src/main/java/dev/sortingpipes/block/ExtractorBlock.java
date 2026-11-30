@@ -20,7 +20,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Extractor: a pipe whose IN end is a funnel on a container. Every step it pulls items out of that container
- * (see PipeNodeBlockEntity) and sends them out of its OUT end like a pipe. It can't be flipped.
+ * (see PipeNodeBlockEntity) and sends them out of its OUT end like a pipe. The funnel never moves; right-click
+ * reverses the flow through it (exit and inline feed side swap) and the wrench moves its exit.
  */
 public class ExtractorBlock extends PipeBlock {
 	public ExtractorBlock(BlockBehaviour.Properties props) {
@@ -119,7 +120,12 @@ public class ExtractorBlock extends PipeBlock {
 		}
 	}
 
-	/** No flipping (the funnel must stay on its container). Right-click: status. Sneak + right-click: filter menu. */
+	/**
+	 * Right-click (empty hand): reverse the extractor, like a pipe. Its exit and its inline feed side swap; with no
+	 * feed, the exit moves to the opposite side (unless that's the funnel, which stays on its container: then nothing
+	 * changes and the player is told to use the wrench). Neighbours aren't touched: like pipes, they show red until
+	 * the player reverses them too. Sneak + right-click: filter menu (usually opened earlier, by SneakUse).
+	 */
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (level.isClientSide()) {
@@ -129,8 +135,36 @@ public class ExtractorBlock extends PipeBlock {
 			openFilters(level, pos, state, player);
 			return InteractionResult.SUCCESS_SERVER;
 		}
-		player.sendOverlayMessage(status(level, pos, state));
+		Direction feed = feedSide(level, pos, state);
+		Direction exit = feed != null ? feed : state.getValue(OUT).getOpposite();
+		if (exit == state.getValue(IN)) {
+			player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("sorting_pipes.extractor.no_reverse"));
+			return InteractionResult.SUCCESS_SERVER;
+		}
+		BlockState reversed = state.setValue(OUT, exit); // the old exit side becomes the place a feed comes in
+		level.setBlock(pos, reversed, Block.UPDATE_ALL);  // neighbours re-check their conflict via updateShape
+		level.playSound(null, pos, net.minecraft.sounds.SoundEvents.COPPER_BULB_TURN_ON, net.minecraft.sounds.SoundSource.BLOCKS,
+				0.6f, 1.2f);
+		player.sendOverlayMessage(status(level, pos, reversed));
 		return InteractionResult.SUCCESS_SERVER;
+	}
+
+	/**
+	 * Wrench: move the exit to the next side in a fixed order (sneak: the previous one): straight out from the funnel
+	 * first, then the 4 sides around the funnel's axis going clockwise (north first for a funnel on the top or bottom,
+	 * up first otherwise, as for the pipe wrench). The funnel stays put. A feed on the new exit side shows red.
+	 */
+	public static void moveExit(Level level, BlockPos pos, BlockState state, boolean forward) {
+		Direction in = state.getValue(IN);
+		Direction[] order = new Direction[5];
+		order[0] = in.getOpposite();
+		order[1] = in.getAxis() == Direction.Axis.Y ? Direction.NORTH : Direction.UP;
+		for (int i = 2; i < 5; i++) {
+			order[i] = order[i - 1].getClockWise(in.getAxis());
+		}
+		int index = java.util.Arrays.asList(order).indexOf(state.getValue(OUT));
+		Direction exit = order[Math.floorMod(index + (forward ? 1 : -1), order.length)];
+		level.setBlock(pos, state.setValue(OUT, exit), Block.UPDATE_ALL);
 	}
 
 	public void openFilters(Level level, BlockPos pos, BlockState state, Player player) {
@@ -138,6 +172,7 @@ public class ExtractorBlock extends PipeBlock {
 			var layout = new dev.sortingpipes.menu.FilterLayout(pos, dev.sortingpipes.menu.FilterLayout.EXTRACTOR, state.getValue(OUT).ordinal(), 1);
 			dev.sortingpipes.registry.ModMenus.open(player, be, layout,
 					net.minecraft.network.chat.Component.translatable("sorting_pipes.menu.extractor_title"));
+			player.sendOverlayMessage(status(level, pos, state)); // right-click now reverses: the status shows here
 		}
 	}
 

@@ -63,5 +63,6 @@
   "sorting_pipes.hint.copper_wrench.4": "(flat, corners, upright) for the clicked face; it then stays put.",
   "sorting_pipes.hint.copper_wrench.5": "Right-click an extractor: move its exit round (sneak: back).",
   "sorting_pipes.hint.copper_pipe.6": "Copper ages and slows down; redstone dust in its slot makes it a valve.",
-  "sorting_pipes.hint.copper_pipe.7": "Crafters: fill the grid once by hand; pipes then keep that pattern."
+  "sorting_pipes.hint.copper_pipe.7": "Crafters: fill the grid once by hand; pipes then keep that pattern.",
+  "sorting_pipes.hint.copper_t_piece.7": "Before a crafter: filter its exit to the ingredients, other exit = overflow."
 }

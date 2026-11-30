@@ -27,9 +27,9 @@ public record Appearance(List<Part> parts, int stage) {
 	private static List<String> allModels() {
 		List<String> m = new ArrayList<>(List.of("copper_pipe_in", "copper_pipe_out", "copper_pipe_out_jammed",
 				"copper_pipe_out_conflict", "copper_pipe_out_closed", "copper_pipe_out_filtered", "copper_pipe_flange",
-				"copper_extractor_funnel", "copper_t_hub", "copper_t_hub_conflict", "copper_t_arm_in"));
+				"copper_extractor_funnel", "copper_t_hub", "copper_t_hub_conflict", "copper_t_hub_jammed", "copper_t_arm_in"));
 		for (int n = 1; n <= 3; n++) {
-			for (String look : List.of("ok", "jammed", "conflict", "filtered", "closed")) {
+			for (String look : List.of("ok", "conflict", "filtered", "closed")) { // jams show on the hub
 				m.add("copper_t_arm_out" + n + "_" + look);
 			}
 		}
@@ -55,7 +55,9 @@ public record Appearance(List<Part> parts, int stage) {
 		List<Part> parts = new ArrayList<>(8);
 		if (state.getBlock() instanceof TPieceBlock) {
 			TShape shape = state.getValue(TPieceBlock.SHAPE);
-			parts.add(new Part(status == PipeStatus.CONFLICT ? "copper_t_hub_conflict" : "copper_t_hub", null));
+			// Conflict and jam show on the hub (red / amber); a jam keeps the exits' own pips (green, or blue = filtered).
+			parts.add(new Part(status == PipeStatus.CONFLICT ? "copper_t_hub_conflict"
+					: status == PipeStatus.JAMMED ? "copper_t_hub_jammed" : "copper_t_hub", null));
 			int outs = 0;
 			for (int i = 0; i < 3; i++) {
 				Direction d = shape.slot(i);
@@ -63,7 +65,7 @@ public record Appearance(List<Part> parts, int stage) {
 					parts.add(new Part("copper_t_arm_in", d));
 				} else {
 					outs++; // pips: this is exit number 1, 2 or 3 (round-robin order)
-					String look = status != PipeStatus.OK ? status.getSerializedName()
+					String look = status != PipeStatus.OK && status != PipeStatus.JAMMED ? status.getSerializedName()
 							: (data.filterMask() & (1 << i)) != 0 ? "filtered" : "ok";
 					parts.add(new Part("copper_t_arm_out" + outs + "_" + look, d));
 				}

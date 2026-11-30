@@ -444,7 +444,7 @@ public class PipeBlock extends Block implements EntityBlock {
 	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
 			Direction dir, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
 		// A loose exit end turns into a container that appears beside us (passing pipes with both ends joined don't).
-		if (dir != state.getValue(IN) && dir != state.getValue(OUT)
+		if (dir != state.getValue(IN) && dir != state.getValue(OUT) && !ExtractorBlock.feedsInto(level, pos, dir)
 				&& isLooseEnd(level, pos, state.getValue(OUT)) && PipeConnections.isContainer(level, neighborPos)) {
 			state = state.setValue(OUT, dir);
 		}

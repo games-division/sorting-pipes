@@ -135,18 +135,64 @@ public class ExtractorBlock extends PipeBlock {
 			openFilters(level, pos, state, player);
 			return InteractionResult.SUCCESS_SERVER;
 		}
-		Direction feed = feedSide(level, pos, state);
-		Direction exit = feed != null ? feed : state.getValue(OUT).getOpposite();
-		if (exit == state.getValue(IN)) {
+		if (!reverseLine(level, pos)) {
 			player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("sorting_pipes.extractor.no_reverse"));
 			return InteractionResult.SUCCESS_SERVER;
 		}
-		BlockState reversed = state.setValue(OUT, exit); // the old exit side becomes the place a feed comes in
-		level.setBlock(pos, reversed, Block.UPDATE_ALL);  // neighbours re-check their conflict via updateShape
 		level.playSound(null, pos, net.minecraft.sounds.SoundEvents.COPPER_BULB_TURN_ON, net.minecraft.sounds.SoundSource.BLOCKS,
 				0.6f, 1.2f);
-		player.sendOverlayMessage(status(level, pos, reversed));
+		player.sendOverlayMessage(status(level, pos, level.getBlockState(pos)));
 		return InteractionResult.SUCCESS_SERVER;
+	}
+
+	/**
+	 * The connected line of extractors through {@code start}: extractors joined exit-to-feed (a row under furnaces,
+	 * cauldrons, hives...), followed both ways. A lone extractor is a line of one.
+	 */
+	public static java.util.List<BlockPos> line(BlockGetter level, BlockPos start) {
+		java.util.List<BlockPos> found = new java.util.ArrayList<>();
+		java.util.ArrayDeque<BlockPos> todo = new java.util.ArrayDeque<>(java.util.List.of(start));
+		while (!todo.isEmpty()) {
+			BlockPos p = todo.poll();
+			BlockState s = level.getBlockState(p);
+			if (found.contains(p) || !(s.getBlock() instanceof ExtractorBlock)) {
+				continue;
+			}
+			found.add(p);
+			Direction out = s.getValue(OUT); // downstream: the extractor we feed
+			BlockPos next = p.relative(out);
+			BlockState ns = level.getBlockState(next);
+			if (ns.getBlock() instanceof ExtractorBlock && feedSide(level, next, ns) == out.getOpposite()) {
+				todo.add(next);
+			}
+			Direction feed = feedSide(level, p, s); // upstream: the extractor feeding us
+			if (feed != null && level.getBlockState(p.relative(feed)).getBlock() instanceof ExtractorBlock) {
+				todo.add(p.relative(feed));
+			}
+		}
+		return found;
+	}
+
+	/**
+	 * Reverse the whole connected line of extractors through {@code pos}, so items run the other way along it: each
+	 * one's exit and feed side swap; the old first one (no feed) sends its exit straight out the far end. Funnels never
+	 * move. False (nothing changed) if an exit would have to go onto a funnel. Pieces attached beyond the line aren't
+	 * touched: like pipes, they show red until the player re-routes them.
+	 */
+	public static boolean reverseLine(Level level, BlockPos pos) {
+		java.util.List<BlockPos> line = line(level, pos);
+		java.util.Map<BlockPos, BlockState> reversed = new java.util.LinkedHashMap<>();
+		for (BlockPos p : line) { // work everything out from the old states first
+			BlockState s = level.getBlockState(p);
+			Direction feed = feedSide(level, p, s);
+			Direction exit = feed != null ? feed : s.getValue(OUT).getOpposite();
+			if (exit == s.getValue(IN)) {
+				return false;
+			}
+			reversed.put(p, s.setValue(OUT, exit));
+		}
+		reversed.forEach((p, s) -> level.setBlock(p, s, Block.UPDATE_ALL));
+		return true;
 	}
 
 	/**

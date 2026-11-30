@@ -12,6 +12,7 @@ public final class SortingPipesClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		net.fabricmc.fabric.api.client.model.loading.v1.CustomUnbakedBlockStateModel.register(PipeNodeModel.TYPE, PipeNodeModel.Unbaked.CODEC);
+		ControlHints.register();
 		MenuScreens.register(ModMenus.FILTER, FilterScreen::new);
 	}
 }

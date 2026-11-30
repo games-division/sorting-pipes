@@ -273,11 +273,11 @@ public class TPieceBlock extends Block implements EntityBlock {
 	 */
 	public void rotate(Level level, BlockPos pos, BlockState state, Direction.Axis axis, boolean clockwise) {
 		TShape shape = state.getValue(SHAPE);
-		if (shape.axis == axis || shape.branch.getAxis() == axis) {
+		if (shape.isStraight() && (shape.runAxis() == axis || shape.branch().getAxis() == axis)) {
 			// Not lying in the plane across the clicked axis: first lay it flat in that plane. Arms keep their slot
 			// (flow and filters stay with a, b, c); later clicks turn it within the plane.
-			Direction.Axis third = otherAxis(axis, shape.axis == axis ? shape.branch.getAxis() : shape.axis);
-			Direction.Axis run = shape.axis == axis ? shape.branch.getAxis() : shape.axis;
+			Direction.Axis run = shape.runAxis() == axis ? shape.branch().getAxis() : shape.runAxis();
+			Direction.Axis third = otherAxis(axis, run);
 			TShape flat = TShape.of(run, Direction.fromAxisAndDirection(third, Direction.AxisDirection.POSITIVE));
 			if (level.getBlockEntity(pos) instanceof PipeNodeBlockEntity be) {
 				be.setWrenched(true);
@@ -290,7 +290,7 @@ public class TPieceBlock extends Block implements EntityBlock {
 		for (int i = 0; i < 3; i++) {
 			turned[i] = dev.sortingpipes.item.WrenchItem.turn(shape.slot(i), axis, clockwise);
 		}
-		TShape next = TShape.of(turned[0].getAxis(), turned[2]);
+		TShape next = TShape.ofArms(turned[0], turned[1], turned[2]); // a corner turns into another corner
 		int[] map = new int[3]; // old slot i -> new slot map[i]
 		BlockState s = state.setValue(SHAPE, next);
 		for (int i = 0; i < 3; i++) {

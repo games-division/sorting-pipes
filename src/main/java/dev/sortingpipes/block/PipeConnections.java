@@ -34,10 +34,6 @@ public final class PipeConnections {
 		if (n.getBlock() instanceof TPieceBlock) {
 			return TPieceBlock.hasArm(n, side.getOpposite());
 		}
-		BlockState self = level.getBlockState(pos);
-		if (self.getBlock() instanceof ExtractorBlock && self.getValue(PipeBlock.IN) == side && isFillSource(level, npos)) {
-			return true; // an extractor's funnel on a cauldron or hive
-		}
 		return isContainer(level, npos, side.getOpposite());
 	}
 
@@ -55,8 +51,9 @@ public final class PipeConnections {
 	}
 
 	/**
-	 * Anything that holds items: a vanilla {@link Container} (chest, barrel, hopper, furnace, crafter...), a block
-	 * like the composter, or another mod's block exposed through Fabric's item transfer API.
+	 * Anything pipes join: a vanilla {@link Container} (chest, barrel, hopper, furnace, crafter...), a block like the
+	 * composter, another mod's block exposed through Fabric's item transfer API, or a cauldron / hive (pipes push
+	 * bottles, buckets and shears into those; the extractor on it collects the result).
 	 */
 	public static boolean isContainer(BlockGetter level, BlockPos pos) {
 		return isContainer(level, pos, null);
@@ -64,7 +61,7 @@ public final class PipeConnections {
 
 	/** As {@link #isContainer(BlockGetter, BlockPos)}, checked through {@code face} when known (null: any face). */
 	public static boolean isContainer(BlockGetter level, BlockPos pos, Direction face) {
-		if (level.getBlockEntity(pos) instanceof Container) {
+		if (level.getBlockEntity(pos) instanceof Container || isFillSource(level, pos)) {
 			return true;
 		}
 		BlockState state = level.getBlockState(pos);

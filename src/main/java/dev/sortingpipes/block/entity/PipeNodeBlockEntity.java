@@ -427,6 +427,31 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		}
 	}
 
+	/**
+	 * A pipe or T arm pushing into a cauldron or hive, like a dispenser: if the item can be filled there now, the
+	 * result (honey bottle, filled bucket, shears + honeycomb...) goes into the extractor whose funnel is on that
+	 * block. Refused (the item waits, or a T tries its next exit) when the block isn't ready or no extractor has room.
+	 */
+	private static boolean deliverToFillSource(ServerLevel level, BlockPos src, BlockState bs, ItemStack stack) {
+		for (Direction d : Direction.values()) {
+			BlockPos epos = src.relative(d);
+			BlockState es = level.getBlockState(epos);
+			if (es.getBlock() instanceof ExtractorBlock && es.getValue(PipeBlock.IN) == d.getOpposite()
+					&& level.getBlockEntity(epos) instanceof PipeNodeBlockEntity ex && !ex.isFull()) {
+				List<ItemStack> out = fill(level, src, bs, stack);
+				if (out == null) {
+					return false;
+				}
+				for (ItemStack o : out) {
+					ex.entries.add(new Entry(o.copyWithCount(1), 0, ex.nextSeq++)); // may briefly exceed capacity (shears)
+				}
+				ex.setChanged();
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** What {@code stack} becomes when filled from the block at {@code src} (null: it can't be). Updates the block. */
 	private static List<ItemStack> fill(ServerLevel level, BlockPos src, BlockState bs, ItemStack stack) {
 		boolean fullLayered = bs.hasProperty(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL)
@@ -554,6 +579,9 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		}
 		if (n.getBlock() instanceof TPieceBlock) {
 			return TPieceBlock.armFlow(n, back) == Flow.IN && level.getBlockEntity(npos) instanceof PipeNodeBlockEntity be && be.accept(stack);
+		}
+		if (dev.sortingpipes.block.PipeConnections.isFillSource(level, npos)) {
+			return deliverToFillSource(level, npos, n, stack);
 		}
 		Storage<ItemVariant> storage = ItemStorage.SIDED.find(level, npos, back);
 		if (storage != null) {

@@ -373,6 +373,9 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 			return;
 		}
 		Direction in = state.getValue(PipeBlock.IN);
+		if (level.getBlockEntity(pos.relative(in)) instanceof net.minecraft.world.level.block.entity.CrafterBlockEntity) {
+			return; // a crafter only takes ingredients; its result comes out of its front face (into a pipe's IN end)
+		}
 		Storage<ItemVariant> source = ItemStorage.SIDED.find(level, pos.relative(in), in.getOpposite());
 		if (source == null) {
 			return;

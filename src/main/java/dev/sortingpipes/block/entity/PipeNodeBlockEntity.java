@@ -710,9 +710,39 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		return s.getBlock() instanceof TPieceBlock && TPieceBlock.armFlow(s, side) == Flow.IN;
 	}
 
+	/**
+	 * The game tick in which a crafter facing one of our IN sides started handing us a craft while we had room
+	 * (-1: none). A powered crafter pushes its result into the block in front of it one item at a time, all within one
+	 * tick (HopperBlockEntity.addItem), and drops whatever doesn't fit. So that a craft (4 sticks, 3 bottles...) never
+	 * splits, once it has started going in we take the rest of it too, even past {@link #CAPACITY} (like shears plus
+	 * honeycomb from a hive); the extra drains at the normal pace. A piece that is already full still refuses, as
+	 * before. Not saved: it only matters within that tick.
+	 */
+	private long craftTick = -1;
+
+	/** Is the block on side {@code side} a crafter whose front (where its result comes out) faces us? */
+	private boolean isCrafterFront(Direction side) {
+		BlockState n = level.getBlockState(worldPosition.relative(side));
+		return n.getBlock() instanceof net.minecraft.world.level.block.CrafterBlock
+				&& n.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.ORIENTATION).front() == side.getOpposite();
+	}
+
+	/** Room for an item coming in through {@code side}: a free place, or the rest of a craft that is going in now. */
+	private boolean hasRoomFrom(Direction side) {
+		if (level == null || !isCrafterFront(side)) {
+			return !isFull();
+		}
+		long now = level.getGameTime();
+		if (!isFull()) {
+			craftTick = now; // a craft (or the next item of one) is coming in while we have room
+			return true;
+		}
+		return craftTick == now;
+	}
+
 	@Override
 	public int[] getSlotsForFace(Direction side) {
-		if (!isInSide(side) || isFull()) {
+		if (!isInSide(side) || !hasRoomFrom(side)) {
 			return new int[0];
 		}
 		return new int[]{entries.size()}; // the next free slot
@@ -720,7 +750,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 
 	@Override
 	public boolean canPlaceItemThroughFace(int slot, ItemStack stack, Direction side) {
-		return side != null && isInSide(side) && !isFull();
+		return side != null && isInSide(side) && hasRoomFrom(side);
 	}
 
 	@Override
@@ -730,7 +760,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 
 	@Override
 	public int getContainerSize() {
-		return CAPACITY;
+		return Math.max(CAPACITY, entries.size()); // briefly more after a craft or a hive harvest (all drop if broken)
 	}
 
 	@Override
@@ -772,8 +802,9 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 			Entry e = entries.get(slot);
 			entries.set(slot, new Entry(stack.copyWithCount(1), e.age(), e.seq()));
 			setChanged();
-		} else {
-			accept(stack);
+		} else if (!accept(stack) && level != null && craftTick == level.getGameTime()) {
+			entries.add(new Entry(stack.copyWithCount(1), 0, nextSeq++)); // the rest of a craft (see craftTick)
+			setChanged();
 		}
 	}
 

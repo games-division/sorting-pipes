@@ -1,0 +1,11 @@
+{
+  "parent": "sorting_pipes:block/copper_extractor_inventory",
+  "textures": {
+    "rim": "sorting_pipes:block/pipe_rim_s1",
+    "end": "sorting_pipes:block/pipe_end_s1",
+    "particle": "sorting_pipes:block/pipe_rim_s1",
+    "side": "sorting_pipes:block/pipe_side_s1",
+    "mouth": "sorting_pipes:block/funnel_mouth_s1",
+    "arrow": "sorting_pipes:block/pipe_arm_arrow_s1"
+  }
+}

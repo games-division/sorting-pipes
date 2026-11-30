@@ -5,6 +5,7 @@ package dev.sortingpipes;
 
 import dev.sortingpipes.registry.ModBlockEntities;
 import dev.sortingpipes.registry.ModBlocks;
+import dev.sortingpipes.registry.ModComponents;
 import dev.sortingpipes.registry.ModCreativeTab;
 import dev.sortingpipes.registry.ModItems;
 import dev.sortingpipes.registry.ModMenus;
@@ -23,6 +24,7 @@ public final class SortingPipes implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		ModComponents.init();
 		ModBlocks.init();
 		ModBlockEntities.init();
 		ModItems.init();

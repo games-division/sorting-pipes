@@ -33,5 +33,9 @@
   "sorting_pipes.stage.weathered": "Weathered",
   "sorting_pipes.stage.oxidized": "Oxidised",
   "sorting_pipes.status.stage": " · %s",
-  "sorting_pipes.status.stage_waxed": " · %s (waxed)"
+  "sorting_pipes.status.stage_waxed": " · %s (waxed)",
+  "sorting_pipes.item_stage.exposed": "Exposed %s",
+  "sorting_pipes.item_stage.weathered": "Weathered %s",
+  "sorting_pipes.item_stage.oxidized": "Oxidised %s",
+  "sorting_pipes.item_stage.waxed": "Waxed %s"
 }

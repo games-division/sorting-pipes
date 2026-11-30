@@ -49,7 +49,7 @@ public final class ModBlocks {
 	private static Item registerBlockItem(String name, Block block) {
 		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, SortingPipes.id(name));
 		return Registry.register(BuiltInRegistries.ITEM, key,
-				new BlockItem(block, new Item.Properties().setId(key).useBlockDescriptionPrefix()));
+				new dev.sortingpipes.item.PipeItem(block, new Item.Properties().setId(key).useBlockDescriptionPrefix()));
 	}
 
 	/** Forces class loading so the static registrations above run during mod init. */

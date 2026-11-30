@@ -8,7 +8,15 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "sorting_pipes:copper_extractor"
+          "name": "sorting_pipes:copper_extractor",
+          "modifier": {
+            "source": "block_entity",
+            "include": [
+              "sorting_pipes:oxidation",
+              "sorting_pipes:waxed"
+            ],
+            "type": "minecraft:copy_components"
+          }
         }
       ],
       "rolls": 1

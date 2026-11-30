@@ -11,6 +11,13 @@ for d in ("models/block", "models/item", "blockstates", "items"):
 
 WRITTEN = {}
 
+def item_def(item, inv):
+    """Item model: the inventory model, or its aged copy when the item carries sorting_pipes:oxidation (1..3)."""
+    model = lambda n: {"type": "minecraft:model", "model": f"{NS}:block/{inv}" + (f"_s{n}" if n else "")}
+    dump(f"items/{item}.json", {"model": {"type": "minecraft:select", "property": "minecraft:component",
+         "component": f"{NS}:oxidation", "cases": [{"when": n, "model": model(n)} for n in (1, 2, 3)],
+         "fallback": model(0)}})
+
 def dump(rel, obj):
     WRITTEN[rel] = obj
     with open(f"{A}/{rel}", "w") as f:
@@ -114,7 +121,7 @@ inv = {
                 + arms_n + [rotate_y180(e) for e in arms_n] + [rotate_y90(e) for e in arms_n],
 }
 dump("models/block/copper_t_piece_inventory.json", inv)
-dump("items/copper_t_piece.json", {"model": {"type": "minecraft:model", "model": f"{NS}:block/copper_t_piece_inventory"}})
+item_def("copper_t_piece", "copper_t_piece_inventory")
 # --- Extractor: funnel on the IN side (towards the container) + a pipe OUT arm ---------------------
 def funnel_elements():
     rimf = {f: {"texture": "#rim"} for f in ("up", "down", "east", "west", "south")}
@@ -141,7 +148,7 @@ dump("models/block/copper_extractor_inventory.json", {
     # funnel facing north (down into a container in the hand view), exit arm pointing south
     "elements": funnel_elements() + [rotate_y180(e) for e in pipe_arm("#arrow", False) + [rim(0, 2, "north")]],
 })
-dump("items/copper_extractor.json", {"model": {"type": "minecraft:model", "model": f"{NS}:block/copper_extractor_inventory"}})
+item_def("copper_extractor", "copper_extractor_inventory")
 
 pipe_inv = {
     "parent": "minecraft:block/block",
@@ -150,7 +157,7 @@ pipe_inv = {
                 + [rotate_y180(e) for e in pipe_arm("#side", True) + [rim(0, 2, "north")]],
 }
 dump("models/block/copper_pipe_inventory.json", pipe_inv)
-dump("items/copper_pipe.json", {"model": {"type": "minecraft:model", "model": f"{NS}:block/copper_pipe_inventory"}})
+item_def("copper_pipe", "copper_pipe_inventory")
 # Oxidation copies of every part model: same shape, textures swapped for <texture>_s1/_s2/_s3 (tools/build_oxidation.py).
 def textures_of(rel):
     m = WRITTEN.get(rel, {})
@@ -161,7 +168,7 @@ def textures_of(rel):
     t.update(m.get("textures", {}))
     return t
 
-for rel in [r for r in WRITTEN if r.startswith("models/block/") and "inventory" not in r and not r.endswith(tuple(f"_s{n}.json" for n in (1, 2, 3)))]:
+for rel in [r for r in WRITTEN if r.startswith("models/block/") and not r.endswith(tuple(f"_s{n}.json" for n in (1, 2, 3)))]:
     name = rel[len("models/block/"):-len(".json")]
     tex = textures_of(rel)
     for n in (1, 2, 3):

@@ -72,6 +72,27 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		synced();
 	}
 
+	/** Breaking: the dropped item carries the copper state (loot table copy_components). */
+	@Override
+	protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
+		super.collectImplicitComponents(components);
+		if (stage > 0) {
+			components.set(dev.sortingpipes.registry.ModComponents.OXIDATION, stage);
+		}
+		if (waxed) {
+			components.set(dev.sortingpipes.registry.ModComponents.WAXED, net.minecraft.util.Unit.INSTANCE);
+		}
+	}
+
+	/** Placing: the section takes the item's copper state. */
+	@Override
+	protected void applyImplicitComponents(net.minecraft.core.component.DataComponentGetter components) {
+		super.applyImplicitComponents(components);
+		Integer s = components.get(dev.sortingpipes.registry.ModComponents.OXIDATION);
+		stage = s == null ? 0 : Math.max(0, Math.min(3, s));
+		waxed = components.get(dev.sortingpipes.registry.ModComponents.WAXED) != null;
+	}
+
 	/** Random tick: age one stage now and then, at vanilla copper's pace (an unwaxed block on its own). */
 	public void weather(net.minecraft.util.RandomSource random) {
 		if (waxed || stage >= 3) {

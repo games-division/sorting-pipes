@@ -268,33 +268,28 @@ public class TPieceBlock extends Block implements EntityBlock {
 	}
 
 	/**
-	 * Wrench: turn the T a quarter turn around {@code axis}. Each arm keeps its flow and its filters; the T is then
-	 * marked as wrenched so it no longer re-orients itself.
+	 * Wrench: step the T through all 20 shapes ({@link TShape}) in a fixed cycle for the clicked face's axis; sneak
+	 * steps backwards. Seen down the axis, with the ring of 4 sides around it in clockwise order (r0..r3, as for the
+	 * pipe wrench: north first for a top/bottom click, up first otherwise):
+	 * <ol>
+	 * <li>flat in the plane across the axis, branch pointing r0, r1, r2, r3 (the shapes a quarter turn gave before);</li>
+	 * <li>one arm along the axis (positive end: up, east or south) and the other two like a pipe in the ring: the 4
+	 *     corners going round, then the 2 Ts whose branch is that axis arm (exactly the pipe wrench's bends then
+	 *     straights);</li>
+	 * <li>run along the axis, branch pointing r0, r1, r2, r3;</li>
+	 * <li>as 2, with the arm along the axis on its negative end (down, west or north); then back to 1.</li>
+	 * </ol>
+	 * Arms that keep their direction keep their flow and filters; an arm that moves takes its flow and filters with
+	 * it (when two or three move, each goes to a new direction a quarter turn away where possible). The T is then marked
+	 * as wrenched so it no longer re-orients itself.
 	 */
 	public void rotate(Level level, BlockPos pos, BlockState state, Direction.Axis axis, boolean clockwise) {
 		TShape shape = state.getValue(SHAPE);
-		if (shape.isStraight() && (shape.runAxis() == axis || shape.branch().getAxis() == axis)) {
-			// Not lying in the plane across the clicked axis: first lay it flat in that plane. Arms keep their slot
-			// (flow and filters stay with a, b, c); later clicks turn it within the plane.
-			Direction.Axis run = shape.runAxis() == axis ? shape.branch().getAxis() : shape.runAxis();
-			Direction.Axis third = otherAxis(axis, run);
-			TShape flat = TShape.of(run, Direction.fromAxisAndDirection(third, Direction.AxisDirection.POSITIVE));
-			if (level.getBlockEntity(pos) instanceof PipeNodeBlockEntity be) {
-				be.setWrenched(true);
-			}
-			level.setBlock(pos, state.setValue(SHAPE, flat), Block.UPDATE_ALL);
-			level.scheduleTick(pos, this, 1);
-			return;
-		}
-		Direction[] turned = new Direction[3];
-		for (int i = 0; i < 3; i++) {
-			turned[i] = dev.sortingpipes.item.WrenchItem.turn(shape.slot(i), axis, clockwise);
-		}
-		TShape next = TShape.ofArms(turned[0], turned[1], turned[2]); // a corner turns into another corner
-		int[] map = new int[3]; // old slot i -> new slot map[i]
+		List<TShape> cycle = TShape.wrenchCycle(axis);
+		TShape next = cycle.get(Math.floorMod(cycle.indexOf(shape) + (clockwise ? 1 : -1), cycle.size()));
+		int[] map = TShape.armMap(shape, next); // old slot i -> new slot map[i]
 		BlockState s = state.setValue(SHAPE, next);
 		for (int i = 0; i < 3; i++) {
-			map[i] = next.slotOf(turned[i]);
 			s = s.setValue(FLOWS.get(map[i]), state.getValue(FLOWS.get(i)));
 		}
 		if (level.getBlockEntity(pos) instanceof PipeNodeBlockEntity be) {
@@ -303,16 +298,6 @@ public class TPieceBlock extends Block implements EntityBlock {
 		}
 		level.setBlock(pos, s, Block.UPDATE_ALL);
 		level.scheduleTick(pos, this, 1);
-	}
-
-	/** The axis that is neither {@code a} nor {@code b}. */
-	private static Direction.Axis otherAxis(Direction.Axis a, Direction.Axis b) {
-		for (Direction.Axis x : Direction.Axis.values()) {
-			if (x != a && x != b) {
-				return x;
-			}
-		}
-		return a;
 	}
 
 	// ---- shape ---------------------------------------------------------------------------------

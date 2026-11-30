@@ -18,20 +18,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Plumber's wrench: right-click a pipe or T piece to turn it a quarter turn (clockwise) around the axis of the
- * clicked face; sneak to turn it the other way. A wrenched T piece keeps the orientation you give it.
+ * Plumber's wrench: right-click a pipe or T piece to step it through its shapes for the axis of the clicked face
+ * (see PipeBlock#rotate, TPieceBlock#rotate); sneak to step the other way. A wrenched T piece keeps the shape you
+ * give it.
  */
 public class WrenchItem extends Item {
 	public WrenchItem(Properties props) {
 		super(props);
-	}
-
-	/** Rotate {@code d} a quarter turn around {@code axis} (directions along the axis don't move). */
-	public static Direction turn(Direction d, Direction.Axis axis, boolean clockwise) {
-		if (d.getAxis() == axis) {
-			return d;
-		}
-		return clockwise ? d.getClockWise(axis) : d.getCounterClockWise(axis);
 	}
 
 	@Override

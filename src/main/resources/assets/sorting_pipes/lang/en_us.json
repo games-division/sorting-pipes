@@ -49,7 +49,7 @@
   "sorting_pipes.hint.copper_t_piece.3": "Right-click an arm (empty hand): flip that arm",
   "sorting_pipes.hint.copper_t_piece.4": "Sneak + right-click: exit filters and redstone slot",
   "sorting_pipes.hint.copper_t_piece.5": "Exits take turns (1-3 pips); matching filters go first.",
-  "sorting_pipes.hint.copper_t_piece.6": "Wrench: turn it (it then stays put) · Honeycomb: wax",
+  "sorting_pipes.hint.copper_t_piece.6": "Wrench: reshape it (it then stays put) · Honeycomb: wax",
   "sorting_pipes.hint.copper_extractor.1": "Place on a container, cauldron or hive to pull from it.",
   "sorting_pipes.hint.copper_extractor.2": "Pipes feeding its side pass straight through, so",
   "sorting_pipes.hint.copper_extractor.3": "a row of extractors can share one line.",
@@ -58,8 +58,8 @@
   "sorting_pipes.hint.copper_extractor.6": "Right-click: status · Sneak + right-click: filter",
   "sorting_pipes.hint.copper_wrench.1": "Right-click a pipe: step through its shapes in the",
   "sorting_pipes.hint.copper_wrench.2": "plane of the clicked face (sneak: backwards).",
-  "sorting_pipes.hint.copper_wrench.3": "Right-click a T piece: give it a quarter turn.",
-  "sorting_pipes.hint.copper_wrench.4": "A wrenched T piece keeps the orientation you give it.",
+  "sorting_pipes.hint.copper_wrench.3": "Right-click a T piece: step through all 20 of its shapes",
+  "sorting_pipes.hint.copper_wrench.4": "(flat, corners, upright) for the clicked face; it then stays put.",
   "sorting_pipes.hint.copper_pipe.6": "Copper ages and slows down; redstone dust in its slot makes it a valve.",
   "sorting_pipes.hint.copper_pipe.7": "Crafters: fill the grid once by hand; pipes then keep that pattern."
 }

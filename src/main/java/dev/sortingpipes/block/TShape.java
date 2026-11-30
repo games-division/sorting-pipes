@@ -6,6 +6,8 @@ package dev.sortingpipes.block;
 import net.minecraft.core.Direction;
 import static net.minecraft.core.Direction.*;
 import net.minecraft.util.StringRepresentable;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The 20 ways a T piece can sit, each as its three arm directions (slots a, b, c).
@@ -78,6 +80,78 @@ public enum TShape implements StringRepresentable {
 		}
 		return null;
 	}
+
+	/** The wrench's cycle of all 20 shapes for a click on a face along {@code axis} (see TPieceBlock#rotate). */
+	public static List<TShape> wrenchCycle(Direction.Axis axis) {
+		Direction start = axis == Direction.Axis.Y ? Direction.NORTH : Direction.UP;
+		Direction[] r = new Direction[4];
+		r[0] = start;
+		for (int i = 1; i < 4; i++) {
+			r[i] = r[i - 1].getClockWise(axis);
+		}
+		Direction pos = Direction.fromAxisAndDirection(axis, Direction.AxisDirection.POSITIVE);
+		List<TShape> cycle = new ArrayList<>(20);
+		for (int i = 0; i < 4; i++) {
+			cycle.add(TShape.ofArms(r[i], r[(i + 1) % 4], r[(i + 3) % 4])); // flat, branch r[i]
+		}
+		addAxisArmGroup(cycle, r, pos);
+		for (int i = 0; i < 4; i++) {
+			cycle.add(TShape.ofArms(pos, pos.getOpposite(), r[i])); // run along the axis, branch r[i]
+		}
+		addAxisArmGroup(cycle, r, pos.getOpposite());
+		return List.copyOf(cycle);
+	}
+
+	/** One arm along the axis ({@code axisArm}), the other two like a pipe in the ring: 4 corners, then 2 straights. */
+	private static void addAxisArmGroup(List<TShape> cycle, Direction[] r, Direction axisArm) {
+		for (int i = 0; i < 4; i++) {
+			cycle.add(TShape.ofArms(axisArm, r[i], r[(i + 1) % 4]));
+		}
+		cycle.add(TShape.ofArms(axisArm, r[0], r[2]));
+		cycle.add(TShape.ofArms(axisArm, r[1], r[3]));
+	}
+
+	/**
+	 * Which slot of {@code next} each arm of {@code old} becomes: an arm whose direction is in both keeps it; the arms
+	 * that move are paired with the new directions, preferring quarter turns over half turns (first such pairing in
+	 * slot order).
+	 */
+	public static int[] armMap(TShape old, TShape next) {
+		int[] map = new int[3];
+		List<Integer> moved = new ArrayList<>(3);
+		List<Integer> freed = new ArrayList<>(3); // slots of next whose direction is new
+		for (int i = 0; i < 3; i++) {
+			map[i] = next.slotOf(old.slot(i));
+			if (map[i] < 0) {
+				moved.add(i);
+			}
+			if (old.slotOf(next.slot(i)) < 0) {
+				freed.add(i);
+			}
+		}
+		int[] best = null;
+		int bestHalfTurns = Integer.MAX_VALUE;
+		for (int[] perm : PERMUTATIONS[freed.size()]) {
+			int halfTurns = 0;
+			for (int k = 0; k < perm.length; k++) {
+				if (old.slot(moved.get(k)) == next.slot(freed.get(perm[k])).getOpposite()) {
+					halfTurns++;
+				}
+			}
+			if (halfTurns < bestHalfTurns) {
+				best = perm;
+				bestHalfTurns = halfTurns;
+			}
+		}
+		for (int k = 0; k < moved.size(); k++) {
+			map[moved.get(k)] = freed.get(best[k]);
+		}
+		return map;
+	}
+
+	/** All orderings of 0..n-1 for n = 0..3 (at most three arms move at once). */
+	private static final int[][][] PERMUTATIONS = {{{}}, {{0}}, {{0, 1}, {1, 0}},
+			{{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}}};
 
 	@Override
 	public String getSerializedName() {

@@ -60,5 +60,6 @@
   "sorting_pipes.hint.copper_wrench.2": "plane of the clicked face (sneak: backwards).",
   "sorting_pipes.hint.copper_wrench.3": "Right-click a T piece: give it a quarter turn.",
   "sorting_pipes.hint.copper_wrench.4": "A wrenched T piece keeps the orientation you give it.",
-  "sorting_pipes.hint.copper_pipe.6": "Copper ages and slows down; redstone dust in its slot makes it a valve."
+  "sorting_pipes.hint.copper_pipe.6": "Copper ages and slows down; redstone dust in its slot makes it a valve.",
+  "sorting_pipes.hint.copper_pipe.7": "Crafters: fill the grid once by hand; pipes then keep that pattern."
 }

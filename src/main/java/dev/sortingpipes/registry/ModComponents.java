@@ -29,5 +29,11 @@ public final class ModComponents {
 			SortingPipes.id("waxed"), DataComponentType.<Unit>builder()
 					.persistent(Unit.CODEC).networkSynchronized(StreamCodec.unit(Unit.INSTANCE)).build());
 
+	/** A crafter's remembered pattern: 9 slots, air = locked or unused (see CrafterPatterns). Saved with the crafter. */
+	public static final DataComponentType<java.util.List<net.minecraft.world.item.Item>> CRAFTER_PATTERN = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE, SortingPipes.id("crafter_pattern"),
+			DataComponentType.<java.util.List<net.minecraft.world.item.Item>>builder()
+					.persistent(BuiltInRegistries.ITEM.byNameCodec().listOf(9, 9)).build());
+
 	public static void init() {}
 }

@@ -344,6 +344,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		if (state.getBlock() instanceof ExtractorBlock && !PipeBlock.hasConflict(level, pos, state)) {
 			fillFromSource(level, pos, state);
 		}
+		observeCrafters(level, pos, state);
 		boolean blocked = false;
 		int moved = 0;
 		while (!entries.isEmpty() && moved < throughput()) {
@@ -365,6 +366,17 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 			pullFromSource(level, pos, state); // pulled items wait one step before moving on
 		}
 		updateJam(level, pos, state, blocked && isFull());
+	}
+
+	/** A crafter this piece feeds: note its pattern whenever its grid is complete (so hand-filling it once is enough). */
+	private static void observeCrafters(ServerLevel level, BlockPos pos, BlockState state) {
+		for (Direction d : Direction.values()) {
+			boolean feeds = state.getBlock() instanceof PipeBlock ? state.getValue(PipeBlock.OUT) == d
+					: state.getBlock() instanceof TPieceBlock && TPieceBlock.armFlow(state, d) == Flow.OUT;
+			if (feeds && level.getBlockEntity(pos.relative(d)) instanceof net.minecraft.world.level.block.entity.CrafterBlockEntity c) {
+				dev.sortingpipes.block.CrafterPatterns.record(c);
+			}
+		}
 	}
 
 	/** Extractor: take up to THROUGHPUT items (as space allows) from the container its funnel (IN end) faces. */
@@ -585,6 +597,12 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		}
 		if (dev.sortingpipes.block.PipeConnections.isFillSource(level, npos)) {
 			return deliverToFillSource(level, npos, n, stack);
+		}
+		if (level.getBlockEntity(npos) instanceof net.minecraft.world.level.block.entity.CrafterBlockEntity crafter) {
+			Boolean taken = dev.sortingpipes.block.CrafterPatterns.insert(crafter, stack);
+			if (taken != null) {
+				return taken; // patterned crafter: only into a slot that expects this item
+			}
 		}
 		Storage<ItemVariant> storage = ItemStorage.SIDED.find(level, npos, back);
 		if (storage != null) {

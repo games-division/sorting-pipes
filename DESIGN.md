@@ -1,0 +1,145 @@
+# Sorting Pipes: design
+
+Status: **design agreed for v1** (2026-11-29, revision 7). In development; builds are versioned (0.3.0 = pipes with bends and a separate T).
+Target: Fabric 26.3, for The Farm's **main world** first. It will later be published on Modrinth and CurseForge.
+Mod id: `sorting_pipes`; slug `sorting-pipes` (both free on Modrinth on 2026-11-29). **Licence: MPL-2.0** for everything (code and art).
+
+## 1. Goals
+
+- A copper-themed item-transport and sorting system that feels like vanilla Minecraft.
+- **Working out how your network behaves is part of the game.** Directional, loopable networks that can clog make routing a puzzle the player solves.
+- **Compact builds.** Pipes can run past containers without connecting to them.
+- **Few items, one way of interacting.** v1 has **three items** (pipe, T piece, extractor), and every section's menu follows the same pattern.
+
+## 2. Delivery (decided)
+
+- **Client mod**, for full visuals (models, arrows, animations).
+- **Polymer companion**, so players without the mod can use and see pipes. The server sends a resource pack through Polymer AutoHost, which is already running on The Farm.
+- All logic is shared and runs on the server. Only presentation differs between the two paths.
+
+## 3. Items (decided)
+
+| Item | Behaviour |
+|---|---|
+| **Pipe** (straight **or bend**) | **Two ends: one *in*, one *out*,** on any two faces. Opposite ends make a straight pipe; adjacent ends make a bend. **Placing a pipe against the free end of another pipe bends that end round to meet it**, and the new pipe continues the flow. Pipes with both ends connected never change, and parallel lines stay separate. **Right-click (empty hand) reverses** in and out. With redstone in its upgrade slot, it works as a **valve**. |
+| **T piece** | One part for joins, splits and container taps. Whether it acts as a bend, T or Y depends on its orientation and the flow directions of the pipes connected to it. Its **outgoing branches can filter** (§5).<br>**Automatic orientation** (like vanilla fences and redstone): while it has **fewer than 3 connections**, it re-orients to connect to pipes or containers placed next to it. **Once it has 3, it locks.** Ties are broken by the face the player clicked when placing it. To re-route a locked T, break it and place it again. <br>**Wrench** (owner, 2026-11-30): each click on a face steps the T through **all 20 shapes** in a fixed cycle for that face's axis (sneak: backwards). Seen down the axis: the 4 **flat** Ts across it, then the 6 with an arm on the axis's **positive** end (4 **corners** going round, then 2 straight), then the 4 with the **run along the axis**, then the 6 with an arm on the **negative** end. Arms that stay keep their flow and filters; a moved arm takes its own along. A wrenched T no longer auto-orients. |
+| **Extractor** | Pulls items from an attached container into the network. It has a **filter** (it only extracts matching items, or everything if the filter is empty), **oxidises** and **slows** like the pipes, and accepts redstone in its upgrade slot. **Right-click reverses it** (exit and inline feed swap; with no feed the exit goes to the opposite side, never onto the funnel); **the wrench steps its exit** round the non-funnel sides. |
+
+- **No spanner in v1.** Direction flips with a right-click, the menu opens with sneak + right-click, and orientation is set automatically. If cramped builds show unwanted auto-connections, a spanner could come back as an override tool in v1.x.
+- **No separate filter pipe or valve.** Filtering is built into the T-branch and extractor menus. Redstone control is an upgrade on any section.
+- **Item frames** on containers are **display only in v1**. **v2 idea:** a frame acts as a "remote control" that sets the connected T branch's filter. Filtering still happens only on the pipe, so there's one source of truth.
+
+## 4. Flow and routing rules (decided)
+
+- **Placing a pipe** (owner, 2026-11-30):
+  1. One end **always faces the clicked block**, with the flow that block decides (pipe end / T arm: the opposite flow; container: into it).
+  2. The other end checks the remaining 5 faces, keeps only **live connection points** (container, extractor, pipe or T it can join without clashing), and takes the first of **straight forward, left, right, up, down**.
+  3. With no live connection point, it goes **straight forward**, flowing away from where it came from.
+- **Existing pieces keep their flow; new pieces adapt** (owner, 2026-11-29). A newly placed pipe or T takes its direction from the pieces it joins. If it can't satisfy all of them, it picks one and shows red, and the player decides what to fix. Placing something never reverses an existing, connected piece.
+- Items travel **in the direction of the pipes**. Networks may **loop**: an item keeps moving until it reaches the **first container that accepts it and has room**, and is deposited there.
+- **A pipe section offers items to every container it's connected to.** "Connected" is explicit: a T branch or a pipe pointing *into* a container. Passing by isn't enough.
+- **T with one input and two outputs (split):** items alternate between the outputs **round-robin**. A branch filter only lets matching items take that branch; items that don't match go to the other branch.
+- **T with two inputs and one output (join):** merges flows. **Joins can't filter.** The flow direction decides whether a T is a split or a join.
+- **Container acceptance:** a container behind a **filtered** branch only gets matching items. A container with **no filter accepts anything**, so it works as natural overflow.
+- **Capacity and clogging:** each section holds **at most 4 items**. A full section blocks the one before it, so jams back up until the extractors can't push any more. This keeps performance bounded and **lets players clog their own systems**.
+- **Red-arrow conflict:** items **stop** at the conflict point.
+- **Open pipe end:** items **spill out** as dropped items. If that section has a filter, **only matching items spill**.
+
+## 5. Section menu and upgrades (decided in principle)
+
+Every pipe, T piece and extractor has a small menu, with the same pattern everywhere:
+- **Ghost filter slots** (T outgoing branches and extractors): placed items mark what's allowed and aren't used up. Several items per filter.
+- **Upgrade slot:** unlike the ghost slots, this takes a **real redstone dust** from your inventory. While it's there, the section reacts to redstone: **powered = open (items move), unpowered = closed (items stop and wait)**. Take the dust out to switch redstone control off and get the dust back. If the section is broken, the dust **drops with it**, so it's never lost. (It works like putting an item in a furnace, not like marking a filter.)
+- Later upgrades could use the same slot (ideas only: speed, a counter or comparator output).
+- **Contents row** (owner, 2026-12-01; 0.9.2): every menu (pipe, T piece, extractor) shows the up to 4 items in that section, oldest first. You can **take them out** (click, or shift-click into your inventory) to clear a jam, but **not put items in**: the pipe decides what enters, so filters and capacity always hold. The "glass window" on the pipe model is a possible later visual.
+
+**Opening it:** **sneak + right-click**. A plain **right-click flips direction**.
+
+## 6. Indicators (decided)
+
+| Arrow colour | Meaning |
+|---|---|
+| Green | Flowing normally (pipes: one dot near the exit; T out-arms: **1 or 2 pips = round-robin order**, arm 1 gets the first item) |
+| **Blue** | **Filtered** exit (owner, 2026-11-29); arrives with filters in 0.5.0 |
+| **Amber/orange** | **Section full (jammed).** Every jammed section turns amber. |
+| **Red** | **Direction conflict** with a connected pipe |
+| Grey | **Closed** (redstone-gated piece without power) |
+
+- **T pieces show amber (jammed) and grey (closed) as a mark on the hub**, not on the exit pips, so the exits keep their green / blue (filtered) pips and the filter marks stay visible (owner, 2026-12-01; 0.8.8 / 0.8.9). Red conflict marks both the hub and the pips. Plain pipes and extractors show every status on their exit dot.
+
+- **Smoke puffs** appear **only at the front of a jam**: on a jammed section whose next section downstream *isn't* jammed. That points the player to where the blockage starts.
+- All indicators are texture or model swaps, so the Polymer companion can show them too.
+
+## 7. Copper oxidation: throughput (decided)
+
+Pipes and extractors **oxidise over time** through vanilla copper's 4 stages. Each stage lowers the **number of items a section passes per move step** (one step every **8 ticks**, hopper pace):
+
+| Stage | Items per step | About |
+|---|---|---|
+| Fresh copper | 4 | 10 items/s |
+| Exposed | 3 | 7.5 items/s |
+| Weathered | 2 | 5 items/s |
+| Oxidised | 1 | 2.5 items/s (the same as a hopper) |
+
+- **Honeycomb waxes** a section so it stops ageing. **An axe scrapes** it back a stage, as vanilla copper does.
+- **Items remember their copper state** (owner, 2026-11-30), as vanilla copper does: a broken section drops as e.g. "Waxed Exposed Copper Pipe" and places back at that stage. Fresh pieces carry nothing extra, so they stack with crafted ones.
+- **Waxing by crafting** (owner, 2026-12-01; 0.9.0): pipe, T piece or extractor + honeycomb in a crafting grid or **crafter** gives the waxed version, keeping its copper stage, as vanilla waxed copper is crafted. One `minecraft:crafting_transmute` recipe (keeps the input item and its components, adds `sorting_pipes:waxed`); an already-waxed piece doesn't match.
+
+## 8. Recipes (decided)
+
+| Item | Recipe | Makes |
+|---|---|---|
+| Pipe | 3 copper ingots in a horizontal row | **4** (decided) |
+| T piece | 4 copper ingots in a T shape (`###` over a stem under the middle) (owner, 2026-12-01; 0.9.1) | **2** (decided) |
+| Extractor | pipe on top of a hopper | 1 (decided) |
+
+## 9. Deferred to v2
+
+- **Automatic junctions** (owner, 2026-11-29: "probably where we want to get to"): pipes join into T and cross shapes when placed next to each other, replacing the separate T piece. Open problems: how filters and the menu work on auto-junctions, and how to **run a pipe past a chest or barrel without connecting**. That's probably the **plumber's spanner**, to toggle a connection. v1 keeps the separate T piece and no automatic joining.
+
+- **Multi-branch pieces:** for example down, left and straight through in one piece (a cross or 4-way junction).
+- **Item frames as filter remote controls** (§3).
+- More upgrade-slot upgrades (§5).
+
+## 10. Open questions
+
+None blocking v1. To settle while building:
+- whether "copper pieces" in the T recipe means copper **ingots** (assumed);
+- the exact shapes of the menu, models and textures.
+
+## 11. Technical notes (for building)
+
+- **Platform:** Fabric 26.3, Java 25 (the build Mac currently has Java 17; install a JDK 25 toolchain), Fabric API, Polymer 0.18.x for the companion.
+- **Single filter check:** filtering is checked only on T-branch and extractor filters. Frames (in v2) just *write* to those filters.
+- **Item movement:** in discrete steps (hopper style), not physics. The 4-item limit per section bounds the work done in each step.
+- **Development and testing (owner's rule):** early development happens on the isolated Modrinth instance **"Farm Dev"** (26.3, Fabric loader 0.20.1, Fabric API), in a local single-player world.
+  - Builds go only into `~/Library/Application Support/ModrinthApp/profiles/Farm Dev/mods/`.
+  - **Don't** use "Farm Upgrade": it's the owner's live-server client, and a test build would stop it joining The Farm.
+  - Nothing goes near The Farm until it's ready.
+- **Rollout to The Farm** uses the standard flow: clone production → install and test on the clone → promote.
+
+## 12. Block states and appearance (decided 2026-11-30, for 0.8.0)
+
+Measured in-game: the T piece had **24,576** block states, the extractor 8,064 and the pipe 576 (~33k, close to all of
+vanilla's 35,723). Cause: every visual detail (flanges, filter pips, status, feed arm) was a block state property, and
+properties multiply. Owner's decision: **greatly reduce the use of states**, and design this way from now on.
+
+- **Block states = identity only.** Pipe and extractor: IN + OUT. T piece: orientation (12) + the three arm flows.
+  Target: well under ~100–200 states per block; count the total before adding any property.
+- **Block entity = data and fast-changing status** (synced to clients): items, filters, upgrade, wrenched flag,
+  status (ok / jammed / closed), oxidation stage, waxed.
+- **Appearance is derived, not stored:** flanges, feed arm, conflict (from neighbours) and filter pips / status colour /
+  oxidation (from block entity data) come from **one shared server-side function**. The Fabric client draws its result
+  at render time; a later Polymer (vanilla-client) version reuses the same function.
+- **Research first:** new mechanics get a short pass on established Fabric/Minecraft practice before building.
+
+## 13. Recommended layouts (decided 2026-11-30)
+
+- **Feeding a crafter (the suggested design):** put an **overflow T** just before the crafter. The exit into the
+  crafter gets a **filter listing the recipe's ingredients**; the other exit has **no filter** and runs back to
+  storage. The T tries the filtered exit first, so anything the crafter has no slot for (that ingredient's slots are
+  full) takes the overflow instead of blocking the line, and the other ingredients behind it keep flowing.
+  - Lock the crafter's unused slots and fill the grid by hand once (two of each if it's on a clock); pipes then keep
+    that pattern (0.8.5). Collect the result with an extractor or a pipe's in end on the crafter's **front** face.
+  - Tested 2026-11-30: stick slots full, 20 sticks ahead of 9 planks -> sticks overflowed, all planks reached the crafter.
+- **Alternative:** one line per ingredient (no T needed).

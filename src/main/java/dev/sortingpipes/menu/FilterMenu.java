@@ -28,6 +28,7 @@ public class FilterMenu extends AbstractContainerMenu {
 	private final ContainerData pages;  // current page per arm (synced to the client)
 	private final PipeNodeBlockEntity be; // null on the client
 	private final Container upgrade;    // the real redstone slot
+	private final Container contents;   // what's in the section right now (take-only)
 
 	/** Synced values: [0..2] = current page per arm, [3] = bit mask of arms that have any filter set. */
 	private static final int DATA = 4;
@@ -83,6 +84,7 @@ public class FilterMenu extends AbstractContainerMenu {
 		int arms = layout.arms();
 		this.grid = be == null ? new SimpleContainer(Math.max(1, arms * FilterLayout.PER_PAGE)) : be.filterView(arms, pages);
 		this.upgrade = be == null ? new SimpleContainer(1) : be.upgradeView();
+		this.contents = be == null ? new SimpleContainer(PipeNodeBlockEntity.CAPACITY) : be.contentsView();
 
 		for (int arm = 0; arm < arms; arm++) {
 			boolean locked = !layout.isOut(arm);
@@ -101,6 +103,9 @@ public class FilterMenu extends AbstractContainerMenu {
 		for (int col = 0; col < 9; col++) {
 			addSlot(new Slot(inv, col, layout.invX() + col * 18 + 1, layout.invY() + 58 + 1));
 		}
+		for (int i = 0; i < PipeNodeBlockEntity.CAPACITY; i++) { // after the inventory, so its slot ids stay put
+			addSlot(new ContentSlot(contents, i, layout.contentsX() + i * 18 + 1, layout.contentsY() + 1));
+		}
 		addDataSlots(pages);
 	}
 
@@ -116,6 +121,11 @@ public class FilterMenu extends AbstractContainerMenu {
 		return layout.arms() * FilterLayout.PER_PAGE;
 	}
 
+	/** First of the contents slots (after ghosts, the upgrade slot and the 36 inventory slots). */
+	public int contentsStart() {
+		return ghostCount() + 1 + 36;
+	}
+
 	@Override
 	public void clicked(int slotId, int button, ContainerInput input, Player player) {
 		if (slotId >= 0 && slotId < ghostCount()) {
@@ -128,6 +138,15 @@ public class FilterMenu extends AbstractContainerMenu {
 			return;
 		}
 		int upgradeIndex = ghostCount();
+		if (slotId >= contentsStart() && input == ContainerInput.QUICK_MOVE) {
+			Slot slot = slots.get(slotId);
+			ItemStack copy = slot.getItem().copy();
+			if (!copy.isEmpty() && moveItemStackTo(copy, upgradeIndex + 1, contentsStart(), true) && copy.isEmpty()) {
+				slot.remove(1); // shift-click: straight into the player's inventory
+			}
+			broadcastChanges();
+			return;
+		}
 		if (slotId == upgradeIndex && input == ContainerInput.QUICK_MOVE) {
 			ItemStack dust = slots.get(upgradeIndex).getItem();
 			if (!dust.isEmpty()) {
@@ -137,7 +156,7 @@ public class FilterMenu extends AbstractContainerMenu {
 			broadcastChanges();
 			return;
 		}
-		if (slotId > upgradeIndex && input == ContainerInput.QUICK_MOVE) {
+		if (slotId > upgradeIndex && slotId < contentsStart() && input == ContainerInput.QUICK_MOVE) {
 			ItemStack stack = slots.get(slotId).getItem();
 			Slot up = slots.get(upgradeIndex);
 			if (!stack.isEmpty() && !up.hasItem() && up.mayPlace(stack)) {
@@ -195,6 +214,23 @@ public class FilterMenu extends AbstractContainerMenu {
 		@Override
 		public boolean mayPlace(ItemStack stack) {
 			return stack.is(net.minecraft.world.item.Items.REDSTONE);
+		}
+
+		@Override
+		public int getMaxStackSize() {
+			return 1;
+		}
+	}
+
+	/** One item in the section: can be taken out, never put in (the pipe decides what enters). */
+	public static class ContentSlot extends Slot {
+		ContentSlot(Container c, int index, int x, int y) {
+			super(c, index, x, y);
+		}
+
+		@Override
+		public boolean mayPlace(ItemStack stack) {
+			return false;
 		}
 
 		@Override

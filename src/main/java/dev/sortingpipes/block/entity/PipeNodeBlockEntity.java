@@ -266,6 +266,30 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		return hasRedstoneControl() && !level.hasNeighborSignal(pos);
 	}
 
+	/**
+	 * What's travelling through this section, as a 4-slot container for the menu (oldest first). Players can take items
+	 * out (to clear a jam) but not put them in: the pipe decides what enters, so filters and capacity always hold.
+	 */
+	public net.minecraft.world.Container contentsView() {
+		PipeNodeBlockEntity be = this;
+		return new net.minecraft.world.Container() {
+			@Override public int getContainerSize() { return CAPACITY; }
+			@Override public boolean isEmpty() { return be.entries.isEmpty(); }
+			@Override public ItemStack getItem(int slot) { return be.getItem(slot); }
+			@Override public int getMaxStackSize() { return 1; }
+			@Override public ItemStack removeItem(int slot, int amount) { return be.removeItemNoUpdate(slot); }
+			@Override public ItemStack removeItemNoUpdate(int slot) { return be.removeItemNoUpdate(slot); }
+			@Override public void setItem(int slot, ItemStack stack) {
+				if (stack.isEmpty()) {
+					be.removeItemNoUpdate(slot); // only ever emptied from the menu, never filled
+				}
+			}
+			@Override public void setChanged() { be.setChanged(); }
+			@Override public boolean stillValid(Player player) { return true; }
+			@Override public void clearContent() {}
+		};
+	}
+
 	/** The upgrade slot as a one-slot container for the menu (real item, max 1). */
 	public net.minecraft.world.Container upgradeView() {
 		PipeNodeBlockEntity be = this;

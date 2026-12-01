@@ -37,12 +37,14 @@ public record FilterLayout(BlockPos pos, int mode, int dirs, int flows) {
 
 	// Panel geometry (pixels inside the screen image).
 	public static final int T_WIDTH = 200;
-	public static final int T_HEIGHT = 194;
+	/** Extra height on every panel for the contents row (above "Inventory"). */
+	public static final int CONTENTS_H = 28;
+	public static final int T_HEIGHT = 194 + CONTENTS_H;
 	public static final int X_WIDTH = 176;
-	public static final int X_HEIGHT = 154;
+	public static final int X_HEIGHT = 154 + CONTENTS_H;
 	public static final int PAGER = 10; // each small page button is 10 x 10
 	public static final int P_WIDTH = 176;
-	public static final int P_HEIGHT = 134;
+	public static final int P_HEIGHT = 134 + CONTENTS_H;
 	public static final int T = 0, EXTRACTOR = 1, PIPE = 2;
 
 	public boolean extractor() {
@@ -123,6 +125,15 @@ public record FilterLayout(BlockPos pos, int mode, int dirs, int flows) {
 
 	public int pagerY(int arm) {
 		return gridY(arm) + (GRID_H - 2 * PAGER - 2) / 2;
+	}
+
+	/** Contents row (4 slots, take-only), centred above the inventory label. */
+	public int contentsX() {
+		return (width() - 4 * SLOT) / 2;
+	}
+
+	public int contentsY() {
+		return invY() - 11 - SLOT - 4;
 	}
 
 	/** Player inventory top-left. */

@@ -113,6 +113,10 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 				drawInputArrow(g, gx, gy, arm);
 			}
 		}
+		// Contents row: what's in the section now.
+		for (int i = 0; i < 4; i++) {
+			slot(g, x0 + layout.contentsX() + i * 18, y0 + layout.contentsY(), false);
+		}
 		// Player inventory slots.
 		for (int row = 0; row < 4; row++) {
 			int yy = y0 + layout.invY() + (row == 3 ? 58 : row * 18);
@@ -199,6 +203,8 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 	@Override
 	protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		super.extractLabels(g, mouseX, mouseY); // title + "Inventory"
+		Component contents = Component.translatable("sorting_pipes.menu.contents");
+		g.text(font, contents, layout.contentsX() - font.width(contents) - 5, layout.contentsY() + 5, TEXT, false);
 		// Extractor with nothing in its filter: say so inside the empty grid (gone once something's added).
 		if (layout.extractor() && !menu.hasFilter(0)) {
 			Component none = Component.translatable("sorting_pipes.menu.no_filter");

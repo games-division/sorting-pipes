@@ -27,7 +27,8 @@ public record Appearance(List<Part> parts, int stage) {
 	private static List<String> allModels() {
 		List<String> m = new ArrayList<>(List.of("copper_pipe_in", "copper_pipe_out", "copper_pipe_out_jammed",
 				"copper_pipe_out_conflict", "copper_pipe_out_closed", "copper_pipe_out_filtered", "copper_pipe_flange",
-				"copper_extractor_funnel", "copper_t_hub", "copper_t_hub_conflict", "copper_t_hub_jammed", "copper_t_hub_closed", "copper_t_arm_in"));
+				"copper_extractor_funnel", "copper_t_hub", "copper_t_hub_conflict", "copper_t_hub_jammed", "copper_t_hub_closed", "copper_t_arm_in",
+				"copper_extractor_switch_on", "copper_extractor_switch_off"));
 		for (int n = 1; n <= 3; n++) {
 			for (String look : List.of("ok", "conflict", "filtered")) { // jams and closed show on the hub
 				m.add("copper_t_arm_out" + n + "_" + look);
@@ -88,6 +89,10 @@ public record Appearance(List<Part> parts, int stage) {
 				Direction feed = ExtractorBlock.feedSide(level, pos, state);
 				if (feed != null) {
 					parts.add(new Part("copper_pipe_in", feed)); // inline feed arm (always pipe-joined: no flange)
+				}
+				if (state.getBlock() instanceof SwitchableExtractorBlock) {
+					parts.add(new Part(data.switchedOn() ? "copper_extractor_switch_on" : "copper_extractor_switch_off",
+							SwitchableExtractorBlock.switchSide(level, pos, state)));
 				}
 			} else {
 				parts.add(new Part("copper_pipe_in", in));

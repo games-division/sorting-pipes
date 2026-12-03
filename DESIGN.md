@@ -9,7 +9,7 @@ Mod id: `sorting_pipes`; slug `sorting-pipes` (both free on Modrinth on 2026-11-
 - A copper-themed item-transport and sorting system that feels like vanilla Minecraft.
 - **Working out how your network behaves is part of the game.** Directional, loopable networks that can clog make routing a puzzle the player solves.
 - **Compact builds.** Pipes can run past containers without connecting to them.
-- **Few items, one way of interacting.** v1 has **three items** (pipe, T piece, extractor), and every section's menu follows the same pattern.
+- **Few items, one way of interacting.** v1 has **three items** (pipe, T piece, extractor; 0.9.3 adds the switchable extractor, an extractor variant), and every section's menu follows the same pattern.
 
 ## 2. Delivery (decided)
 
@@ -23,7 +23,8 @@ Mod id: `sorting_pipes`; slug `sorting-pipes` (both free on Modrinth on 2026-11-
 |---|---|
 | **Pipe** (straight **or bend**) | **Two ends: one *in*, one *out*,** on any two faces. Opposite ends make a straight pipe; adjacent ends make a bend. **Placing a pipe against the free end of another pipe bends that end round to meet it**, and the new pipe continues the flow. Pipes with both ends connected never change, and parallel lines stay separate. **Right-click (empty hand) reverses** in and out. With redstone in its upgrade slot, it works as a **valve**. |
 | **T piece** | One part for joins, splits and container taps. Whether it acts as a bend, T or Y depends on its orientation and the flow directions of the pipes connected to it. Its **outgoing branches can filter** (§5).<br>**Automatic orientation** (like vanilla fences and redstone): while it has **fewer than 3 connections**, it re-orients to connect to pipes or containers placed next to it. **Once it has 3, it locks.** Ties are broken by the face the player clicked when placing it. To re-route a locked T, break it and place it again. <br>**Wrench** (owner, 2026-11-30): each click on a face steps the T through **all 20 shapes** in a fixed cycle for that face's axis (sneak: backwards). Seen down the axis: the 4 **flat** Ts across it, then the 6 with an arm on the axis's **positive** end (4 **corners** going round, then 2 straight), then the 4 with the **run along the axis**, then the 6 with an arm on the **negative** end. Arms that stay keep their flow and filters; a moved arm takes its own along. A wrenched T no longer auto-orients. |
-| **Extractor** | Pulls items from an attached container into the network. It has a **filter** (it only extracts matching items, or everything if the filter is empty), **oxidises** and **slows** like the pipes, and accepts redstone in its upgrade slot. **Right-click reverses it** (exit and inline feed swap; with no feed the exit goes to the opposite side, never onto the funnel); **the wrench steps its exit** round the non-funnel sides. |
+| **Extractor** | Pulls items from an attached container into the network. It has a **filter** (it only extracts matching items, or everything if the filter is empty), **oxidises** and **slows** like the pipes, and accepts redstone in its upgrade slot. **Right-click reverses it**, but **only its links to other extractors** (owner, 2026-12-03; 0.9.3): in a connected line, an extractor fed by another extractor sends its exit back that way, and one with no feed sends its exit to the opposite side (never onto the funnel). **Links to pipes and T pieces are kept**: an extractor whose exit goes into a pipe/T, or that a pipe/T feeds, keeps its exit. That can leave one break in the line (an extractor no longer passing on to the next), which the player turns with the wrench: a smaller fix than re-joining an accidentally reversed pipe link. A lone extractor joined to a pipe doesn't change (it says so). **The wrench steps its exit** round the non-funnel sides. |
+| **Switchable Extractor** (owner, 2026-12-03; 0.9.3) | An extractor with a small **on/off switch** (a lever) on its body; everything else is the extractor's (filter, upgrade slot, contents row, oxidation and waxing, reversing, wrench). **Switched off, it neither pulls nor passes items on** and shows the grey closed status. It combines with redstone: items move only when it's **switched on and** the redstone rule allows (with dust in its slot: powered = open). Interaction (proposed, 0.9.3): **right-click the switch** toggles it (lever click, the lever flips, knob green = on / grey = off); right-click elsewhere does what an extractor does (reverse), sneak + right-click opens its menu. The switch sits on the first free side of the core (up, north, east, south, west, down; not the funnel, exit or feed), worked out at render time. |
 
 - **No spanner in v1.** Direction flips with a right-click, the menu opens with sneak + right-click, and orientation is set automatically. If cramped builds show unwanted auto-connections, a spanner could come back as an override tool in v1.x.
 - **No separate filter pipe or valve.** Filtering is built into the T-branch and extractor menus. Redstone control is an upgrade on any section.
@@ -55,6 +56,9 @@ Every pipe, T piece and extractor has a small menu, with the same pattern everyw
 
 **Opening it:** **sneak + right-click**. A plain **right-click flips direction**.
 
+- **Tools act as an empty hand** (owner, 2026-12-03; 0.9.3): holding an item with nothing of its own to do on a pipe piece (pickaxe, shovel, sword, hoe, shears, sticks, food...), right-click and sneak + right-click work as with an empty hand (flip / toggle the switch / open the menu). Items with their own use keep it: block items (placing, including click-first pipe placement), the wrench, honeycomb, axes, and items that put something against the clicked face (buckets, flint and steel, fire charges, spawn eggs, item frames / paintings, armour stands, boats). The main hand decides; an off-hand item doesn't block it.
+- **Considered and dropped (2026-12-03): a vanilla-hopper lock on extractors** (redstone power, e.g. a lever on the furnace, stopping an extractor without the upgrade). The owner decided the redstone dust upgrade covers it, so extractors without the upgrade still ignore redstone.
+
 ## 6. Indicators (decided)
 
 | Arrow colour | Meaning |
@@ -63,7 +67,7 @@ Every pipe, T piece and extractor has a small menu, with the same pattern everyw
 | **Blue** | **Filtered** exit (owner, 2026-11-29); arrives with filters in 0.5.0 |
 | **Amber/orange** | **Section full (jammed).** Every jammed section turns amber. |
 | **Red** | **Direction conflict** with a connected pipe |
-| Grey | **Closed** (redstone-gated piece without power) |
+| Grey | **Closed** (redstone-gated piece without power, or a switchable extractor switched off) |
 
 - **T pieces show amber (jammed) and grey (closed) as a mark on the hub**, not on the exit pips, so the exits keep their green / blue (filtered) pips and the filter marks stay visible (owner, 2026-12-01; 0.8.8 / 0.8.9). Red conflict marks both the hub and the pips. Plain pipes and extractors show every status on their exit dot.
 
@@ -92,6 +96,8 @@ Pipes and extractors **oxidise over time** through vanilla copper's 4 stages. Ea
 | Pipe | 3 copper ingots in a horizontal row | **4** (decided) |
 | T piece | 4 copper ingots in a T shape (`###` over a stem under the middle) (owner, 2026-12-01; 0.9.1) | **2** (decided) |
 | Extractor | pipe on top of a hopper | 1 (decided) |
+| Switchable Extractor | lever on top of a pipe on top of a hopper (one column, shaped) (proposed, 0.9.3) | 1 |
+| Waxed piece | any piece + honeycomb (crafting_transmute, also in a crafter; the switchable extractor too) | 1 |
 
 ## 9. Deferred to v2
 
@@ -127,7 +133,7 @@ properties multiply. Owner's decision: **greatly reduce the use of states**, and
 - **Block states = identity only.** Pipe and extractor: IN + OUT. T piece: orientation (12) + the three arm flows.
   Target: well under ~100–200 states per block; count the total before adding any property.
 - **Block entity = data and fast-changing status** (synced to clients): items, filters, upgrade, wrenched flag,
-  status (ok / jammed / closed), oxidation stage, waxed.
+  status (ok / jammed / closed), oxidation stage, waxed, the switchable extractor's on/off.
 - **Appearance is derived, not stored:** flanges, feed arm, conflict (from neighbours) and filter pips / status colour /
   oxidation (from block entity data) come from **one shared server-side function**. The Fabric client draws its result
   at render time; a later Polymer (vanilla-client) version reuses the same function.

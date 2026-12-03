@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "L": "minecraft:lever",
+    "P": "sorting_pipes:copper_pipe",
+    "H": "minecraft:hopper"
+  },
+  "pattern": [
+    "L",
+    "P",
+    "H"
+  ],
+  "result": {
+    "id": "sorting_pipes:copper_switchable_extractor",
+    "count": 1
+  }
+}

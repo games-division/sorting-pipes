@@ -481,7 +481,16 @@ public class PipeBlock extends Block implements EntityBlock {
 				Component.translatable("sorting_pipes.dir." + state.getValue(IN).getSerializedName()),
 				Component.translatable("sorting_pipes.dir." + state.getValue(OUT).getSerializedName()),
 				itemsIn(level, pos), PipeNodeBlockEntity.CAPACITY,
-				Component.translatable("sorting_pipes.status." + Appearance.status(level, pos, state).getSerializedName()))
+				Component.translatable(statusKey(level, pos, state)))
 				.append(Weathering.describe(level, pos));
+	}
+
+	/** Status text key: as the status colour, but a switched-off switchable extractor says so rather than "redstone". */
+	private static String statusKey(Level level, BlockPos pos, BlockState state) {
+		PipeStatus st = Appearance.status(level, pos, state);
+		if (st == PipeStatus.CLOSED && level.getBlockEntity(pos) instanceof PipeNodeBlockEntity be && !be.isSwitchedOn()) {
+			return "sorting_pipes.status.switched_off";
+		}
+		return "sorting_pipes.status." + st.getSerializedName();
 	}
 }

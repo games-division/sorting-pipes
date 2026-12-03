@@ -18,6 +18,7 @@ public final class ModBlockEntities {
 
 	public static void init() {
 		PIPE_NODE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, SortingPipes.id("pipe_node"),
-				new BlockEntityType<>(PipeNodeBlockEntity::new, Set.of(ModBlocks.COPPER_PIPE, ModBlocks.COPPER_T_PIECE, ModBlocks.COPPER_EXTRACTOR)));
+				new BlockEntityType<>(PipeNodeBlockEntity::new, Set.of(ModBlocks.COPPER_PIPE, ModBlocks.COPPER_T_PIECE, ModBlocks.COPPER_EXTRACTOR,
+						ModBlocks.COPPER_SWITCHABLE_EXTRACTOR)));
 	}
 }

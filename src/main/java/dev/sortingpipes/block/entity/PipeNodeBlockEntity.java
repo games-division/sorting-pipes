@@ -124,6 +124,9 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		tag.putInt("waxed", waxed ? 1 : 0);
 		tag.putString("status", status.getSerializedName());
 		tag.putInt("filter_mask", filterMask);
+		if (!switchedOn) {
+			tag.putInt("switched_off", 1);
+		}
 		return tag;
 	}
 
@@ -132,13 +135,13 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	private int filterMask;
 
 	/** Everything the look depends on that isn't in the block state or the neighbours. Immutable: read off-thread. */
-	public record RenderData(PipeStatus status, int filterMask, int stage) {
-		public static final RenderData DEFAULT = new RenderData(PipeStatus.OK, 0, 0);
+	public record RenderData(PipeStatus status, int filterMask, int stage, boolean switchedOn) {
+		public static final RenderData DEFAULT = new RenderData(PipeStatus.OK, 0, 0, true);
 	}
 
 	@Override
 	public Object getRenderData() {
-		return new RenderData(status, filterMask, stage);
+		return new RenderData(status, filterMask, stage, switchedOn);
 	}
 
 	public PipeStatus runStatus() {
@@ -261,9 +264,29 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		return upgrade.is(net.minecraft.world.item.Items.REDSTONE);
 	}
 
-	/** Redstone-controlled and not powered: closed. */
+	/** Switchable extractor's switch (true for every other piece). Saved; drawn as the lever's position. */
+	private boolean switchedOn = true;
+
+	public boolean isSwitchedOn() {
+		return switchedOn;
+	}
+
+	/** Flip the switch: saved, sent to clients (the lever moves), and the grey closed status shown or cleared now. */
+	public void setSwitchedOn(boolean on) {
+		switchedOn = on;
+		synced();
+		if (level != null && !level.isClientSide()) {
+			boolean closed = isClosed(level, worldPosition);
+			if (closed != (status == PipeStatus.CLOSED)) {
+				status = closed ? PipeStatus.CLOSED : PipeStatus.OK; // the next step works out ok / jammed
+				synced();
+			}
+		}
+	}
+
+	/** Closed (items wait, an extractor doesn't pull): switched off, or redstone-controlled and not powered. */
 	public boolean isClosed(Level level, BlockPos pos) {
-		return hasRedstoneControl() && !level.hasNeighborSignal(pos);
+		return !switchedOn || (hasRedstoneControl() && !level.hasNeighborSignal(pos));
 	}
 
 	/**
@@ -362,7 +385,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		stepTimer = 0;
 
 		if (isClosed(level, pos)) {
-			setStatus(level, pos, state, PipeStatus.CLOSED); // redstone-controlled, unpowered: hold everything
+			setStatus(level, pos, state, PipeStatus.CLOSED); // switched off / redstone says closed: hold everything
 			return;
 		}
 		if (state.getBlock() instanceof ExtractorBlock && !PipeBlock.hasConflict(level, pos, state)) {
@@ -667,6 +690,9 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		if (waxed) {
 			out.putInt("waxed", 1);
 		}
+		if (!switchedOn) {
+			out.putInt("switched_off", 1);
+		}
 		out.putInt("filter_layout", 2);
 		var fl = out.list("filters", FilterEntry.CODEC);
 		for (int i = 0; i < filters.length; i++) {
@@ -688,6 +714,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		Object before = getRenderData();
 		stage = Math.max(0, Math.min(3, in.getIntOr("stage", 0)));
 		waxed = in.getIntOr("waxed", 0) == 1;
+		switchedOn = in.getIntOr("switched_off", 0) == 0;
 		status = PipeStatus.byName(in.getStringOr("status", "ok"));
 		java.util.Arrays.fill(filters, ItemStack.EMPTY);
 		boolean oldLayout = in.getIntOr("filter_layout", 1) < 2; // 0.6.0 stored 3 rows of 9

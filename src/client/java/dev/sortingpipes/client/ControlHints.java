@@ -24,6 +24,7 @@ public final class ControlHints {
 				ModBlocks.COPPER_PIPE_ITEM, "copper_pipe",
 				ModBlocks.COPPER_T_PIECE_ITEM, "copper_t_piece",
 				ModBlocks.COPPER_EXTRACTOR_ITEM, "copper_extractor",
+				ModBlocks.COPPER_SWITCHABLE_EXTRACTOR_ITEM, "copper_switchable_extractor",
 				ModItems.COPPER_WRENCH, "copper_wrench");
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
 			String key = keys.get(stack.getItem());

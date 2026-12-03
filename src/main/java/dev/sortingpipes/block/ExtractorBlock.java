@@ -121,10 +121,9 @@ public class ExtractorBlock extends PipeBlock {
 	}
 
 	/**
-	 * Right-click (empty hand): reverse the extractor, like a pipe. Its exit and its inline feed side swap; with no
-	 * feed, the exit moves to the opposite side (unless that's the funnel, which stays on its container: then nothing
-	 * changes and the player is told to use the wrench). Neighbours aren't touched: like pipes, they show red until
-	 * the player reverses them too. Sneak + right-click: filter menu (usually opened earlier, by SneakUse).
+	 * Right-click (empty hand): reverse the extractor's connected line (see {@link #reverseLine}). Links to pipes and
+	 * T pieces are kept; only extractor-to-extractor links turn round. Sneak + right-click: filter menu (usually opened
+	 * earlier, by SneakUse).
 	 */
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
@@ -135,8 +134,10 @@ public class ExtractorBlock extends PipeBlock {
 			openFilters(level, pos, state, player);
 			return InteractionResult.SUCCESS_SERVER;
 		}
-		if (!reverseLine(level, pos)) {
-			player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("sorting_pipes.extractor.no_reverse"));
+		Reverse result = reverseLine(level, pos);
+		if (result != Reverse.DONE) {
+			player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(result == Reverse.FUNNEL
+					? "sorting_pipes.extractor.no_reverse" : "sorting_pipes.extractor.pipe_kept"));
 			return InteractionResult.SUCCESS_SERVER;
 		}
 		level.playSound(null, pos, net.minecraft.sounds.SoundEvents.COPPER_BULB_TURN_ON, net.minecraft.sounds.SoundSource.BLOCKS,
@@ -173,26 +174,54 @@ public class ExtractorBlock extends PipeBlock {
 		return found;
 	}
 
+	/** What a right-click reverse did. */
+	public enum Reverse { DONE, FUNNEL, KEPT }
+
+	/** Is the block on side {@code d} a pipe or T piece (not an extractor) with an end or arm facing us? */
+	private static boolean pipeLinkOn(BlockGetter level, BlockPos pos, Direction d) {
+		BlockState n = level.getBlockState(pos.relative(d));
+		Direction back = d.getOpposite();
+		if (n.getBlock() instanceof ExtractorBlock) {
+			return false;
+		}
+		if (n.getBlock() instanceof PipeBlock) {
+			return n.getValue(IN) == back || n.getValue(OUT) == back;
+		}
+		return n.getBlock() instanceof TPieceBlock && TPieceBlock.armFlow(n, back) != null;
+	}
+
 	/**
-	 * Reverse the whole connected line of extractors through {@code pos}, so items run the other way along it: each
-	 * one's exit and feed side swap; the old first one (no feed) sends its exit straight out the far end. Funnels never
-	 * move. False (nothing changed) if an exit would have to go onto a funnel. Pieces attached beyond the line aren't
-	 * touched: like pipes, they show red until the player re-routes them.
+	 * Reverse the connected line of extractors through {@code pos}, keeping its links to pipes and T pieces (owner,
+	 * 2026-12-03: an accidental click shouldn't break the line's connection to the network). Each extractor:
+	 * - whose exit goes into a pipe or T piece keeps that exit;
+	 * - fed by a pipe or T piece keeps its exit too (it can't move onto the feed);
+	 * - fed by another extractor sends its exit back that way (extractor-to-extractor links turn round);
+	 * - with no feed sends its exit straight out the far side, as before.
+	 * That can leave a break in the line (an extractor that no longer passes on to the next); the player turns that one
+	 * with the wrench. Funnels never move: FUNNEL (nothing changed) if an exit would have to go onto one. KEPT (nothing
+	 * changed) if every extractor kept its exit for a pipe link. Pieces beyond the line aren't touched.
 	 */
-	public static boolean reverseLine(Level level, BlockPos pos) {
+	public static Reverse reverseLine(Level level, BlockPos pos) {
 		java.util.List<BlockPos> line = line(level, pos);
 		java.util.Map<BlockPos, BlockState> reversed = new java.util.LinkedHashMap<>();
 		for (BlockPos p : line) { // work everything out from the old states first
 			BlockState s = level.getBlockState(p);
+			Direction out = s.getValue(OUT);
 			Direction feed = feedSide(level, p, s);
-			Direction exit = feed != null ? feed : s.getValue(OUT).getOpposite();
+			if (pipeLinkOn(level, p, out) || (feed != null && pipeLinkOn(level, p, feed))) {
+				continue; // keep the link to the pipe network
+			}
+			Direction exit = feed != null ? feed : out.getOpposite();
 			if (exit == s.getValue(IN)) {
-				return false;
+				return Reverse.FUNNEL;
 			}
 			reversed.put(p, s.setValue(OUT, exit));
 		}
+		if (reversed.isEmpty()) {
+			return Reverse.KEPT;
+		}
 		reversed.forEach((p, s) -> level.setBlock(p, s, Block.UPDATE_ALL));
-		return true;
+		return Reverse.DONE;
 	}
 
 	/**

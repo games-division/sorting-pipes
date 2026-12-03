@@ -154,6 +154,48 @@ dump("models/block/copper_extractor_inventory.json", {
 })
 item_def("copper_extractor", "copper_extractor_inventory")
 
+# --- Switchable extractor: the extractor's parts + a small lever switch on a free side of the core ----------------
+# Authored on the north face of the core (z 5): a 4x4 housing 2 px deep, and a lever pivoting in it, tilted up (on)
+# or down (off) by 45 degrees. The knob is green when on, grey when off (DESIGN.md section 6 colours).
+def switch_elements(on):
+    rot = {"origin": [8, 8, 4], "axis": "x", "angle": 45 if on else -45}
+    housing = {"from": [6, 6, 3], "to": [10, 10, 5], "faces": {
+        "north": {"texture": "#base", "uv": [6, 6, 10, 10]},
+        "up": {"texture": "#base", "uv": [6, 0, 10, 2]}, "down": {"texture": "#base", "uv": [6, 14, 10, 16]},
+        "east": {"texture": "#base", "uv": [0, 6, 2, 10]}, "west": {"texture": "#base", "uv": [14, 6, 16, 10]}}}
+    rod = {"from": [7.25, 7.25, 1.5], "to": [8.75, 8.75, 4], "rotation": rot, "faces": {
+        f: {"texture": "#lever", "uv": [6, 5, 8, 15]} for f in ("up", "down", "east", "west")}}
+    knob = {"from": [6.75, 6.75, 0.5], "to": [9.25, 9.25, 2], "rotation": rot, "faces": {
+        f: {"texture": "#lever", "uv": [5, 0, 10, 3]} for f in ("north", "up", "down", "east", "west", "south")}}
+    return [housing, rod, knob]
+
+for on, look in ((True, "ok"), (False, "closed")):
+    dump(f"models/block/copper_extractor_switch_{'on' if on else 'off'}.json", {
+        "textures": {**TEX, "base": f"{NS}:block/switch_base", "lever": f"{NS}:block/switch_lever_{look}"},
+        "elements": switch_elements(on)})
+dump("blockstates/copper_switchable_extractor.json", {"variants": {"": {"fabric:type": f"{NS}:pipe_node"}}})
+
+def rotate_y90_full(el):
+    """rotate_y90, also turning an element rotation (x axis -> z axis, origin moved with the element)."""
+    out = rotate_y90(el)
+    if "rotation" in el:
+        r = dict(el["rotation"]); ox, oy, oz = r["origin"]
+        r["origin"] = [16 - oz, oy, ox]
+        r["axis"] = {"x": "z", "z": "x", "y": "y"}[r["axis"]]
+        out["rotation"] = r
+    return out
+
+# In the hand: the extractor (funnel north, exit south) with the switch (on) on its east side.
+dump("models/block/copper_switchable_extractor_inventory.json", {
+    "parent": "minecraft:block/block",
+    "textures": {**TEX, "side": f"{NS}:block/pipe_side", "mouth": f"{NS}:block/funnel_mouth",
+                 "arrow": f"{NS}:block/pipe_arm_arrow", "particle": f"{NS}:block/pipe_rim",
+                 "base": f"{NS}:block/switch_base", "lever": f"{NS}:block/switch_lever_ok"},
+    "elements": funnel_elements() + [rotate_y180(e) for e in pipe_arm("#arrow", False) + [rim(0, 2, "north")]]
+                + [rotate_y90_full(e) for e in switch_elements(True)],
+})
+item_def("copper_switchable_extractor", "copper_switchable_extractor_inventory")
+
 pipe_inv = {
     "parent": "minecraft:block/block",
     "textures": {**TEX, "side": f"{NS}:block/pipe_side", "arrow": f"{NS}:block/pipe_arm_arrow"},

@@ -1,0 +1,13 @@
+{
+  "parent": "sorting_pipes:block/copper_switchable_extractor_inventory",
+  "textures": {
+    "rim": "sorting_pipes:block/pipe_rim_s3",
+    "end": "sorting_pipes:block/pipe_end_s3",
+    "particle": "sorting_pipes:block/pipe_rim_s3",
+    "side": "sorting_pipes:block/pipe_side_s3",
+    "mouth": "sorting_pipes:block/funnel_mouth_s3",
+    "arrow": "sorting_pipes:block/pipe_arm_arrow_s3",
+    "base": "sorting_pipes:block/switch_base_s3",
+    "lever": "sorting_pipes:block/switch_lever_ok_s3"
+  }
+}

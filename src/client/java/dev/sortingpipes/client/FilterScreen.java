@@ -25,7 +25,9 @@ import net.minecraft.world.entity.player.Inventory;
 
 /**
  * Filter panel. T piece: the run's two arms left/right of a copper hub, the branch arm below it, each with a
- * 4x4 ghost grid and page buttons; the IN arm is greyed out. Extractor: one grid.
+ * 3x2 ghost grid and page buttons; the IN arm shows an arrow instead. Extractor: one grid. 4-way and star: a hub diagram
+ * with a tab per arm (exit number, or "in"; blue edge = filtered, gold corner = feeds a crafter); clicking a tab shows
+ * that arm's grid, pager and crafter pattern beside the diagram.
  */
 public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 	private static final int PANEL = 0xFFC6C6C6;
@@ -73,13 +75,19 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 			pagerArm.add(arm);
 			pagerArm.add(arm);
 		}
+		updatePagers(); // from the start, not only from the first tick
 	}
 
-	/** Keep the page tooltips current ("Page 2/10"). */
+	/** Keep the page tooltips current ("Page 2/10"); on a 4-way or star piece only the selected arm's pager shows. */
 	@Override
 	protected void containerTick() {
 		super.containerTick();
+		updatePagers();
+	}
+
+	private void updatePagers() {
 		for (int i = 0; i < pagers.size(); i++) {
+			pagers.get(i).visible = !layout.junction() || pagerArm.get(i) == menu.selected();
 			pagers.get(i).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(
 					"sorting_pipes.menu.page", menu.page(pagerArm.get(i)) + 1, FilterLayout.PAGES)));
 		}
@@ -106,6 +114,8 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 
 		if (layout.mode() == FilterLayout.T) {
 			drawPipes(g, x0, y0);
+		} else if (layout.junction()) {
+			drawHub(g, x0, y0);
 		} else if (layout.pipe()) {
 			int my = y0 + layout.upgradeY() + 9;
 			g.fill(x0 + 20, my - 3, x0 + layout.width() - 20, my + 3, COPPER_DARK);
@@ -115,7 +125,11 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 		for (int arm = 0; arm < layout.arms(); arm++) {
 			int gx = x0 + layout.gridX(arm);
 			int gy = y0 + layout.gridY(arm);
-			if (layout.isOut(arm)) {
+			if (layout.junction()) {
+				if (arm == menu.selected() && layout.isOut(arm)) {
+					drawGrid(g, gx, gy, false); // an IN arm: a note instead (extractLabels)
+				}
+			} else if (layout.isOut(arm)) {
 				drawGrid(g, gx, gy, false);
 			} else {
 				drawInputArrow(g, gx, gy, arm);
@@ -124,7 +138,7 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 		// Crafter pattern per exit that feeds a crafter: a copper-framed display tile.
 		for (int p = 0; p < layout.patterns(); p++) {
 			int status = menu.patternStatus(p);
-			if (status != PatternView.NONE) {
+			if (status != PatternView.NONE && (!layout.junction() || p == menu.selected())) {
 				drawPatternSlot(g, x0 + layout.patternX(p), y0 + layout.patternY(p), status);
 			}
 		}
@@ -155,6 +169,92 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 		g.fill(cx - 2, midY, cx + 2, branchTop, COPPER);
 		g.fill(cx - 12, midY - 12, cx + 12, midY + 12, COPPER_DARK); // hub: a copper frame around the redstone slot
 		g.fill(cx - 11, midY - 11, cx + 11, midY + 11, COPPER);
+	}
+
+	/** Exit number of arm slot {@code arm} (1 = first in the round-robin), or 0 for an IN arm. */
+	private int exitNumber(int arm) {
+		if (!layout.isOut(arm)) {
+			return 0;
+		}
+		int n = 0;
+		for (int i = 0; i <= arm; i++) {
+			n += layout.isOut(i) ? 1 : 0;
+		}
+		return n;
+	}
+
+	/** The arm under the mouse on the hub diagram, or -1. */
+	private int tabAt(double mouseX, double mouseY) {
+		if (!layout.junction()) {
+			return -1;
+		}
+		for (int arm = 0; arm < layout.arms(); arm++) {
+			int x = leftPos + layout.tabX(arm);
+			int y = topPos + layout.tabY(arm);
+			if (mouseX >= x && mouseX < x + FilterLayout.TAB && mouseY >= y && mouseY < y + FilterLayout.TAB) {
+				return arm;
+			}
+		}
+		return -1;
+	}
+
+	/**
+	 * 4-way / star: copper arms from a hub (holding the redstone slot) out to a tab per arm, each where its arm points
+	 * (north and south as diagonals into / out of the screen). OUT tabs are copper, IN tabs grey; the selected tab has
+	 * a white outline, a filtered exit a blue edge, an exit into a crafter a gold corner.
+	 */
+	private void drawHub(GuiGraphicsExtractor g, int x0, int y0) {
+		int cx = x0 + FilterLayout.HUB_X;
+		int cy = y0 + FilterLayout.HUB_Y;
+		for (int pass = 0; pass < 2; pass++) {
+			int col = pass == 0 ? COPPER_DARK : COPPER;
+			int half = pass == 0 ? 3 : 2;
+			for (int arm = 0; arm < layout.arms(); arm++) {
+				int tx = x0 + layout.tabX(arm) + FilterLayout.TAB / 2;
+				int ty = y0 + layout.tabY(arm) + FilterLayout.TAB / 2;
+				int steps = Math.max(Math.abs(tx - cx), Math.abs(ty - cy));
+				for (int t = 0; t <= steps; t++) { // a straight or 45-degree run of small squares
+					int px = cx + Integer.signum(tx - cx) * Math.min(t, Math.abs(tx - cx));
+					int py = cy + Integer.signum(ty - cy) * Math.min(t, Math.abs(ty - cy));
+					g.fill(px - half, py - half, px + half, py + half, col);
+				}
+			}
+		}
+		g.fill(cx - 12, cy - 12, cx + 12, cy + 12, COPPER_DARK); // hub: a copper frame around the redstone slot
+		g.fill(cx - 11, cy - 11, cx + 11, cy + 11, COPPER);
+		for (int arm = 0; arm < layout.arms(); arm++) {
+			int x = x0 + layout.tabX(arm);
+			int y = y0 + layout.tabY(arm);
+			int s = FilterLayout.TAB;
+			if (arm == menu.selected()) {
+				g.fill(x - 2, y - 2, x + s + 2, y + s + 2, PANEL_LIGHT);
+			}
+			g.fill(x, y, x + s, y + s, layout.isOut(arm) ? COPPER_DARK : SLOT_DARK);
+			g.fill(x + 1, y + 1, x + s - 1, y + s - 1, layout.isOut(arm) ? COPPER : SLOT_BG);
+			if (layout.isOut(arm) && menu.hasFilter(arm)) {
+				g.fill(x + 1, y + s - 3, x + s - 1, y + s - 1, FILTER_BLUE);
+			}
+			if (menu.patternStatus(arm) != PatternView.NONE) {
+				g.fill(x + s - 4, y + 1, x + s - 1, y + 4, CRAFTER_GOLD);
+			}
+		}
+	}
+
+	private static final int FILTER_BLUE = 0xFF509CFF;
+	private static final int CRAFTER_GOLD = 0xFFFFC832;
+
+	@Override
+	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+		int arm = tabAt(event.x(), event.y());
+		if (arm >= 0) {
+			if (arm != menu.selected()) {
+				click(FilterMenu.SELECT + arm);
+			}
+			Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+					net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0f));
+			return true;
+		}
+		return super.mouseClicked(event, doubleClick);
 	}
 
 	/**
@@ -244,6 +344,22 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 	/** Crafter-pattern tiles: the result's own tooltip plus what it is, or why there's nothing to show. */
 	@Override
 	protected void extractTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		int tab = tabAt(mouseX, mouseY);
+		if (tab >= 0 && menu.getCarried().isEmpty()) {
+			List<Component> lines = new ArrayList<>();
+			lines.add(armName(tab));
+			if (layout.isOut(tab) && menu.hasFilter(tab)) {
+				lines.add(Component.translatable("sorting_pipes.menu.arm.filtered").withStyle(ChatFormatting.BLUE));
+			}
+			if (menu.patternStatus(tab) != PatternView.NONE) {
+				lines.add(Component.translatable("sorting_pipes.menu.arm.crafter").withStyle(ChatFormatting.GOLD));
+			}
+			if (tab != menu.selected()) {
+				lines.add(Component.translatable("sorting_pipes.menu.arm.select").withStyle(ChatFormatting.DARK_GRAY));
+			}
+			g.setTooltipForNextFrame(font, lines, java.util.Optional.empty(), mouseX, mouseY);
+			return;
+		}
 		if (hoveredSlot instanceof FilterMenu.PatternSlot && menu.getCarried().isEmpty()) {
 			int p = (hoveredSlot.index - menu.patternStart());
 			int status = menu.patternStatus(p);
@@ -299,6 +415,14 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 		}
 	}
 
+	/** "North · exit 2" / "Down · in" for arm slot {@code arm}. */
+	private Component armName(int arm) {
+		Component dir = Component.translatable("sorting_pipes.menu.dir." + Direction.values()[layout.dir(arm)].getSerializedName());
+		int n = exitNumber(arm);
+		return n > 0 ? Component.translatable("sorting_pipes.menu.arm.out", dir, n)
+				: Component.translatable("sorting_pipes.menu.arm.in", dir);
+	}
+
 	/** The upgrade slot; a faint red tint while empty shows that redstone dust goes here. */
 	private void drawUpgradeSlot(GuiGraphicsExtractor g, int x, int y) {
 		slot(g, x, y, false);
@@ -327,6 +451,23 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 		super.extractLabels(g, mouseX, mouseY); // title + "Inventory"
 		Component contents = Component.translatable("sorting_pipes.menu.contents");
 		g.text(font, contents, layout.contentsX() - font.width(contents) - 5, layout.contentsY() + 5, TEXT, false);
+		if (layout.junction()) {
+			// Tab labels: exit number, or "in"; then the selected arm's name above its grid.
+			for (int arm = 0; arm < layout.arms(); arm++) {
+				int n = exitNumber(arm);
+				Component label = n > 0 ? Component.literal(String.valueOf(n)) : Component.translatable("sorting_pipes.menu.arm.in_tab");
+				int lx = layout.tabX(arm) + (FilterLayout.TAB - font.width(label)) / 2;
+				g.text(font, label, lx, layout.tabY(arm) + 3, n > 0 ? 0xFFFFFFFF : TEXT, n > 0);
+			}
+			int sel = menu.selected();
+			g.text(font, armName(sel), layout.gridX(sel), layout.gridY(sel) - 11, TEXT, false);
+			if (!layout.isOut(sel)) {
+				Component note = Component.translatable("sorting_pipes.menu.arm.in_note");
+				g.text(font, note, layout.gridX(sel), layout.gridY(sel) + 6, TEXT_DIM, false);
+				Component note2 = Component.translatable("sorting_pipes.menu.arm.in_note2");
+				g.text(font, note2, layout.gridX(sel), layout.gridY(sel) + 17, TEXT_DIM, false);
+			}
+		}
 		// Extractor with nothing in its filter: say so inside the empty grid (gone once something's added).
 		if (layout.extractor() && !menu.hasFilter(0)) {
 			Component none = Component.translatable("sorting_pipes.menu.no_filter");

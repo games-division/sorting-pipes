@@ -35,7 +35,7 @@ public class ExtractorBlock extends PipeBlock {
 		if (n.getBlock() instanceof PipeBlock) {
 			return n.getValue(OUT) == back;
 		}
-		return n.getBlock() instanceof TPieceBlock && TPieceBlock.armFlow(n, back) == Flow.OUT;
+		return n.getBlock() instanceof JunctionBlock && JunctionBlock.armFlow(n, back) == Flow.OUT;
 	}
 
 	/** Our inline feed side: the first side (not funnel or exit) a neighbour pushes into, or null. Derived, not stored. */
@@ -187,7 +187,7 @@ public class ExtractorBlock extends PipeBlock {
 		if (n.getBlock() instanceof PipeBlock) {
 			return n.getValue(IN) == back || n.getValue(OUT) == back;
 		}
-		return n.getBlock() instanceof TPieceBlock && TPieceBlock.armFlow(n, back) != null;
+		return n.getBlock() instanceof JunctionBlock && JunctionBlock.armFlow(n, back) != null;
 	}
 
 	/**
@@ -253,9 +253,9 @@ public class ExtractorBlock extends PipeBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-		VoxelShape shape = Shapes.or(Block.box(5, 5, 5, 11, 11, 11), funnelShape(state.getValue(IN)), TPieceBlock.armShape(state.getValue(OUT)));
+		VoxelShape shape = Shapes.or(Block.box(5, 5, 5, 11, 11, 11), funnelShape(state.getValue(IN)), JunctionBlock.armShape(state.getValue(OUT)));
 		Direction feed = feedSide(level, pos, state);
-		return feed == null ? shape : Shapes.or(shape, TPieceBlock.armShape(feed));
+		return feed == null ? shape : Shapes.or(shape, JunctionBlock.armShape(feed));
 	}
 
 	/** Stepped funnel on face {@code d}: 12x12 mouth, then 10x10 and 8x8, 3 px each (into the pipe core). */

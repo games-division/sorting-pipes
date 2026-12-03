@@ -4,6 +4,8 @@
     "sorting_pipes:copper_extractor",
     "sorting_pipes:copper_switchable_extractor",
     "sorting_pipes:copper_pipe",
-    "sorting_pipes:copper_t_piece"
+    "sorting_pipes:copper_t_piece",
+    "sorting_pipes:copper_cross_piece",
+    "sorting_pipes:copper_star_piece"
   ]
 }

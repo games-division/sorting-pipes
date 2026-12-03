@@ -6,7 +6,7 @@ package dev.sortingpipes.menu;
 import dev.sortingpipes.block.CrafterPatterns;
 import dev.sortingpipes.block.Flow;
 import dev.sortingpipes.block.PipeBlock;
-import dev.sortingpipes.block.TPieceBlock;
+import dev.sortingpipes.block.JunctionBlock;
 import dev.sortingpipes.block.entity.PipeNodeBlockEntity;
 import java.util.List;
 import net.minecraft.core.Direction;
@@ -85,9 +85,9 @@ public final class PatternView implements Container {
 
 	/** The exit that pattern slot p stands for, or null if it isn't an exit right now. */
 	private Direction exit(int p, BlockState state) {
-		if (layout.mode() == FilterLayout.T) {
+		if (layout.mode() == FilterLayout.T || layout.junction()) {
 			Direction d = Direction.values()[layout.dir(p)];
-			return state.getBlock() instanceof TPieceBlock && TPieceBlock.armFlow(state, d) == Flow.OUT ? d : null;
+			return JunctionBlock.armFlow(state, d) == Flow.OUT ? d : null;
 		}
 		return state.getBlock() instanceof PipeBlock ? state.getValue(PipeBlock.OUT) : null;
 	}

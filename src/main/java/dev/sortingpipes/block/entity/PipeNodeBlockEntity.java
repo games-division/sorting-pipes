@@ -9,8 +9,8 @@ import dev.sortingpipes.block.ExtractorBlock;
 import dev.sortingpipes.block.Flow;
 import dev.sortingpipes.block.PipeBlock;
 import dev.sortingpipes.block.PipeStatus;
-import dev.sortingpipes.block.TPieceBlock;
-import dev.sortingpipes.block.TShape;
+import dev.sortingpipes.block.JunctionBlock;
+import dev.sortingpipes.block.ArmShape;
 import dev.sortingpipes.registry.ModBlockEntities;
 import java.util.ArrayList;
 import java.util.List;
@@ -156,8 +156,11 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		).apply(i, Entry::new));
 	}
 
-	/** Filters per arm slot (T: a, b, c; extractor: 0): up to 60 used (10 pages x 6), stored with a stride of 64. */
-	public static final int FILTER_ARMS = 3;
+	/**
+	 * Filters per arm slot (T: a, b, c; 4-way: a..d; star: down..east; extractor: 0): up to 60 used (10 pages x 6),
+	 * stored with a stride of 64 (saved by index, so a T piece's slots 0..191 are where they always were).
+	 */
+	public static final int FILTER_ARMS = 6;
 	private static final int PER_ARM = dev.sortingpipes.menu.FilterLayout.PER_ARM;
 	private static final int PER_PAGE = dev.sortingpipes.menu.FilterLayout.PER_PAGE;
 	private final ItemStack[] filters = new ItemStack[FILTER_ARMS * PER_ARM];
@@ -247,10 +250,10 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		setChanged();
 	}
 
-	/** After a T piece is rotated: arm slot i's filters move to slot map[i]. */
+	/** After a junction piece is rotated: arm slot i's filters move to slot map[i]. */
 	public void permuteArms(int[] map) {
 		ItemStack[] old = filters.clone();
-		for (int i = 0; i < 3; i++) {
+		for (int i = 0; i < map.length; i++) {
 			System.arraycopy(old, i * PER_ARM, filters, map[i] * PER_ARM, PER_ARM);
 		}
 		roundRobin = 0;
@@ -339,7 +342,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	private final List<Entry> entries = new ArrayList<>();
 	private long nextSeq;
 	private int stepTimer;
-	/** Round-robin position over a T's OUT arms. */
+	/** Round-robin position over a junction's OUT arms. */
 	private int roundRobin;
 
 	public PipeNodeBlockEntity(BlockPos pos, BlockState state) {
@@ -419,7 +422,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	private static void observeCrafters(ServerLevel level, BlockPos pos, BlockState state) {
 		for (Direction d : Direction.values()) {
 			boolean feeds = state.getBlock() instanceof PipeBlock ? state.getValue(PipeBlock.OUT) == d
-					: state.getBlock() instanceof TPieceBlock && TPieceBlock.armFlow(state, d) == Flow.OUT;
+					: state.getBlock() instanceof JunctionBlock && JunctionBlock.armFlow(state, d) == Flow.OUT;
 			if (feeds && level.getBlockEntity(pos.relative(d)) instanceof net.minecraft.world.level.block.entity.CrafterBlockEntity c) {
 				dev.sortingpipes.block.CrafterPatterns.record(c);
 			}
@@ -607,14 +610,15 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 			}
 			return deliver(level, pos, state.getValue(PipeBlock.OUT), stack);
 		}
-		if (state.getBlock() instanceof TPieceBlock) {
-			TShape shape = state.getValue(TPieceBlock.SHAPE);
+		if (state.getBlock() instanceof JunctionBlock) {
+			ArmShape shape = JunctionBlock.shapeOf(state);
+			int arms = shape.armCount();
 			// 1) OUT arms whose filter matches this item; 2) unfiltered OUT arms (overflow). A filtered arm that doesn't
-			// match never gets it. Within each group: round-robin in arm order (the 1/2 pips), skipping arms that are full.
+			// match never gets it. Within each group: round-robin in arm order (the 1..N pips), skipping arms that are full.
 			for (boolean filteredPass : new boolean[]{true, false}) {
-				for (int k = 0; k < 3; k++) {
-					int slot = (roundRobin + k) % 3;
-					if (state.getValue(TPieceBlock.FLOWS.get(slot)) != Flow.OUT) {
+				for (int k = 0; k < arms; k++) {
+					int slot = (roundRobin + k) % arms;
+					if (JunctionBlock.flow(state, slot) != Flow.OUT) {
 						continue;
 					}
 					boolean eligible = filteredPass ? hasFilter(slot) && matches(slot, stack) : !hasFilter(slot);
@@ -639,8 +643,8 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		if (n.getBlock() instanceof PipeBlock) {
 			return n.getValue(PipeBlock.IN) == back && level.getBlockEntity(npos) instanceof PipeNodeBlockEntity be && be.accept(stack);
 		}
-		if (n.getBlock() instanceof TPieceBlock) {
-			return TPieceBlock.armFlow(n, back) == Flow.IN && level.getBlockEntity(npos) instanceof PipeNodeBlockEntity be && be.accept(stack);
+		if (n.getBlock() instanceof JunctionBlock) {
+			return JunctionBlock.armFlow(n, back) == Flow.IN && level.getBlockEntity(npos) instanceof PipeNodeBlockEntity be && be.accept(stack);
 		}
 		if (dev.sortingpipes.block.PipeConnections.isFillSource(level, npos)) {
 			return deliverToFillSource(level, npos, n, stack);
@@ -758,7 +762,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		if (s.getBlock() instanceof PipeBlock) {
 			return s.getValue(PipeBlock.IN) == side;
 		}
-		return s.getBlock() instanceof TPieceBlock && TPieceBlock.armFlow(s, side) == Flow.IN;
+		return s.getBlock() instanceof JunctionBlock && JunctionBlock.armFlow(s, side) == Flow.IN;
 	}
 
 	/**

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "#": "minecraft:copper_ingot",
+    "P": "sorting_pipes:copper_pipe"
+  },
+  "pattern": [
+    " # ",
+    "#P#",
+    " # "
+  ],
+  "result": {
+    "id": "sorting_pipes:copper_star_piece",
+    "count": 1
+  }
+}

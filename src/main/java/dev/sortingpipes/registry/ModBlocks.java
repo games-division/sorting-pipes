@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
-/** Block and block-item registration: copper pipe, T piece, extractor and switchable extractor. */
+/** Block and block-item registration: copper pipe, T piece, 4-way piece, star piece, extractor and switchable extractor. */
 public final class ModBlocks {
 	private ModBlocks() {}
 
@@ -27,6 +27,12 @@ public final class ModBlocks {
 
 	public static final Block COPPER_T_PIECE = registerBlock("copper_t_piece", TPieceBlock::new, pipeProps());
 	public static final Item COPPER_T_PIECE_ITEM = registerBlockItem("copper_t_piece", COPPER_T_PIECE);
+
+	public static final Block COPPER_CROSS_PIECE = registerBlock("copper_cross_piece", dev.sortingpipes.block.CrossPieceBlock::new, pipeProps());
+	public static final Item COPPER_CROSS_PIECE_ITEM = registerBlockItem("copper_cross_piece", COPPER_CROSS_PIECE);
+
+	public static final Block COPPER_STAR_PIECE = registerBlock("copper_star_piece", dev.sortingpipes.block.StarPieceBlock::new, pipeProps());
+	public static final Item COPPER_STAR_PIECE_ITEM = registerBlockItem("copper_star_piece", COPPER_STAR_PIECE);
 
 	public static final Block COPPER_EXTRACTOR = registerBlock("copper_extractor", ExtractorBlock::new, pipeProps());
 	public static final Item COPPER_EXTRACTOR_ITEM = registerBlockItem("copper_extractor", COPPER_EXTRACTOR);

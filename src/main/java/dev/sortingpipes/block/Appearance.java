@@ -31,7 +31,7 @@ public record Appearance(List<Part> parts, int stage) {
 				"copper_pipe_hopper_socket", "copper_pipe_hopper_offset", "copper_pipe_hopper_spout",
 				"copper_extractor_funnel", "copper_t_hub", "copper_t_hub_conflict", "copper_t_hub_jammed", "copper_t_hub_closed", "copper_t_arm_in",
 				"copper_extractor_switch_on", "copper_extractor_switch_off"));
-		for (int n = 1; n <= 3; n++) {
+		for (int n = 1; n <= 6; n++) { // exit number (pips) 1..6: T piece up to 3, 4-way up to 4, star up to 6
 			for (String look : List.of("ok", "conflict", "filtered")) { // jams and closed show on the hub
 				m.add("copper_t_arm_out" + n + "_" + look);
 			}
@@ -46,8 +46,8 @@ public record Appearance(List<Part> parts, int stage) {
 
 	/** Status shown to the player: conflict (derived from neighbours) wins over the block entity's ok/jammed/closed. */
 	public static PipeStatus status(BlockGetter level, BlockPos pos, BlockState state) {
-		boolean conflict = state.getBlock() instanceof TPieceBlock
-				? TPieceBlock.hasConflict(level, pos, state)
+		boolean conflict = state.getBlock() instanceof JunctionBlock
+				? JunctionBlock.hasConflict(level, pos, state)
 				: state.getBlock() instanceof PipeBlock && PipeBlock.hasConflict(level, pos, state);
 		return conflict ? PipeStatus.CONFLICT : data(level, pos).status();
 	}
@@ -56,8 +56,8 @@ public record Appearance(List<Part> parts, int stage) {
 		PipeNodeBlockEntity.RenderData data = data(level, pos);
 		PipeStatus status = status(level, pos, state);
 		List<Part> parts = new ArrayList<>(8);
-		if (state.getBlock() instanceof TPieceBlock) {
-			TShape shape = state.getValue(TPieceBlock.SHAPE);
+		if (state.getBlock() instanceof JunctionBlock) {
+			ArmShape shape = JunctionBlock.shapeOf(state);
 			// Conflict, jam and closed show on the hub (red / amber / grey); jam and closed keep the exits' own pips
 			// (green, or blue = filtered), so the filter marks stay visible.
 			parts.add(new Part(switch (status) {
@@ -67,13 +67,13 @@ public record Appearance(List<Part> parts, int stage) {
 				default -> "copper_t_hub";
 			}, null));
 			int outs = 0;
-			for (int i = 0; i < 3; i++) {
+			for (int i = 0; i < shape.armCount(); i++) {
 				Direction d = shape.slot(i);
-				if (state.getValue(TPieceBlock.FLOWS.get(i)) == Flow.IN) {
+				if (JunctionBlock.flow(state, i) == Flow.IN) {
 					parts.add(new Part("copper_t_arm_in", d));
 					endCap(level, pos, d, false, parts);
 				} else {
-					outs++; // pips: this is exit number 1, 2 or 3 (round-robin order)
+					outs++; // pips: this is exit number 1, 2, 3... (round-robin order)
 					String look = status == PipeStatus.CONFLICT ? "conflict"
 							: (data.filterMask() & (1 << i)) != 0 ? "filtered" : "ok";
 					parts.add(new Part("copper_t_arm_out" + outs + "_" + look, d));

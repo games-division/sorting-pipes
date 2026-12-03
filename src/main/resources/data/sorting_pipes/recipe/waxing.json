@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_transmute",
   "category": "redstone",
   "group": "sorting_pipes_waxing",
-  "input": ["sorting_pipes:copper_pipe", "sorting_pipes:copper_t_piece", "sorting_pipes:copper_extractor", "sorting_pipes:copper_switchable_extractor"],
+  "input": ["sorting_pipes:copper_pipe", "sorting_pipes:copper_t_piece", "sorting_pipes:copper_cross_piece", "sorting_pipes:copper_star_piece", "sorting_pipes:copper_extractor", "sorting_pipes:copper_switchable_extractor"],
   "material": "minecraft:honeycomb",
   "result": { "components": { "sorting_pipes:waxed": {} } }
 }

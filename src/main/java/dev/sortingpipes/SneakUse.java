@@ -5,7 +5,7 @@ package dev.sortingpipes;
 
 import dev.sortingpipes.block.ExtractorBlock;
 import dev.sortingpipes.block.PipeBlock;
-import dev.sortingpipes.block.TPieceBlock;
+import dev.sortingpipes.block.JunctionBlock;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -58,12 +58,12 @@ public final class SneakUse {
 			BlockState state = level.getBlockState(hit.getBlockPos());
 			if (!player.isSecondaryUseActive()) {
 				if (player.getMainHandItem().isEmpty()
-						|| !(state.getBlock() instanceof PipeBlock || state.getBlock() instanceof TPieceBlock)) {
+						|| !(state.getBlock() instanceof PipeBlock || state.getBlock() instanceof JunctionBlock)) {
 					return InteractionResult.PASS; // empty hand: vanilla calls the block's own action
 				}
 				return state.useWithoutItem(level, player, hit); // neutral item: as if the hand were empty
 			}
-			if (state.getBlock() instanceof TPieceBlock t) {
+			if (state.getBlock() instanceof JunctionBlock t) {
 				if (!level.isClientSide()) {
 					t.openFilters(level, hit.getBlockPos(), state, player);
 				}

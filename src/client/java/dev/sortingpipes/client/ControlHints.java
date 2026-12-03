@@ -23,6 +23,8 @@ public final class ControlHints {
 		Map<Item, String> keys = Map.of(
 				ModBlocks.COPPER_PIPE_ITEM, "copper_pipe",
 				ModBlocks.COPPER_T_PIECE_ITEM, "copper_t_piece",
+				ModBlocks.COPPER_CROSS_PIECE_ITEM, "copper_cross_piece",
+				ModBlocks.COPPER_STAR_PIECE_ITEM, "copper_star_piece",
 				ModBlocks.COPPER_EXTRACTOR_ITEM, "copper_extractor",
 				ModBlocks.COPPER_SWITCHABLE_EXTRACTOR_ITEM, "copper_switchable_extractor",
 				ModItems.COPPER_WRENCH, "copper_wrench");

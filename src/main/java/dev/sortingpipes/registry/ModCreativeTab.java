@@ -27,6 +27,8 @@ public final class ModCreativeTab {
 				.displayItems((params, output) -> {
 					output.accept(ModBlocks.COPPER_PIPE_ITEM);
 					output.accept(ModBlocks.COPPER_T_PIECE_ITEM);
+					output.accept(ModBlocks.COPPER_CROSS_PIECE_ITEM);
+					output.accept(ModBlocks.COPPER_STAR_PIECE_ITEM);
 					output.accept(ModBlocks.COPPER_EXTRACTOR_ITEM);
 					output.accept(ModBlocks.COPPER_SWITCHABLE_EXTRACTOR_ITEM);
 					output.accept(ModItems.COPPER_WRENCH);

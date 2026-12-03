@@ -122,7 +122,7 @@ def t_arm(tex):
     return [{"from": [5, 5, 0], "to": [11, 11, 4], "faces": tube_faces(tex, 2, 6)}]
 
 dump("models/block/copper_t_arm_in.json", {"textures": {**TEX, "side": f"{NS}:block/pipe_side"}, "elements": t_arm("#side")})
-for n in (1, 2, 3):
+for n in range(1, 7):  # exit number 1..6 (T piece up to 3, 4-way up to 4, star up to 6)
     for status in ("ok", "conflict", "filtered"):  # jams and closed show on the hub, not the pips
         dump(f"models/block/copper_t_arm_out{n}_{status}.json",
              {"textures": {**TEX, "arrow": f"{NS}:block/t_arm_pips{n}_{status}"}, "elements": t_arm("#arrow")})
@@ -161,6 +161,28 @@ inv = {
 }
 dump("models/block/copper_t_piece_inventory.json", inv)
 item_def("copper_t_piece", "copper_t_piece_inventory")
+
+# --- 4-way and star pieces (0.10.0): the T's parts (hub, arms with pips 1..6), drawn per arm at render time ----------
+dump("blockstates/copper_cross_piece.json", {"variants": {"": {"fabric:type": f"{NS}:pipe_node"}}})
+dump("blockstates/copper_star_piece.json", {"variants": {"": {"fabric:type": f"{NS}:pipe_node"}}})
+
+def vertical_arm(up):
+    """An inventory arm pointing up (or down) with its flange: the tube's shading runs across, like the others."""
+    y0, y1 = (12, 16) if up else (0, 4)
+    side = {"texture": "#side", "uv": [5, 0, 11, 4]}
+    tube = {"from": [5, y0, 5], "to": [11, y1, 11], "faces": {f: dict(side) for f in ("north", "south", "east", "west")}}
+    r0, r1 = (14, 16) if up else (0, 2)
+    rim_faces = {f: {"texture": "#rim"} for f in ("north", "south", "east", "west", "up", "down")}
+    rim_faces["up" if up else "down"] = {"texture": "#end", "uv": [4, 4, 12, 12]}
+    return [tube, {"from": [4, r0, 4], "to": [12, r1, 12], "faces": rim_faces}]
+
+flat_arms = arms_n + [rotate_y180(e) for e in arms_n] + [rotate_y90(e) for e in arms_n] + [rotate_y90(rotate_y180(e)) for e in arms_n]
+inv_cross = {**inv, "elements": [{"from": [4, 4, 4], "to": [12, 12, 12], "faces": hub_faces}] + flat_arms}
+dump("models/block/copper_cross_piece_inventory.json", inv_cross)
+item_def("copper_cross_piece", "copper_cross_piece_inventory")
+inv_star = {**inv, "elements": inv_cross["elements"] + vertical_arm(True) + vertical_arm(False)}
+dump("models/block/copper_star_piece_inventory.json", inv_star)
+item_def("copper_star_piece", "copper_star_piece_inventory")
 # --- Extractor: funnel on the IN side (towards the container) + a pipe OUT arm ---------------------
 def funnel_elements():
     rimf = {f: {"texture": "#rim"} for f in ("up", "down", "east", "west", "south")}

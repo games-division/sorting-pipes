@@ -86,7 +86,7 @@ public class PipeBlock extends Block implements EntityBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-		return Shapes.or(CORE, TPieceBlock.armShape(state.getValue(IN)), TPieceBlock.armShape(state.getValue(OUT)));
+		return Shapes.or(CORE, JunctionBlock.armShape(state.getValue(IN)), JunctionBlock.armShape(state.getValue(OUT)));
 	}
 
 	// ---- helpers -------------------------------------------------------------------------------
@@ -178,8 +178,8 @@ public class PipeBlock extends Block implements EntityBlock {
 			if (bendableEnd(level, npos, back, IN) == IN) {
 				return new Flow[]{Flow.OUT};  // its loose IN bends to take from us
 			}
-		} else if (n.getBlock() instanceof TPieceBlock) {
-			Flow arm = TPieceBlock.armFlow(n, back);
+		} else if (n.getBlock() instanceof JunctionBlock) {
+			Flow arm = JunctionBlock.armFlow(n, back);
 			if (arm != null) {
 				return new Flow[]{arm.flipped()};
 			}
@@ -212,12 +212,12 @@ public class PipeBlock extends Block implements EntityBlock {
 			EnumProperty<Direction> wanted = mine == Flow.IN ? OUT : IN; // the end of theirs that would meet ours
 			return bendableEnd(level, npos, back, wanted) == wanted ? 2 : 0;
 		}
-		if (n.getBlock() instanceof TPieceBlock) {
-			Flow arm = TPieceBlock.armFlow(n, back);
+		if (n.getBlock() instanceof JunctionBlock) {
+			Flow arm = JunctionBlock.armFlow(n, back);
 			if (arm != null) {
 				return arm != mine ? 3 : -3;
 			}
-			return TPieceBlock.canTurnToward(level, npos) ? 1 : 0;
+			return JunctionBlock.canTurnToward(level, npos) ? 1 : 0;
 		}
 		if (PipeConnections.hopperFeeds(level, pos, side)) {
 			return mine == Flow.IN ? 3 : 0; // a hopper pointing at us feeds an IN end; an OUT end there gets nothing
@@ -258,8 +258,8 @@ public class PipeBlock extends Block implements EntityBlock {
 				if (endFacing(n, back) == want || bendableEnd(level, npos, back, want) == want) {
 					return d;
 				}
-			} else if (n.getBlock() instanceof TPieceBlock) {
-				Flow arm = TPieceBlock.armFlow(n, back);
+			} else if (n.getBlock() instanceof JunctionBlock) {
+				Flow arm = JunctionBlock.armFlow(n, back);
 				if (arm == (forOutlet ? Flow.IN : Flow.OUT)) {
 					return d;
 				}
@@ -267,8 +267,8 @@ public class PipeBlock extends Block implements EntityBlock {
 		}
 		// Second choice: a T beside us that has no arm here yet but isn't locked, so it can turn one to us.
 		for (Direction d : Direction.values()) {
-			if (d != used && TPieceBlock.canTurnToward(level, pos.relative(d))
-					&& TPieceBlock.armFlow(level.getBlockState(pos.relative(d)), d.getOpposite()) == null) {
+			if (d != used && JunctionBlock.canTurnToward(level, pos.relative(d))
+					&& JunctionBlock.armFlow(level.getBlockState(pos.relative(d)), d.getOpposite()) == null) {
 				return d;
 			}
 		}
@@ -288,8 +288,8 @@ public class PipeBlock extends Block implements EntityBlock {
 			if (n.getBlock() instanceof PipeBlock) {
 				if (n.getValue(OUT) == back) wants = Flow.IN;
 				else if (n.getValue(IN) == back) wants = Flow.OUT;
-			} else if (n.getBlock() instanceof TPieceBlock) {
-				Flow arm = TPieceBlock.armFlow(n, back);
+			} else if (n.getBlock() instanceof JunctionBlock) {
+				Flow arm = JunctionBlock.armFlow(n, back);
 				if (arm != null) wants = arm.flipped();
 			}
 			if (wants != null) {
@@ -431,14 +431,14 @@ public class PipeBlock extends Block implements EntityBlock {
 					&& (end == IN || !ExtractorBlock.acceptsFeed(level, npos, n, side.getOpposite()))) {
 				return true; // an extractor's side only takes a feed (and only one)
 			}
-			Flow arm = n.getBlock() instanceof TPieceBlock ? TPieceBlock.armFlow(n, side.getOpposite()) : null;
+			Flow arm = n.getBlock() instanceof JunctionBlock ? JunctionBlock.armFlow(n, side.getOpposite()) : null;
 			if ((end == OUT && arm == Flow.OUT) || (end == IN && arm == Flow.IN)) {
 				return true; // both pushing, or both pulling
 			}
-			if (end == OUT && arm == Flow.IN && !TPieceBlock.anyArm(n, Flow.OUT)) {
+			if (end == OUT && arm == Flow.IN && !JunctionBlock.anyArm(n, Flow.OUT)) {
 				return true; // we feed a T that has no way out (blocked)
 			}
-			if (end == IN && arm == Flow.OUT && !TPieceBlock.anyArm(n, Flow.IN)) {
+			if (end == IN && arm == Flow.OUT && !JunctionBlock.anyArm(n, Flow.IN)) {
 				return true; // we take from a T that nothing feeds
 			}
 		}

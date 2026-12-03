@@ -9,7 +9,7 @@ Mod id: `sorting_pipes`; slug `sorting-pipes` (both free on Modrinth on 2026-11-
 - A copper-themed item-transport and sorting system that feels like vanilla Minecraft.
 - **Working out how your network behaves is part of the game.** Directional, loopable networks that can clog make routing a puzzle the player solves.
 - **Compact builds.** Pipes can run past containers without connecting to them.
-- **Few items, one way of interacting.** v1 has **three items** (pipe, T piece, extractor; 0.9.3 adds the switchable extractor, an extractor variant), and every section's menu follows the same pattern.
+- **Few items, one way of interacting.** v1 has **three items** (pipe, T piece, extractor; 0.9.3 adds the switchable extractor, an extractor variant; 0.10.0 adds the 4-way and star pieces, bigger T pieces), and every section's menu follows the same pattern.
 
 ## 2. Delivery (decided)
 
@@ -23,6 +23,8 @@ Mod id: `sorting_pipes`; slug `sorting-pipes` (both free on Modrinth on 2026-11-
 |---|---|
 | **Pipe** (straight **or bend**) | **Two ends: one *in*, one *out*,** on any two faces. Opposite ends make a straight pipe; adjacent ends make a bend. **Placing a pipe against the free end of another pipe bends that end round to meet it**, and the new pipe continues the flow. Pipes with both ends connected never change, and parallel lines stay separate. **Right-click (empty hand) reverses** in and out. With redstone in its upgrade slot, it works as a **valve**. |
 | **T piece** | One part for joins, splits and container taps. Whether it acts as a bend, T or Y depends on its orientation and the flow directions of the pipes connected to it. Its **outgoing branches can filter** (§5).<br>**Automatic orientation** (like vanilla fences and redstone): while it has **fewer than 3 connections**, it re-orients to connect to pipes or containers placed next to it. **Once it has 3, it locks.** Ties are broken by the face the player clicked when placing it. To re-route a locked T, break it and place it again. <br>**Wrench** (owner, 2026-11-30): each click on a face steps the T through **all 20 shapes** in a fixed cycle for that face's axis (sneak: backwards). Seen down the axis: the 4 **flat** Ts across it, then the 6 with an arm on the axis's **positive** end (4 **corners** going round, then 2 straight), then the 4 with the **run along the axis**, then the 6 with an arm on the **negative** end. Arms that stay keep their flow and filters; a moved arm takes its own along. A wrenched T no longer auto-orients. |
+| **4-Way Piece** (`copper_cross_piece`; owner, 2026-12-03; 0.10.0) | A T piece with **four arms** on any 4 of the 6 faces: a **flat cross** (the two faces without an arm are opposite: 3 shapes) or a **3D shape** (the two missing faces are adjacent: 12 shapes), 15 in all. Everything else is the T piece's: each arm IN or OUT (right-click flips the arm nearest the click), exits take turns (**1-4 pips**), per-exit filters with filtered exits first, hub status marks, redstone slot, contents row, crafter feeding and pattern tiles, oxidation and waxing. **Adapts like the T**: a new one starts as the flat cross containing the clicked face's axis and the player's look (the T's run + branch, plus the arm opposite the branch), then takes the shape that joins the most neighbouring pipes, T/4-way pieces and containers (ties keep that start); each arm takes its flow from what it joins. While fewer than 4 arms are joined it turns to meet new neighbours; **with 4 it locks**. **Wrench:** each click steps it through **all 15 shapes** in a fixed cycle for the clicked face's axis (sneak: backwards). Seen down the axis, with the ring r0..r3 as for the T: the flat cross in the ring; the 4 with an arm on the axis's positive end and one ring arm missing (going round); the 2 flat crosses containing the axis; the 4 with both axis arms and two neighbouring ring arms missing (going round); the 4 with an arm on the negative end and one ring arm missing. Arms that stay keep their flow and filters; a moved arm takes its own along; a wrenched one stays put. Slots (exit order) are the arms in the order down, up, north, south, west, east. |
+| **Star Piece** (`copper_star_piece`; owner, 2026-12-03; 0.10.0) | A hub with **an arm on every face** (6). One shape, so it never turns and the wrench has nothing to do (it says so); otherwise it behaves exactly like the T and 4-way pieces (flip arms, exits take turns with **1-5 pips** (6 if every arm is OUT, which is a conflict), filters, redstone, crafters, oxidation, waxing). Exit order: down, up, north, south, west, east. |
 | **Extractor** | Pulls items from an attached container into the network. It has a **filter** (it only extracts matching items, or everything if the filter is empty), **oxidises** and **slows** like the pipes, and accepts redstone in its upgrade slot. **Right-click reverses it**, but **only its links to other extractors** (owner, 2026-12-03; 0.9.3): in a connected line, an extractor fed by another extractor sends its exit back that way, and one with no feed sends its exit to the opposite side (never onto the funnel). **Links to pipes and T pieces are kept**: an extractor whose exit goes into a pipe/T, or that a pipe/T feeds, keeps its exit. That can leave one break in the line (an extractor no longer passing on to the next), which the player turns with the wrench: a smaller fix than re-joining an accidentally reversed pipe link. A lone extractor joined to a pipe doesn't change (it says so). **The wrench steps its exit** round the non-funnel sides. |
 | **Switchable Extractor** (owner, 2026-12-03; 0.9.3) | An extractor with a small **on/off switch** (a lever) on its body; everything else is the extractor's (filter, upgrade slot, contents row, oxidation and waxing, reversing, wrench). **Switched off, it neither pulls nor passes items on** and shows the grey closed status. It combines with redstone: items move only when it's **switched on and** the redstone rule allows (with dust in its slot: powered = open). Interaction (proposed, 0.9.3): **right-click the switch** toggles it (lever click, the lever flips, knob green = on / grey = off); right-click elsewhere does what an extractor does (reverse), sneak + right-click opens its menu. The switch sits on the first free side of the core (up, north, east, south, west, down; not the funnel, exit or feed), worked out at render time. |
 
@@ -41,6 +43,7 @@ Mod id: `sorting_pipes`; slug `sorting-pipes` (both free on Modrinth on 2026-11-
 - **A pipe section offers items to every container it's connected to.** "Connected" is explicit: a T branch or a pipe pointing *into* a container. Passing by isn't enough.
 - **T with one input and two outputs (split):** items alternate between the outputs **round-robin**. A branch filter only lets matching items take that branch; items that don't match go to the other branch.
 - **T with two inputs and one output (join):** merges flows. **Joins can't filter.** The flow direction decides whether a T is a split or a join.
+- **4-way and star pieces** (0.10.0) follow the same rules with more arms: any mix of IN and OUT arms; items leave through the OUT arms **round-robin** in arm order (exit 1, 2, 3...), arms whose filter matches first, then unfiltered arms; a filtered arm never takes a non-matching item. They need at least one IN and one OUT arm (otherwise red).
 - **Container acceptance:** a container behind a **filtered** branch only gets matching items. A container with **no filter accepts anything**, so it works as natural overflow.
 - **Hoppers** (0.9.4). A hopper is a container, so pipes, T pieces and extractors work with it as with a chest:
   - **A hopper whose spout points at a piece pushes into it**, at hopper pace, but only through an **IN end** (pipe IN end, T IN arm, extractor funnel): a pipe only takes items in through its IN end. Pointing at an OUT end, the hopper keeps its items. Worked before 0.9.4 (tested: hopper down and sideways into a pipe, down into a T's IN arm, sideways into a T's IN arm).
@@ -59,6 +62,7 @@ Every pipe, T piece and extractor has a small menu, with the same pattern everyw
 - Later upgrades could use the same slot (ideas only: speed, a counter or comparator output).
 - **Contents row** (owner, 2026-12-01; 0.9.2): every menu (pipe, T piece, extractor) shows the up to 4 items in that section, oldest first. You can **take them out** (click, or shift-click into your inventory) to clear a jam, but **not put items in**: the pipe decides what enters, so filters and capacity always hold. The "glass window" on the pipe model is a possible later visual.
 
+- **4-way and star menu** (0.10.0): 200 x 212, the same size class as the T menu (222). On the left a **hub diagram**: the copper hub holds the redstone slot, and each arm is a small tab drawn where it points (up, down, west, east; north and south as diagonals going into / out of the screen, like an axis gizmo). Tabs show the exit number (copper) or "in" (grey); a blue edge marks a filtered exit, a gold corner an exit into a crafter, a white outline the selected arm; hovering names the arm ("North · exit 2"). **Clicking a tab shows that arm** on the right: its name, its 3x2 filter grid with page buttons, and its crafter pattern tile (right of the pager); an IN arm shows "Items come in here, so it has no filter". The menu opens on the first exit. One arm at a time keeps the panel inside the default GUI scale for up to 6 arms (all grids at once would need ~270 px). Contents row and inventory as everywhere. Slot ids: ghosts (arms x 6), upgrade, inventory, contents, pattern tiles, as for the T.
 - **Crafter pattern tile** (owner, 2026-12-03; 0.9.5): every exit that feeds a crafter (each OUT arm of a T piece on its own, a pipe's exit, an extractor's exit) shows a **copper-framed display tile** with what that crafter's remembered pattern makes (3 glass in a V: a glass bottle x3; planks + sticks: a wooden axe), so the player can see the pipe has picked up the pattern. Hovering shows the item's tooltip, "Crafter pattern" and the pattern (each item with a letter and count, then the 3x3 grid in those letters). **No pattern yet:** the tile shows a grey question mark and explains "fill every unlocked slot of the crafter by hand once" (changing the recipe needs the grid completely refilled). **A pattern that makes nothing:** a red ring-and-slash mark (drawn by the mod) and "doesn't make anything". The result is worked out on the server (recipe manager, as the crafter does) and synced, so it updates while the menu is open. Display only: it can't be taken from, placed into or shift-clicked into, and it's hidden on exits that don't feed a crafter. Placement: T piece: under the outer end of the left / right arm's grid, and left of the branch's grid (its page buttons are on the right); extractor: right of its grid and page buttons, mirroring the upgrade slot; pipe: on the drawn run, on the exit side of the upgrade slot. Its slots come after the contents row, so no earlier slot id moves. No "forget pattern" action yet (not wanted).
 
 **Opening it:** **sneak + right-click**. A plain **right-click flips direction**.
@@ -70,13 +74,13 @@ Every pipe, T piece and extractor has a small menu, with the same pattern everyw
 
 | Arrow colour | Meaning |
 |---|---|
-| Green | Flowing normally (pipes: one dot near the exit; T out-arms: **1 or 2 pips = round-robin order**, arm 1 gets the first item) |
+| Green | Flowing normally (pipes: one dot near the exit; T / 4-way / star out-arms: **pips = round-robin order**, arm 1 gets the first item; 1-3 are small bars, 4-6 (0.10.0) single dots in a zigzag) |
 | **Blue** | **Filtered** exit (owner, 2026-11-29); arrives with filters in 0.5.0 |
 | **Amber/orange** | **Section full (jammed).** Every jammed section turns amber. |
 | **Red** | **Direction conflict** with a connected pipe |
 | Grey | **Closed** (redstone-gated piece without power, or a switchable extractor switched off) |
 
-- **T pieces show amber (jammed) and grey (closed) as a mark on the hub**, not on the exit pips, so the exits keep their green / blue (filtered) pips and the filter marks stay visible (owner, 2026-12-01; 0.8.8 / 0.8.9). Red conflict marks both the hub and the pips. Plain pipes and extractors show every status on their exit dot.
+- **T, 4-way and star pieces show amber (jammed) and grey (closed) as a mark on the hub**, not on the exit pips, so the exits keep their green / blue (filtered) pips and the filter marks stay visible (owner, 2026-12-01; 0.8.8 / 0.8.9). Red conflict marks both the hub and the pips. Plain pipes and extractors show every status on their exit dot.
 
 - **Smoke puffs** appear **only at the front of a jam**: on a jammed section whose next section downstream *isn't* jammed. That points the player to where the blockage starts.
 - All indicators are texture or model swaps, so the Polymer companion can show them too.
@@ -94,7 +98,7 @@ Pipes and extractors **oxidise over time** through vanilla copper's 4 stages. Ea
 
 - **Honeycomb waxes** a section so it stops ageing. **An axe scrapes** it back a stage, as vanilla copper does.
 - **Items remember their copper state** (owner, 2026-11-30), as vanilla copper does: a broken section drops as e.g. "Waxed Exposed Copper Pipe" and places back at that stage. Fresh pieces carry nothing extra, so they stack with crafted ones.
-- **Waxing by crafting** (owner, 2026-12-01; 0.9.0): pipe, T piece or extractor + honeycomb in a crafting grid or **crafter** gives the waxed version, keeping its copper stage, as vanilla waxed copper is crafted. One `minecraft:crafting_transmute` recipe (keeps the input item and its components, adds `sorting_pipes:waxed`); an already-waxed piece doesn't match.
+- **Waxing by crafting** (owner, 2026-12-01; 0.9.0): pipe, T piece, 4-way, star or extractor + honeycomb in a crafting grid or **crafter** gives the waxed version, keeping its copper stage, as vanilla waxed copper is crafted. One `minecraft:crafting_transmute` recipe (keeps the input item and its components, adds `sorting_pipes:waxed`); an already-waxed piece doesn't match.
 
 ## 8. Recipes (decided)
 
@@ -102,6 +106,8 @@ Pipes and extractors **oxidise over time** through vanilla copper's 4 stages. Ea
 |---|---|---|
 | Pipe | 3 copper ingots in a horizontal row | **4** (decided) |
 | T piece | 4 copper ingots in a T shape (`###` over a stem under the middle) (owner, 2026-12-01; 0.9.1) | **2** (decided) |
+| 4-Way Piece | 5 copper ingots in a cross (` # ` / `###` / ` # `) (owner, 2026-12-03; "copper" read as ingots, as for the T) | 1 (proposed, 0.10.0) |
+| Star Piece | the same cross with a pipe in the centre (` # ` / `#P#` / ` # `) (owner, 2026-12-03) | 1 (proposed, 0.10.0) |
 | Extractor | pipe on top of a hopper | 1 (decided) |
 | Switchable Extractor | lever on top of a pipe on top of a hopper (one column, shaped) (proposed, 0.9.3) | 1 |
 | Waxed piece | any piece + honeycomb (crafting_transmute, also in a crafter; the switchable extractor too) | 1 |
@@ -110,7 +116,7 @@ Pipes and extractors **oxidise over time** through vanilla copper's 4 stages. Ea
 
 - **Automatic junctions** (owner, 2026-11-29: "probably where we want to get to"): pipes join into T and cross shapes when placed next to each other, replacing the separate T piece. Open problems: how filters and the menu work on auto-junctions, and how to **run a pipe past a chest or barrel without connecting**. That's probably the **plumber's spanner**, to toggle a connection. v1 keeps the separate T piece and no automatic joining.
 
-- **Multi-branch pieces:** for example down, left and straight through in one piece (a cross or 4-way junction).
+- ~~**Multi-branch pieces**~~: done in 0.10.0 (4-way and star pieces, section 3).
 - **Item frames as filter remote controls** (§3).
 - More upgrade-slot upgrades (§5).
 
@@ -137,8 +143,15 @@ Measured in-game: the T piece had **24,576** block states, the extractor 8,064 a
 vanilla's 35,723). Cause: every visual detail (flanges, filter pips, status, feed arm) was a block state property, and
 properties multiply. Owner's decision: **greatly reduce the use of states**, and design this way from now on.
 
-- **Block states = identity only.** Pipe and extractor: IN + OUT. T piece: orientation (12) + the three arm flows.
-  Target: well under ~100–200 states per block; count the total before adding any property.
+- **Block states = identity only.** Pipe and extractor: IN + OUT. T piece: orientation (20) + the three arm flows
+  (160 states). 4-way (0.10.0): shape (15) + four arm flows (a..d) = **240**; star: six arm flows named after their
+  faces, no shape = **64**. Target: well under ~100–200 states per block; count the total before adding any property.
+  The 4-way is a little over: shape + one flow per arm is the minimum identity (flows decide neighbours' placement and
+  conflicts, so they stay in the state like the T's); 240 is still small (vanilla redstone wire has 1,296).
+- **Junction code is shared** (0.10.0): `JunctionBlock` holds the placement, adaptation, conflict, wrench, menu and
+  status logic for N arms; `TPieceBlock` / `CrossPieceBlock` / `StarPieceBlock` only list their shapes (`ArmShape`:
+  `TShape`, `CrossShape`, the star's one). The T's states, slots, filter storage (stride 64 per arm, now 6 arms) and
+  menu slot ids are unchanged, so worlds saved by 0.9.x load as they were (tested with a 0.9.5 world).
 - **Block entity = data and fast-changing status** (synced to clients): items, filters, upgrade, wrenched flag,
   status (ok / jammed / closed), oxidation stage, waxed, the switchable extractor's on/off.
 - **Appearance is derived, not stored:** flanges, feed arm, conflict (from neighbours) and filter pips / status colour /

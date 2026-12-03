@@ -32,8 +32,8 @@ public final class PipeConnections {
 			Direction back = side.getOpposite();
 			return n.getValue(PipeBlock.IN) == back || n.getValue(PipeBlock.OUT) == back;
 		}
-		if (n.getBlock() instanceof TPieceBlock) {
-			return TPieceBlock.hasArm(n, side.getOpposite());
+		if (n.getBlock() instanceof JunctionBlock) {
+			return JunctionBlock.hasArm(n, side.getOpposite());
 		}
 		return isContainer(level, npos, side.getOpposite());
 	}
@@ -58,7 +58,7 @@ public final class PipeConnections {
 	/** Joined to another pipe or T piece through {@code side} (a pipe-to-pipe joint: no flange drawn). */
 	public static boolean joinedToPipe(BlockGetter level, BlockPos pos, Direction side) {
 		BlockState n = level.getBlockState(pos.relative(side));
-		return (n.getBlock() instanceof PipeBlock || n.getBlock() instanceof TPieceBlock) && canConnect(level, pos, side);
+		return (n.getBlock() instanceof PipeBlock || n.getBlock() instanceof JunctionBlock) && canConnect(level, pos, side);
 	}
 
 	/**

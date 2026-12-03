@@ -5,7 +5,7 @@ package dev.sortingpipes.item;
 
 import dev.sortingpipes.block.ExtractorBlock;
 import dev.sortingpipes.block.PipeBlock;
-import dev.sortingpipes.block.TPieceBlock;
+import dev.sortingpipes.block.JunctionBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
@@ -17,9 +17,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Plumber's wrench: right-click a pipe or T piece to step it through its shapes for the axis of the clicked face
- * (see PipeBlock#rotate, TPieceBlock#rotate), or an extractor to move its exit round (ExtractorBlock#moveExit); sneak
- * to step the other way. A wrenched T piece keeps the shape you give it.
+ * Plumber's wrench: right-click a pipe, T piece or 4-way piece to step it through its shapes for the axis of the clicked face
+ * (see PipeBlock#rotate, JunctionBlock#rotate), or an extractor to move its exit round (ExtractorBlock#moveExit); sneak
+ * to step the other way. A wrenched T or 4-way piece keeps the shape you give it.
  */
 public class WrenchItem extends Item {
 	public WrenchItem(Properties props) {
@@ -40,10 +40,13 @@ public class WrenchItem extends Item {
 			}
 			return InteractionResult.SUCCESS;
 		}
-		if (state.getBlock() instanceof TPieceBlock t) {
+		if (state.getBlock() instanceof JunctionBlock t) {
 			if (!level.isClientSide()) {
-				t.rotate(level, pos, state, axis, clockwise);
-				level.playSound(null, pos, SoundEvents.COPPER_BULB_TURN_OFF, SoundSource.BLOCKS, 0.7f, 1.4f);
+				if (t.rotate(level, pos, state, axis, clockwise)) {
+					level.playSound(null, pos, SoundEvents.COPPER_BULB_TURN_OFF, SoundSource.BLOCKS, 0.7f, 1.4f);
+				} else if (ctx.getPlayer() != null) { // the star: an arm on every face, nothing to turn
+					ctx.getPlayer().sendOverlayMessage(net.minecraft.network.chat.Component.translatable("sorting_pipes.status.wrench_star"));
+				}
 			}
 			return InteractionResult.SUCCESS;
 		}

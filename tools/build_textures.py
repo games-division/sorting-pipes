@@ -129,9 +129,14 @@ def arm_side(arrow):
     return px
 
 def t_arm_pips(n, colour):
-    """T out-arm texture with n pips (1, 2 or 3) on rows 4-5: visible on the arm even under a flange."""
+    """Junction out-arm texture with n pips on rows 4-5 (visible on the arm even under a flange). 1-3: 2 px tall
+    bars; 4-6 (4-way and star exits, 0.10.0): n single-pixel dots in a zigzag across the tube (rows 4 and 5)."""
     px = tube_side()
     fill = colour[0]
+    if n >= 4:
+        for k in range(n):
+            px[4 + k % 2][5 + (6 - n) // 2 + k] = fill
+        return px
     cols = {1: [(7, 8)], 2: [(5, 6), (9, 10)], 3: [(5, 5), (7, 8), (10, 10)]}[n]
     for x0, x1 in cols:
         for y in (4, 5):
@@ -156,7 +161,7 @@ write_png(f"{out}/pipe_arm_conflict.png", arm_side(RED))
 write_png(f"{out}/pipe_arm_jammed.png", arm_side(AMBER))
 write_png(f"{out}/pipe_arm_filtered.png", arm_side(BLUE))
 write_png(f"{out}/pipe_arm_closed.png", arm_side(GREY))
-for n in (1, 2, 3):
+for n in (1, 2, 3, 4, 5, 6):
     for name, col in (("ok", GREEN), ("jammed", AMBER), ("conflict", RED), ("filtered", BLUE), ("closed", GREY)):
         write_png(f"{out}/t_arm_pips{n}_{name}.png", t_arm_pips(n, col))
 write_png(f"{out}/pipe_hub_conflict.png", hub_conflict())

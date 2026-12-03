@@ -17,8 +17,8 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Filter panel menu: one 3x2 ghost grid per arm (T piece: 3, 4-way: 4, star: 6, extractor: 1), each with 10 pages.
- * The 4-way and star (0.10.1) show every arm at once, each arm's 6 tiles as one row beside the hub.
+ * Filter panel menu: one row of 6 ghost tiles per arm (T piece: 3, 4-way: 4, star: 6, extractor: 1), each with 10 pages.
+ * Every arm is shown at once, each in its own panel beside the hub (see FilterLayout).
  * Ghost slots never hold real items: clicking with an item stores a 1-item copy, clicking empty-handed clears it,
  * shift-clicking an inventory item copies it into the first free slot. IN arms are greyed out and locked.
  * Page buttons use the vanilla menu-button packet: id = arm * 2 + (0 = previous, 1 = next).
@@ -119,8 +119,8 @@ public class FilterMenu extends AbstractContainerMenu {
 		for (int arm = 0; arm < arms; arm++) {
 			boolean locked = !layout.isOut(arm);
 			for (int i = 0; i < FilterLayout.PER_PAGE; i++) {
-				int x = layout.gridX(arm) + (i % layout.cols()) * FilterLayout.SLOT + 1;
-				int y = layout.gridY(arm) + (i / layout.cols()) * FilterLayout.SLOT + 1;
+				int x = layout.gridX(arm) + (i % FilterLayout.COLS) * FilterLayout.SLOT + 1;
+				int y = layout.gridY(arm) + (i / FilterLayout.COLS) * FilterLayout.SLOT + 1;
 				addSlot(new GhostSlot(grid, arm * FilterLayout.PER_PAGE + i, x, y, locked, () -> !locked));
 			}
 		}

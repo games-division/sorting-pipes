@@ -242,9 +242,15 @@ public class ExtractorBlock extends PipeBlock {
 		level.setBlock(pos, state.setValue(OUT, exit), Block.UPDATE_ALL);
 	}
 
+	/** The menu layout: the exit (filter) and the funnel, by direction. */
+	public static dev.sortingpipes.menu.FilterLayout menuLayout(BlockPos pos, BlockState state) {
+		return new dev.sortingpipes.menu.FilterLayout(pos, dev.sortingpipes.menu.FilterLayout.EXTRACTOR,
+				dev.sortingpipes.menu.FilterLayout.packDirs(state.getValue(OUT).ordinal(), state.getValue(IN).ordinal()), 1);
+	}
+
 	public void openFilters(Level level, BlockPos pos, BlockState state, Player player) {
 		if (level.getBlockEntity(pos) instanceof dev.sortingpipes.block.entity.PipeNodeBlockEntity be) {
-			var layout = new dev.sortingpipes.menu.FilterLayout(pos, dev.sortingpipes.menu.FilterLayout.EXTRACTOR, state.getValue(OUT).ordinal(), 1);
+			var layout = menuLayout(pos, state);
 			dev.sortingpipes.registry.ModMenus.open(player, be, layout,
 					net.minecraft.network.chat.Component.translatable("sorting_pipes.menu.extractor_title"));
 			player.sendOverlayMessage(status(level, pos, state)); // right-click now reverses: the status shows here

@@ -24,11 +24,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * Filter panel. T piece: the run's two arms left/right of a copper hub, the branch arm below it, each with a
- * 3x2 ghost grid and page buttons; the IN arm shows an arrow instead. Extractor: one grid. 4-way and star (0.10.1):
- * every arm at once, a panel per arm in a left and a right column beside the copper hub, each joined to the hub by a
- * pipe: label line (arm name, exit number; page buttons), one row of 6 tiles, crafter pattern tile on the outer side;
- * a blue cap where the pipe meets the row = filtered exit; an IN arm shows a grey "comes in here" strip.
+ * Filter panel (0.10.2: every menu; 4-way and star since 0.10.1): a copper hub in the middle holds the redstone slot,
+ * and each end of the piece gets a panel beside it, joined to the hub by a pipe (see {@link FilterLayout}). A panel:
+ * label line (direction and role; page buttons at its right end), one row of 6 filter tiles for an exit or a grey strip
+ * for an end without a filter, and the crafter pattern tile on its outer side. A blue cap where the pipe meets the row
+ * marks a filtered exit; the extractor's hub has a funnel on its source side.
  */
 public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 	private static final int PANEL = 0xFFC6C6C6;
@@ -71,7 +71,7 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 			int y = topPos + layout.pagerY(arm);
 			int id = arm * 2;
 			pagers.add(addRenderableWidget(new ImageButton(x, y, FilterLayout.PAGER, FilterLayout.PAGER, BACK, b -> click(id))));
-			pagers.add(addRenderableWidget(new ImageButton(x + layout.pagerStepX(), y + layout.pagerStepY(), FilterLayout.PAGER,
+			pagers.add(addRenderableWidget(new ImageButton(x + FilterLayout.PAGER + 2, y, FilterLayout.PAGER,
 					FilterLayout.PAGER, FORWARD, b -> click(id + 1))));
 			pagerArm.add(arm);
 			pagerArm.add(arm);
@@ -112,25 +112,18 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 		g.fill(x0, y0, x0 + w - 1, y0 + h - 1, PANEL_LIGHT);
 		g.fill(x0 + 1, y0 + 1, x0 + w - 1, y0 + h - 1, PANEL);
 
-		if (layout.mode() == FilterLayout.T) {
-			drawPipes(g, x0, y0);
-		} else if (layout.junction()) {
-			drawJunction(g, x0, y0);
-		} else if (layout.pipe()) {
-			int my = y0 + layout.upgradeY() + 9;
-			g.fill(x0 + 20, my - 3, x0 + layout.width() - 20, my + 3, COPPER_DARK);
-			g.fill(x0 + 20, my - 2, x0 + layout.width() - 20, my + 2, COPPER);
-		}
+		drawHub(g, x0, y0);
 		drawUpgradeSlot(g, x0 + layout.upgradeX(), y0 + layout.upgradeY());
-		for (int arm = 0; arm < layout.arms(); arm++) {
-			int gx = x0 + layout.gridX(arm);
-			int gy = y0 + layout.gridY(arm);
-			if (layout.junction() && !layout.isOut(arm)) {
-				drawInStrip(g, gx, gy);
-			} else if (layout.isOut(arm)) {
+		for (int p = 0; p < layout.panels(); p++) {
+			int gx = x0 + layout.gridX(p);
+			int gy = y0 + layout.gridY(p);
+			if (layout.panelFilter(p)) {
 				drawGrid(g, gx, gy, false);
 			} else {
-				drawInputArrow(g, gx, gy, arm);
+				drawStrip(g, gx, gy, layout.rowW());
+				if (layout.pipe()) { // a copper arrow along the flow: into the hub on the in end, away on the out end
+					drawArrow(g, gx + layout.rowW() / 2, gy + 9, layout.leftSide(p) == layout.panelIn(p));
+				}
 			}
 		}
 		// Crafter pattern per exit that feeds a crafter: a copper-framed display tile.
@@ -153,22 +146,6 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 		}
 	}
 
-	/** Copper run between the left and right grids, a hub in the middle, and the branch going down. */
-	private void drawPipes(GuiGraphicsExtractor g, int x0, int y0) {
-		int midY = y0 + layout.gridY(0) + FilterLayout.GRID_H / 2;
-		int left = x0 + layout.gridX(1) + FilterLayout.GRID_W;
-		int right = x0 + layout.gridX(0);
-		int cx = x0 + layout.width() / 2;
-		// Slim pipe (6 px) and a small hub (12 px); each arm only spans the gap it needs.
-		g.fill(left, midY - 3, right, midY + 3, COPPER_DARK);
-		g.fill(left, midY - 2, right, midY + 2, COPPER);
-		int branchTop = y0 + layout.gridY(2);
-		g.fill(cx - 3, midY, cx + 3, branchTop, COPPER_DARK);
-		g.fill(cx - 2, midY, cx + 2, branchTop, COPPER);
-		g.fill(cx - 12, midY - 12, cx + 12, midY + 12, COPPER_DARK); // hub: a copper frame around the redstone slot
-		g.fill(cx - 11, midY - 11, cx + 11, midY + 11, COPPER);
-	}
-
 	/** Exit number of arm slot {@code arm} (1 = first in the round-robin), or 0 for an IN arm. */
 	private int exitNumber(int arm) {
 		if (!layout.isOut(arm)) {
@@ -181,38 +158,35 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 		return n;
 	}
 
-	/** The junction arm whose label line is under the mouse (left of its page buttons), or -1. */
+	/** The panel whose label line is under the mouse (left of its page buttons), or -1. */
 	private int labelAt(double mouseX, double mouseY) {
-		if (!layout.junction()) {
-			return -1;
-		}
-		for (int arm = 0; arm < layout.arms(); arm++) {
-			int x = leftPos + layout.gridX(arm);
-			int y = topPos + layout.armTop(arm);
-			int w = layout.isOut(arm) ? layout.pagerX(arm) - layout.gridX(arm) - 2 : FilterLayout.J_ROW_W;
-			if (mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + FilterLayout.J_LABEL - 1) {
-				return arm;
+		for (int p = 0; p < layout.panels(); p++) {
+			int x = leftPos + layout.gridX(p);
+			int y = topPos + layout.armTop(p);
+			int w = layout.panelFilter(p) ? layout.pagerX(p) - layout.gridX(p) - 2 : layout.rowW();
+			if (mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + FilterLayout.LABEL - 1) {
+				return p;
 			}
 		}
 		return -1;
 	}
 
 	/**
-	 * 4-way / star: a copper hub (holding the redstone slot) in the middle column, and a pipe from it to each arm's
-	 * panel: straight out of the hub's side for a panel level with it, otherwise up / down out of the hub's top or
-	 * bottom (left panels on the left half, right panels on the right) and then across. A filtered exit gets a blue cap
-	 * where its pipe meets the row.
+	 * The hub (holding the redstone slot) and a pipe from it to each panel: straight out of the hub's side for a panel
+	 * level with it, otherwise up / down out of the hub's top or bottom (left panels on the left half, right panels on
+	 * the right) and then across. Extractor: a funnel on the hub's source side. A filtered exit gets a blue cap where
+	 * its pipe meets the row.
 	 */
-	private void drawJunction(GuiGraphicsExtractor g, int x0, int y0) {
-		int cx = x0 + FilterLayout.HUB_X;
+	private void drawHub(GuiGraphicsExtractor g, int x0, int y0) {
+		int cx = x0 + layout.hubX();
 		int cy = y0 + layout.hubY();
 		for (int pass = 0; pass < 2; pass++) {
 			int col = pass == 0 ? COPPER_DARK : COPPER;
 			int half = pass == 0 ? 3 : 2;
-			for (int arm = 0; arm < layout.arms(); arm++) {
-				boolean left = layout.leftSide(arm);
-				int end = x0 + (left ? layout.gridX(arm) + FilterLayout.J_ROW_W : layout.gridX(arm)); // the row's inner edge
-				int py = y0 + layout.gridY(arm) + FilterLayout.SLOT / 2;
+			for (int p = 0; p < layout.panels(); p++) {
+				boolean left = layout.leftSide(p);
+				int end = x0 + (left ? layout.gridX(p) + layout.rowW() : layout.gridX(p)); // the row's inner edge
+				int py = y0 + layout.gridY(p) + FilterLayout.SLOT / 2;
 				if (py == cy) {
 					g.fill(Math.min(end, cx), py - half, Math.max(end, cx), py + half, col);
 				} else {
@@ -221,62 +195,50 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 					g.fill(Math.min(end, vx - half), py - half, Math.max(end, vx + half), py + half, col);
 				}
 			}
+			if (layout.extractor()) { // funnel: widening from the hub towards the source panel
+				int from = x0 + layout.gridX(1) + layout.rowW();
+				for (int x = from; x < cx - 11; x++) {
+					int hh = 3 + (cx - 11 - x) * 6 / Math.max(1, cx - 11 - from) + (pass == 0 ? 1 : 0);
+					g.fill(x, cy - hh, x + 1, cy + hh, col);
+				}
+			}
 		}
 		g.fill(cx - 12, cy - 12, cx + 12, cy + 12, COPPER_DARK); // hub: a copper frame around the redstone slot
 		g.fill(cx - 11, cy - 11, cx + 11, cy + 11, COPPER);
 		for (int arm = 0; arm < layout.arms(); arm++) {
 			if (layout.isOut(arm) && menu.hasFilter(arm)) {
-				int x = x0 + (layout.leftSide(arm) ? layout.gridX(arm) + FilterLayout.J_ROW_W : layout.gridX(arm) - 2);
+				int x = x0 + (layout.leftSide(arm) ? layout.gridX(arm) + layout.rowW() : layout.gridX(arm) - 2);
 				int y = y0 + layout.gridY(arm);
 				g.fill(x, y, x + 2, y + FilterLayout.SLOT, FILTER_BLUE);
 			}
 		}
 	}
 
-	/** 4-way / star IN arm: a sunken grey strip in the row's place (its note is drawn in extractLabels). */
-	private static void drawInStrip(GuiGraphicsExtractor g, int x, int y) {
-		int w = FilterLayout.J_ROW_W;
+	/** An end without a filter: a sunken grey strip in the row's place (its note or arrow is drawn on top). */
+	private static void drawStrip(GuiGraphicsExtractor g, int x, int y, int w) {
 		g.fill(x, y, x + w, y + 18, SLOT_DARK);
 		g.fill(x + 1, y + 1, x + w, y + 18, PANEL_LIGHT);
 		g.fill(x + 1, y + 1, x + w - 1, y + 17, 0xFFAAAAAA);
 	}
 
-	private static final int FILTER_BLUE = 0xFF509CFF;
-
-	/**
-	 * IN arm: instead of a filter grid, a copper arrow in the grid's place pointing towards the hub
-	 * (left arm points right, right arm points left, branch points up).
-	 */
-	private static void drawInputArrow(GuiGraphicsExtractor g, int x, int y, int arm) {
-		int cx = x + FilterLayout.GRID_W / 2;
-		int cy = y + FilterLayout.GRID_H / 2;
-		int shaft = 14;
-		int head = 9;
+	/** A small copper arrow centred on (cx, cy), pointing right or left: shaft and a triangular head, outlined. */
+	private static void drawArrow(GuiGraphicsExtractor g, int cx, int cy, boolean right) {
+		int dir = right ? 1 : -1;
 		for (int[] c : new int[][]{{COPPER_DARK, 1}, {COPPER, 0}}) {
-			int col = c[0];
-			int o = c[1]; // the dark pass is drawn 1 px bigger as an outline
-			switch (arm) {
-				case 1 -> { // pointing right (+x)
-					g.fill(cx - shaft - o, cy - 3 - o, cx + o, cy + 3 + o, col);
-					for (int i = 0; i <= head + o; i++) {
-						g.fill(cx + i - o, cy - head + i - o, cx + i + 1, cy + head - i + 1 + o, col);
-					}
-				}
-				case 0 -> { // pointing left (-x)
-					g.fill(cx - o, cy - 3 - o, cx + shaft + o, cy + 3 + o, col);
-					for (int i = 0; i <= head + o; i++) {
-						g.fill(cx - i - 1, cy - head + i - o, cx - i + o, cy + head - i + 1 + o, col);
-					}
-				}
-				default -> { // pointing up (-y)
-					g.fill(cx - 3 - o, cy - o, cx + 3 + o, cy + shaft / 2 + 4 + o, col);
-					for (int i = 0; i <= head + o; i++) {
-						g.fill(cx - head + i - o, cy - i - 1, cx + head - i + 1 + o, cy - i + o, col);
-					}
-				}
+			int o = c[1];
+			int tip = cx + dir * 8;
+			int back = cx - dir * 10;
+			int neck = tip - dir * 5;
+			g.fill(Math.min(back, neck) - o, cy - 2 - o, Math.max(back, neck) + o, cy + 2 + o, c[0]);
+			for (int i = 0; i <= 6 + o; i++) { // head: columns shrinking towards the tip
+				int x = tip - dir * i;
+				int hh = i;
+				g.fill(Math.min(x, x + dir), cy - hh, Math.max(x, x + dir), cy + hh + 1, c[0]);
 			}
 		}
 	}
+
+	private static final int FILTER_BLUE = 0xFF509CFF;
 
 	/**
 	 * A crafter-pattern tile: copper frame (it's information about the exit, not a slot to fill). No pattern yet: a
@@ -334,14 +296,15 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 		if (tab >= 0 && menu.getCarried().isEmpty()) {
 			List<Component> lines = new ArrayList<>();
 			lines.add(armName(tab));
-			if (layout.isOut(tab) && menu.hasFilter(tab)) {
+			if (layout.panelFilter(tab) && menu.hasFilter(tab)) {
 				lines.add(Component.translatable("sorting_pipes.menu.arm.filtered").withStyle(ChatFormatting.BLUE));
 			}
-			if (menu.patternStatus(tab) != PatternView.NONE) {
+			if (tab < layout.patterns() && menu.patternStatus(tab) != PatternView.NONE) {
 				lines.add(Component.translatable("sorting_pipes.menu.arm.crafter").withStyle(ChatFormatting.GOLD));
 			}
-			if (!layout.isOut(tab)) {
-				lines.add(Component.translatable("sorting_pipes.menu.arm.in_note").withStyle(ChatFormatting.GRAY));
+			if (layout.panelIn(tab)) {
+				lines.add(Component.translatable(layout.extractor() ? "sorting_pipes.menu.arm.funnel_note"
+						: "sorting_pipes.menu.arm.in_note").withStyle(ChatFormatting.GRAY));
 			}
 			g.setTooltipForNextFrame(font, lines, java.util.Optional.empty(), mouseX, mouseY);
 			return;
@@ -401,10 +364,19 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 		}
 	}
 
-	/** "North · exit 2" / "Down · in" for arm slot {@code arm}. */
-	private Component armName(int arm) {
-		Component dir = Component.translatable("sorting_pipes.menu.dir." + Direction.values()[layout.dir(arm)].getSerializedName());
-		int n = exitNumber(arm);
+	/**
+	 * Panel p's name: "North · exit 2" / "Down · in" (T, 4-way, star), "East · exit" / "West · funnel" (extractor),
+	 * "East · out" / "West · in" (pipe).
+	 */
+	private Component armName(int p) {
+		Component dir = Component.translatable("sorting_pipes.menu.dir." + Direction.values()[layout.dir(p)].getSerializedName());
+		if (layout.extractor()) {
+			return Component.translatable(p == 0 ? "sorting_pipes.menu.arm.exit" : "sorting_pipes.menu.arm.funnel", dir);
+		}
+		if (layout.pipe()) {
+			return Component.translatable(p == 0 ? "sorting_pipes.menu.arm.pipe_out" : "sorting_pipes.menu.arm.in", dir);
+		}
+		int n = exitNumber(p);
 		return n > 0 ? Component.translatable("sorting_pipes.menu.arm.out", dir, n)
 				: Component.translatable("sorting_pipes.menu.arm.in", dir);
 	}
@@ -418,9 +390,8 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 	}
 
 	private void drawGrid(GuiGraphicsExtractor g, int x, int y, boolean greyed) {
-		int cols = layout.cols();
 		for (int i = 0; i < FilterLayout.PER_PAGE; i++) {
-			slot(g, x + (i % cols) * FilterLayout.SLOT, y + (i / cols) * FilterLayout.SLOT, greyed);
+			slot(g, x + (i % FilterLayout.COLS) * FilterLayout.SLOT, y + (i / FilterLayout.COLS) * FilterLayout.SLOT, greyed);
 		}
 	}
 
@@ -438,23 +409,20 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 		super.extractLabels(g, mouseX, mouseY); // title + "Inventory"
 		Component contents = Component.translatable("sorting_pipes.menu.contents");
 		g.text(font, contents, layout.contentsX() - font.width(contents) - 5, layout.contentsY() + 5, TEXT, false);
-		if (layout.junction()) {
-			// Each panel's label line: "North · exit 2" (or "West · in", dimmed); IN rows say why they're empty.
-			for (int arm = 0; arm < layout.arms(); arm++) {
-				boolean out = layout.isOut(arm);
-				g.text(font, armName(arm), layout.gridX(arm) + 1, layout.armTop(arm) + 1, out ? TEXT : TEXT_DIM, false);
-				if (!out) {
-					Component note = Component.translatable("sorting_pipes.menu.arm.in_row");
-					g.text(font, note, layout.gridX(arm) + (FilterLayout.J_ROW_W - font.width(note)) / 2,
-							layout.gridY(arm) + 5, TEXT_DIM, false);
-				}
+		// Each panel's label line: "North · exit 2" (in ends dimmed); strips without a filter say why (not the pipe's).
+		for (int p = 0; p < layout.panels(); p++) {
+			boolean in = layout.panelIn(p);
+			g.text(font, armName(p), layout.gridX(p) + 1, layout.armTop(p) + 1, in ? TEXT_DIM : TEXT, false);
+			if (in && !layout.pipe()) {
+				Component note = Component.translatable(layout.extractor() ? "sorting_pipes.menu.arm.funnel_row"
+						: "sorting_pipes.menu.arm.in_row");
+				g.text(font, note, layout.gridX(p) + (layout.rowW() - font.width(note)) / 2, layout.gridY(p) + 5, TEXT_DIM, false);
 			}
 		}
-		// Extractor with nothing in its filter: say so inside the empty grid (gone once something's added).
+		// Extractor with nothing in its filter: say so inside the empty row (gone once something's added).
 		if (layout.extractor() && !menu.hasFilter(0)) {
 			Component none = Component.translatable("sorting_pipes.menu.no_filter");
-			g.text(font, none, layout.gridX(0) + (FilterLayout.GRID_W - font.width(none)) / 2,
-					layout.gridY(0) + FilterLayout.GRID_H / 2 - 4, TEXT_DIM, false);
+			g.text(font, none, layout.gridX(0) + (layout.rowW() - font.width(none)) / 2, layout.gridY(0) + 5, TEXT_DIM, false);
 		}
 	}
 }

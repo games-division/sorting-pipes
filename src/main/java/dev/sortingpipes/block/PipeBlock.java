@@ -43,6 +43,12 @@ public class PipeBlock extends Block implements EntityBlock {
 	public static final EnumProperty<Direction> IN = EnumProperty.create("in", Direction.class);
 	public static final EnumProperty<Direction> OUT = EnumProperty.create("out", Direction.class);
 
+	/** The menu layout of a plain pipe: its out and in ends, by direction (no filter). */
+	public static dev.sortingpipes.menu.FilterLayout menuLayout(BlockPos pos, BlockState state) {
+		return new dev.sortingpipes.menu.FilterLayout(pos, dev.sortingpipes.menu.FilterLayout.PIPE,
+				dev.sortingpipes.menu.FilterLayout.packDirs(state.getValue(OUT).ordinal(), state.getValue(IN).ordinal()), 0);
+	}
+
 	private static final VoxelShape CORE = Block.box(5, 5, 5, 11, 11, 11);
 
 	public PipeBlock(BlockBehaviour.Properties props) {

@@ -78,7 +78,7 @@ public final class SneakUse {
 			if (state.getBlock() instanceof PipeBlock) {
 				if (!level.isClientSide()
 						&& level.getBlockEntity(hit.getBlockPos()) instanceof dev.sortingpipes.block.entity.PipeNodeBlockEntity be) {
-					var layout = new dev.sortingpipes.menu.FilterLayout(hit.getBlockPos(), dev.sortingpipes.menu.FilterLayout.PIPE, 0, 0);
+					var layout = PipeBlock.menuLayout(hit.getBlockPos(), state);
 					dev.sortingpipes.registry.ModMenus.open(player, be, layout,
 							net.minecraft.network.chat.Component.translatable("sorting_pipes.menu.pipe_title"));
 					player.sendOverlayMessage(PipeBlock.status(level, hit.getBlockPos(), state));

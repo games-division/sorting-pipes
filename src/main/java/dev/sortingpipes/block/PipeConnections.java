@@ -10,6 +10,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.WorldlyContainerHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Shared rules for what a pipe piece can connect to. */
@@ -42,6 +43,16 @@ public final class PipeConnections {
 		var b = level.getBlockState(pos).getBlock();
 		return b instanceof net.minecraft.world.level.block.AbstractCauldronBlock
 				|| b instanceof net.minecraft.world.level.block.BeehiveBlock;
+	}
+
+	/**
+	 * A vanilla hopper on {@code side} whose spout points at us: it pushes items into this face (through the piece's
+	 * Container side, so only into an IN end / IN arm / extractor funnel). Placement makes the end facing it an IN end,
+	 * and the end is drawn with a hopper socket instead of a flange.
+	 */
+	public static boolean hopperFeeds(BlockGetter level, BlockPos pos, Direction side) {
+		BlockState n = level.getBlockState(pos.relative(side));
+		return n.getBlock() instanceof HopperBlock && n.getValue(HopperBlock.FACING) == side.getOpposite();
 	}
 
 	/** Joined to another pipe or T piece through {@code side} (a pipe-to-pipe joint: no flange drawn). */

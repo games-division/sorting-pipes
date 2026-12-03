@@ -42,6 +42,11 @@ Mod id: `sorting_pipes`; slug `sorting-pipes` (both free on Modrinth on 2026-11-
 - **T with one input and two outputs (split):** items alternate between the outputs **round-robin**. A branch filter only lets matching items take that branch; items that don't match go to the other branch.
 - **T with two inputs and one output (join):** merges flows. **Joins can't filter.** The flow direction decides whether a T is a split or a join.
 - **Container acceptance:** a container behind a **filtered** branch only gets matching items. A container with **no filter accepts anything**, so it works as natural overflow.
+- **Hoppers** (0.9.4). A hopper is a container, so pipes, T pieces and extractors work with it as with a chest:
+  - **A hopper whose spout points at a piece pushes into it**, at hopper pace, but only through an **IN end** (pipe IN end, T IN arm, extractor funnel): a pipe only takes items in through its IN end. Pointing at an OUT end, the hopper keeps its items. Worked before 0.9.4 (tested: hopper down and sideways into a pipe, down into a T's IN arm, sideways into a T's IN arm).
+  - **An exit into a hopper** (its bowl from above, its sides or its underside) fills it; **an extractor on a hopper** pulls from it. Both worked already.
+  - **Placement** (0.9.4 fix): an end placed against a hopper's spout (the hopper pointing at the new piece) is an **IN** end, so the hopper feeds it; before, clicking any container made that end flow into it, which left the hopper pushing at an OUT end. A new T's arm there is IN too, a pipe's loose exit no longer swings round into a hopper that points at it, and a new pipe's exit isn't aimed at one.
+  - **Look** (0.9.4, owner: "a model version that plugs into the hopper"): an end facing a hopper's spout gets a **hopper socket** instead of the flange. Above the pipe (spout pointing down) it's a centred collar with a sleeve the 4x4 nozzle sits in (`copper_pipe_hopper_socket`); beside the pipe it's an **offset reducer** (`copper_pipe_hopper_offset`) whose sleeve is centred on the nozzle, 2 px below the pipe's centre, so the two line up. An **exit into any other face of a hopper** gets a short **spout** (`copper_pipe_hopper_spout`): a collar and a 3.5 px nozzle reaching 4 px into the hopper block (into the bowl from above; up to the body, under the bowl's rim, from the side or underneath). Pipes, T arms and extractor exits all use them; an extractor's funnel stays a funnel. Original models using the mod's own copper textures, derived at render time (section 12), no new block states.
 - **Capacity and clogging:** each section holds **at most 4 items**. A full section blocks the one before it, so jams back up until the extractors can't push any more. This keeps performance bounded and **lets players clog their own systems**.
 - **Red-arrow conflict:** items **stop** at the conflict point.
 - **Open pipe end:** items **spill out** as dropped items. If that section has a filter, **only matching items spill**.
@@ -137,6 +142,7 @@ properties multiply. Owner's decision: **greatly reduce the use of states**, and
 - **Appearance is derived, not stored:** flanges, feed arm, conflict (from neighbours) and filter pips / status colour /
   oxidation (from block entity data) come from **one shared server-side function**. The Fabric client draws its result
   at render time; a later Polymer (vanilla-client) version reuses the same function.
+- **End caps** (0.9.4): flange, hopper socket, offset socket or hopper spout, chosen per end from the neighbour in `Appearance.endCap`.
 - **Research first:** new mechanics get a short pass on established Fabric/Minecraft practice before building.
 
 ## 13. Recommended layouts (decided 2026-11-30)

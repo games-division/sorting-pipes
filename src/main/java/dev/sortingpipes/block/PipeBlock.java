@@ -183,6 +183,8 @@ public class PipeBlock extends Block implements EntityBlock {
 			if (arm != null) {
 				return new Flow[]{arm.flipped()};
 			}
+		} else if (PipeConnections.hopperFeeds(level, pos, toClicked)) {
+			return new Flow[]{Flow.IN};       // a hopper's spout points at us: take its items
 		} else if (PipeConnections.isContainer(level, npos)) {
 			return new Flow[]{Flow.OUT};      // into the container
 		}
@@ -217,6 +219,9 @@ public class PipeBlock extends Block implements EntityBlock {
 			}
 			return TPieceBlock.canTurnToward(level, npos) ? 1 : 0;
 		}
+		if (PipeConnections.hopperFeeds(level, pos, side)) {
+			return mine == Flow.IN ? 3 : 0; // a hopper pointing at us feeds an IN end; an OUT end there gets nothing
+		}
 		if (PipeConnections.isContainer(level, npos)) {
 			return mine == Flow.OUT ? 2 : 1;
 		}
@@ -229,7 +234,7 @@ public class PipeBlock extends Block implements EntityBlock {
 			return out;
 		}
 		for (Direction d : Direction.values()) {
-			if (d != in && PipeConnections.isContainer(level, pos.relative(d))) {
+			if (d != in && PipeConnections.isContainer(level, pos.relative(d)) && !PipeConnections.hopperFeeds(level, pos, d)) {
 				return d;
 			}
 		}
@@ -445,7 +450,8 @@ public class PipeBlock extends Block implements EntityBlock {
 			Direction dir, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
 		// A loose exit end turns into a container that appears beside us (passing pipes with both ends joined don't).
 		if (dir != state.getValue(IN) && dir != state.getValue(OUT) && !ExtractorBlock.feedsInto(level, pos, dir)
-				&& isLooseEnd(level, pos, state.getValue(OUT)) && PipeConnections.isContainer(level, neighborPos)) {
+				&& isLooseEnd(level, pos, state.getValue(OUT)) && PipeConnections.isContainer(level, neighborPos)
+				&& !PipeConnections.hopperFeeds(level, pos, dir)) { // not into a hopper that pushes at us
 			state = state.setValue(OUT, dir);
 		}
 		return state;

@@ -9,6 +9,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -27,6 +28,7 @@ public record Appearance(List<Part> parts, int stage) {
 	private static List<String> allModels() {
 		List<String> m = new ArrayList<>(List.of("copper_pipe_in", "copper_pipe_out", "copper_pipe_out_jammed",
 				"copper_pipe_out_conflict", "copper_pipe_out_closed", "copper_pipe_out_filtered", "copper_pipe_flange",
+				"copper_pipe_hopper_socket", "copper_pipe_hopper_offset", "copper_pipe_hopper_spout",
 				"copper_extractor_funnel", "copper_t_hub", "copper_t_hub_conflict", "copper_t_hub_jammed", "copper_t_hub_closed", "copper_t_arm_in",
 				"copper_extractor_switch_on", "copper_extractor_switch_off"));
 		for (int n = 1; n <= 3; n++) {
@@ -69,13 +71,14 @@ public record Appearance(List<Part> parts, int stage) {
 				Direction d = shape.slot(i);
 				if (state.getValue(TPieceBlock.FLOWS.get(i)) == Flow.IN) {
 					parts.add(new Part("copper_t_arm_in", d));
+					endCap(level, pos, d, false, parts);
 				} else {
 					outs++; // pips: this is exit number 1, 2 or 3 (round-robin order)
 					String look = status == PipeStatus.CONFLICT ? "conflict"
 							: (data.filterMask() & (1 << i)) != 0 ? "filtered" : "ok";
 					parts.add(new Part("copper_t_arm_out" + outs + "_" + look, d));
+					endCap(level, pos, d, true, parts);
 				}
-				flange(level, pos, d, parts);
 			}
 		} else if (state.getBlock() instanceof PipeBlock) {
 			Direction in = state.getValue(PipeBlock.IN);
@@ -96,17 +99,34 @@ public record Appearance(List<Part> parts, int stage) {
 				}
 			} else {
 				parts.add(new Part("copper_pipe_in", in));
-				flange(level, pos, in, parts);
+				endCap(level, pos, in, false, parts);
 			}
-			flange(level, pos, out, parts);
+			endCap(level, pos, out, true, parts);
 		}
 		return new Appearance(List.copyOf(parts), data.stage());
 	}
 
-	/** A flange where an end isn't joined to another pipe or T piece. */
-	private static void flange(BlockGetter level, BlockPos pos, Direction d, List<Part> parts) {
-		if (!PipeConnections.joinedToPipe(level, pos, d)) {
-			parts.add(new Part("copper_pipe_flange", d));
+	/**
+	 * What finishes an end that isn't joined to another pipe or T piece: normally a flange. Against a vanilla hopper
+	 * whose spout points at this end, a hopper socket the spout plugs into instead: a centred collar when the hopper
+	 * is above (spout pointing down), an offset reducer down to the spout's centre (2 px below the pipe's) when it is
+	 * beside us. An exit ({@code out}) into any other face of a hopper gets a short spout reaching into it.
+	 */
+	private static void endCap(BlockGetter level, BlockPos pos, Direction d, boolean out, List<Part> parts) {
+		if (PipeConnections.joinedToPipe(level, pos, d)) {
+			return;
 		}
+		BlockState n = level.getBlockState(pos.relative(d));
+		if (n.getBlock() instanceof HopperBlock) {
+			if (n.getValue(HopperBlock.FACING) == d.getOpposite()) {
+				parts.add(new Part(d.getAxis().isVertical() ? "copper_pipe_hopper_socket" : "copper_pipe_hopper_offset", d));
+				return;
+			}
+			if (out) {
+				parts.add(new Part("copper_pipe_hopper_spout", d));
+				return;
+			}
+		}
+		parts.add(new Part("copper_pipe_flange", d));
 	}
 }

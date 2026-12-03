@@ -143,6 +143,8 @@ public class TPieceBlock extends Block implements EntityBlock {
 		} else if (n.getBlock() instanceof TPieceBlock) {
 			Flow theirs = armFlow(n, back);
 			return theirs == null ? null : theirs.flipped();
+		} else if (PipeConnections.hopperFeeds(level, pos, d)) {
+			return Flow.IN;       // a hopper's spout points at us (a new T's arm there takes its items)
 		}
 		return null;
 	}

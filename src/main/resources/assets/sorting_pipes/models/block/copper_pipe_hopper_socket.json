@@ -1,0 +1,79 @@
+{
+  "textures": {
+    "rim": "sorting_pipes:block/pipe_rim",
+    "end": "sorting_pipes:block/pipe_end",
+    "particle": "sorting_pipes:block/pipe_rim"
+  },
+  "elements": [
+    {
+      "from": [
+        4.5,
+        4.5,
+        -2
+      ],
+      "to": [
+        11.5,
+        11.5,
+        1
+      ],
+      "faces": {
+        "up": {
+          "texture": "#rim"
+        },
+        "down": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#rim"
+        },
+        "west": {
+          "texture": "#rim"
+        },
+        "north": {
+          "texture": "#end",
+          "uv": [
+            4.5,
+            4.5,
+            11.5,
+            11.5
+          ]
+        },
+        "south": {
+          "texture": "#rim"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        4,
+        1
+      ],
+      "to": [
+        12,
+        12,
+        3
+      ],
+      "faces": {
+        "up": {
+          "texture": "#rim"
+        },
+        "down": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#rim"
+        },
+        "west": {
+          "texture": "#rim"
+        },
+        "north": {
+          "texture": "#rim"
+        },
+        "south": {
+          "texture": "#rim"
+        }
+      }
+    }
+  ]
+}

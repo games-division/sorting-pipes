@@ -1,0 +1,8 @@
+{
+  "parent": "sorting_pipes:block/copper_pipe_hopper_socket",
+  "textures": {
+    "rim": "sorting_pipes:block/pipe_rim_s3",
+    "end": "sorting_pipes:block/pipe_end_s3",
+    "particle": "sorting_pipes:block/pipe_rim_s3"
+  }
+}

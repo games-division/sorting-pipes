@@ -73,6 +73,41 @@ for kind, inward in (("in", True), ("out", False)):
         })
 
 dump("models/block/copper_pipe_flange.json", {"textures": TEX, "elements": [rim(0, 2, "north")]})
+
+# --- Hopper ends (0.9.4): drawn instead of the flange on an end facing a vanilla hopper --------------------------
+# A hopper's spout is a 4x4 nozzle 4 px long: pointing down it sits at x/z 6..10 under the hopper; pointing sideways it
+# sticks out of the side at y 4..8 (centre y 6, 2 px below a pipe's centre). Authored facing north like every part:
+# the nozzle comes in through the north face at z -4..0. Pieces poke a little past the block face (z < 0) so the
+# nozzle visibly sits in them. Copper textures only (the mod's own pipe_rim / pipe_end / pipe_side).
+def box(f, t, tex, end=None, end_uv=None):
+    faces = {s: {"texture": tex} for s in ("up", "down", "east", "west", "north", "south")}
+    if end:
+        faces["north"] = {"texture": end, "uv": end_uv}
+    return {"from": f, "to": t, "faces": faces}
+
+# Socket: a hopper above, pointing down at the pipe's end (rotated to face up). A sleeve the nozzle plugs into
+# (1.5 px wall round it, 2 px up over the nozzle) on a collar band, like a reducer.
+dump("models/block/copper_pipe_hopper_socket.json", {"textures": TEX, "elements": [
+    box([4.5, 4.5, -2], [11.5, 11.5, 1], "#rim", "#end", [4.5, 4.5, 11.5, 11.5]),
+    box([4, 4, 1], [12, 12, 3], "#rim"),
+]})
+# Offset socket: a hopper beside the pipe, pointing at it (horizontal facings only, so "down" stays down). The sleeve
+# is centred on the nozzle (y 6); a tall collar spans the pipe (y 5..11) and the sleeve, and a short taper eases it
+# back into the pipe: an eccentric reducer, so the pipe and the spout visibly line up.
+dump("models/block/copper_pipe_hopper_offset.json", {"textures": TEX, "elements": [
+    box([4.5, 2.5, -2], [11.5, 9.5, 0], "#rim", "#end", [4.5, 4.5, 11.5, 11.5]),
+    box([4, 2, 0], [12, 12, 2], "#rim"),
+    box([4.5, 3.5, 2], [11.5, 11.5, 3.5], "#rim"),
+]})
+# Spout: a pipe's exit into a hopper (its bowl from above, its side or its underside; not where its own nozzle is).
+# A collar and a 3.5 px nozzle reaching 4 px into the hopper block: into the bowl from above, up to the hopper's
+# body from the side (below the bowl's rim, which starts at y 10) or from underneath.
+dump("models/block/copper_pipe_hopper_spout.json", {"textures": {**TEX, "side": f"{NS}:block/pipe_side"}, "elements": [
+    box([4, 4, 0], [12, 12, 2], "#rim"),
+    {"from": [6.25, 6.25, -4], "to": [9.75, 9.75, 0], "faces": {
+        **{s: {"texture": "#side", "uv": [6, 0, 10, 4]} for s in ("up", "down", "east", "west")},
+        "north": {"texture": "#end", "uv": [6, 6, 10, 10]}}},
+]})
 dump("blockstates/copper_pipe.json", {"variants": {"": {"fabric:type": f"{NS}:pipe_node"}}})
 
 # --- T piece ---------------------------------------------------------------------------------

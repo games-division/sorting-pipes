@@ -70,6 +70,7 @@
   "sorting_pipes.hint.copper_t_piece.7": "Before a crafter: filter its exit to the ingredients, other exit = overflow.",
   "sorting_pipes.hint.copper_extractor.8": "Craft with honeycomb (or use it on a placed one) to wax it.",
   "sorting_pipes.menu.contents": "Contents",
+  "sorting_pipes.menu.contents.hint": "Take items out to clear a jam",
   "block.sorting_pipes.copper_switchable_extractor": "Switchable Extractor",
   "sorting_pipes.switch.on": "§aSwitched on",
   "sorting_pipes.switch.off": "§8Switched off",

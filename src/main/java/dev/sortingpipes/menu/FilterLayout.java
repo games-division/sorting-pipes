@@ -195,9 +195,9 @@ public record FilterLayout(BlockPos pos, int mode, int dirs, int flows) {
 		return mode == PIPE ? PIPE_WIDTH : WIDE;
 	}
 
-	/** Last row's tile frame (2 below the row), a 2 px gap, then contents row, inventory label and inventory. */
+	/** Last row's tile frame (2 below the row), a 2 px gap, then the inventory label and inventory. */
 	public int height() {
-		return panelTop(rows() - 1) + LABEL + SLOT + 2 + 2 + (SLOT + 4 + 11) + 84;
+		return panelTop(rows() - 1) + LABEL + SLOT + 2 + 2 + 11 + 84;
 	}
 
 	/** Top-left of panel p's row (arm p's filter tiles). */
@@ -218,13 +218,30 @@ public record FilterLayout(BlockPos pos, int mode, int dirs, int flows) {
 		return armTop(arm);
 	}
 
-	/** Contents row (4 slots, take-only), centred above the inventory label. */
+	/** Gap between the inventory and the contents column. */
+	public static final int CONTENTS_GAP = 6;
+	/** Size of the contents icon (above the column, on the inventory label's line). */
+	public static final int CONTENTS_ICON = 9;
+
+	/**
+	 * Contents column (0.10.3; 4 slots, take-only): right of the player inventory, each slot level with an inventory
+	 * row (the last with the hotbar). Inventory and column are centred together.
+	 */
 	public int contentsX() {
-		return (width() - 4 * SLOT) / 2;
+		return invX() + 9 * SLOT + CONTENTS_GAP;
 	}
 
-	public int contentsY() {
-		return invY() - 11 - SLOT - 4;
+	public int contentsY(int i) {
+		return invY() + (i == 3 ? 58 : i * SLOT);
+	}
+
+	/** Top-left of the contents icon: centred over the column, on the "Inventory" label's line. */
+	public int contentsIconX() {
+		return contentsX() + (SLOT - CONTENTS_ICON) / 2;
+	}
+
+	public int contentsIconY() {
+		return invY() - 11;
 	}
 
 	/** Crafter-pattern display slots: one per arm on a T, 4-way or star piece, one for a pipe's or extractor's exit. */
@@ -241,9 +258,9 @@ public record FilterLayout(BlockPos pos, int mode, int dirs, int flows) {
 		return gridY(p);
 	}
 
-	/** Player inventory top-left. */
+	/** Player inventory top-left: inventory plus the contents column beside it, centred. */
 	public int invX() {
-		return (width() - 9 * SLOT) / 2;
+		return (width() - (9 * SLOT + CONTENTS_GAP + SLOT)) / 2;
 	}
 
 	public int invY() {

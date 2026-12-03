@@ -134,9 +134,9 @@ public class FilterMenu extends AbstractContainerMenu {
 			addSlot(new Slot(inv, col, layout.invX() + col * 18 + 1, layout.invY() + 58 + 1));
 		}
 		for (int i = 0; i < PipeNodeBlockEntity.CAPACITY; i++) { // after the inventory, so its slot ids stay put
-			addSlot(new ContentSlot(contents, i, layout.contentsX() + i * 18 + 1, layout.contentsY() + 1));
+			addSlot(new ContentSlot(contents, i, layout.contentsX() + 1, layout.contentsY(i) + 1));
 		}
-		// Crafter pattern (0.9.5), after the contents row so no earlier slot id moves: one shown result slot per exit,
+		// Crafter pattern (0.9.5), after the contents slots so no earlier slot id moves: one shown result slot per exit,
 		// then that exit's 9 pattern items in hidden slots (they only carry the items to the client for the tooltip).
 		for (int p = 0; p < layout.patterns(); p++) {
 			int exit = p;
@@ -169,7 +169,7 @@ public class FilterMenu extends AbstractContainerMenu {
 		return ghostCount() + 1 + 36;
 	}
 
-	/** First of the crafter-pattern slots (after the contents row); everything from here on is display only. */
+	/** First of the crafter-pattern slots (after the contents slots); everything from here on is display only. */
 	public int patternStart() {
 		return contentsStart() + PipeNodeBlockEntity.CAPACITY;
 	}

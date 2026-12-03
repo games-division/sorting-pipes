@@ -133,10 +133,11 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 				drawPatternSlot(g, x0 + layout.patternX(p), y0 + layout.patternY(p), status);
 			}
 		}
-		// Contents row: what's in the section now.
+		// Contents column beside the inventory: what's in the section now, under its icon.
 		for (int i = 0; i < 4; i++) {
-			slot(g, x0 + layout.contentsX() + i * 18, y0 + layout.contentsY(), false);
+			slot(g, x0 + layout.contentsX(), y0 + layout.contentsY(i), false);
 		}
+		drawContentsIcon(g, x0 + layout.contentsIconX(), y0 + layout.contentsIconY());
 		// Player inventory slots.
 		for (int row = 0; row < 4; row++) {
 			int yy = y0 + layout.invY() + (row == 3 ? 58 : row * 18);
@@ -292,6 +293,12 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 	/** Crafter-pattern tiles: the result's own tooltip plus what it is, or why there's nothing to show. */
 	@Override
 	protected void extractTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		if (overContentsIcon(mouseX, mouseY) && menu.getCarried().isEmpty()) {
+			g.setTooltipForNextFrame(font, List.of(Component.translatable("sorting_pipes.menu.contents"),
+					Component.translatable("sorting_pipes.menu.contents.hint").withStyle(ChatFormatting.GRAY)),
+					java.util.Optional.empty(), mouseX, mouseY);
+			return;
+		}
 		int tab = labelAt(mouseX, mouseY);
 		if (tab >= 0 && menu.getCarried().isEmpty()) {
 			List<Component> lines = new ArrayList<>();
@@ -381,6 +388,62 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 				: Component.translatable("sorting_pipes.menu.arm.in", dir);
 	}
 
+	/** The contents icon: a copper pipe seen end-on (ring, dark bore) with an item inside. Drawn here. */
+	private static void drawContentsIcon(GuiGraphicsExtractor g, int x, int y) {
+		bitmap(g, x, y, PIPE_END_DARK, COPPER_DARK);
+		bitmap(g, x, y, PIPE_END, COPPER);
+		bitmap(g, x, y, PIPE_BORE, SLOT_DARK);
+		bitmap(g, x, y, PIPE_ITEM, 0xFF6FD46F);
+	}
+
+	private static final String[] PIPE_END_DARK = {
+			"..#####..",
+			".#.....#.",
+			"#.......#",
+			"#.......#",
+			"#.......#",
+			"#.......#",
+			"#.......#",
+			".#.....#.",
+			"..#####.."};
+	private static final String[] PIPE_END = {
+			".........",
+			"..#####..",
+			".##...##.",
+			".#.....#.",
+			".#.....#.",
+			".#.....#.",
+			".##...##.",
+			"..#####..",
+			"........."};
+	private static final String[] PIPE_BORE = {
+			".........",
+			".........",
+			"...###...",
+			"..#...#..",
+			"..#...#..",
+			"..#...#..",
+			"...###...",
+			".........",
+			"........."};
+	private static final String[] PIPE_ITEM = {
+			".........",
+			".........",
+			".........",
+			"...###...",
+			"...###...",
+			"...###...",
+			".........",
+			".........",
+			"........."};
+
+	/** Is the mouse over the contents icon? */
+	private boolean overContentsIcon(double mouseX, double mouseY) {
+		int x = leftPos + layout.contentsIconX();
+		int y = topPos + layout.contentsIconY();
+		return mouseX >= x && mouseX < x + FilterLayout.CONTENTS_ICON && mouseY >= y && mouseY < y + FilterLayout.CONTENTS_ICON;
+	}
+
 	/** The upgrade slot; a faint red tint while empty shows that redstone dust goes here. */
 	private void drawUpgradeSlot(GuiGraphicsExtractor g, int x, int y) {
 		slot(g, x, y, false);
@@ -407,8 +470,6 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 	@Override
 	protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		super.extractLabels(g, mouseX, mouseY); // title + "Inventory"
-		Component contents = Component.translatable("sorting_pipes.menu.contents");
-		g.text(font, contents, layout.contentsX() - font.width(contents) - 5, layout.contentsY() + 5, TEXT, false);
 		// Each panel's label line: "North · exit 2" (in ends dimmed); strips without a filter say why (not the pipe's).
 		for (int p = 0; p < layout.panels(); p++) {
 			boolean in = layout.panelIn(p);

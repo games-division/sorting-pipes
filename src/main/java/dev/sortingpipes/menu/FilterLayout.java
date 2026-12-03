@@ -11,9 +11,11 @@ import net.minecraft.network.codec.StreamCodec;
 /**
  * What the filter screen needs to know, sent to the client when the menu opens, plus the panel geometry shared by
  * menu (slot positions) and screen (drawing). T piece: run drawn left/right, branch drawn below the hub, always.
- * 4-way and star (0.10.0): a hub diagram with a tab per arm (arms drawn where they point: up, down, west, east, and
- * north / south as diagonals going into / out of the screen); the selected arm's filter grid, pager and crafter
- * pattern tile are shown beside it, one arm at a time.
+ * 4-way and star (0.10.1): every arm at once, as a panel in a left or right column beside a copper hub (which holds
+ * the redstone slot), joined to it by a short pipe. Each panel: a label line (arm name, page buttons) over the arm's
+ * filter as one row of 6 ("turned" 3x2 grid, same 6 per page and 10 pages), and the crafter pattern tile on its outer
+ * side. Arms are placed where they point (as an axis gizmo seen from the front, north up-right, south down-left):
+ * the left column takes the leftmost half, each column sorted top to bottom.
  *
  * @param pos       the block
  * @param mode      0 = T piece (three arms), 1 = extractor (one grid), 2 = plain pipe (upgrade slot only),
@@ -49,10 +51,15 @@ public record FilterLayout(BlockPos pos, int mode, int dirs, int flows) {
 	public static final int PAGER = 10; // each small page button is 10 x 10
 	public static final int P_WIDTH = 176;
 	public static final int P_HEIGHT = 134 + CONTENTS_H;
-	public static final int J_WIDTH = 200;
-	public static final int J_HEIGHT = 184 + CONTENTS_H;
-	/** Junction menu: centre of the hub diagram, and the size of an arm tab. */
-	public static final int HUB_X = 50, HUB_Y = 56, TAB = 14;
+	/** Junction menu: width, the arm panels' filter-row x (left / right column), and the hub's centre x. */
+	public static final int J_WIDTH = 320;
+	public static final int J_COLS = 6;
+	public static final int J_ROW_W = J_COLS * SLOT;
+	public static final int J_LEFT_X = 6 + 22 + 2;                       // margin, pattern tile + frame, gap
+	public static final int J_RIGHT_X = J_WIDTH - 6 - 22 - 2 - J_ROW_W;
+	public static final int HUB_X = J_WIDTH / 2;
+	/** Junction menu: top of the first panel, the label line above each row, and the row pitch (star / 4-way). */
+	public static final int J_TOP = 16, J_LABEL = 11, STAR_PITCH = 31, CROSS_PITCH = 40;
 	public static final int T = 0, EXTRACTOR = 1, PIPE = 2, CROSS = 3, STAR = 4;
 	/** Most arms any piece has (the star). */
 	public static final int MAX_ARMS = 6;
@@ -62,15 +69,69 @@ public record FilterLayout(BlockPos pos, int mode, int dirs, int flows) {
 		return mode == CROSS || mode == STAR;
 	}
 
-	/** Junction menu: top-left of the tab for arm slot i, placed where the arm points (see the class comment). */
-	public int tabX(int arm) {
-		int[] dx = {0, 0, 21, -21, -24, 24}; // down, up, north, south, west, east
-		return HUB_X + dx[dir(arm)] - TAB / 2;
+	/** Gizmo position of each direction (down, up, north, south, west, east): north up-right, south down-left. */
+	private static final int[] GIZMO_X = {0, 0, 21, -21, -24, 24};
+	private static final int[] GIZMO_Y = {24, -24, -21, 21, 0, 0};
+
+	/**
+	 * Junction menu: where arm slot i's panel goes, as side * 3 + row (side 0 = left column, 1 = right). The arms
+	 * sorted left to right by where they point: the first half go left; each column top to bottom.
+	 */
+	public int place(int arm) {
+		int n = arms();
+		java.util.Comparator<Integer> byX = java.util.Comparator.<Integer>comparingInt(a -> GIZMO_X[dir(a)])
+				.thenComparingInt(a -> GIZMO_Y[dir(a)]);
+		java.util.Comparator<Integer> byY = java.util.Comparator.<Integer>comparingInt(a -> GIZMO_Y[dir(a)])
+				.thenComparingInt(a -> GIZMO_X[dir(a)]);
+		java.util.List<Integer> all = new java.util.ArrayList<>();
+		for (int i = 0; i < n; i++) {
+			all.add(i);
+		}
+		all.sort(byX);
+		int side = all.indexOf(arm) < n / 2 ? 0 : 1;
+		java.util.List<Integer> column = new java.util.ArrayList<>(side == 0 ? all.subList(0, n / 2) : all.subList(n / 2, n));
+		column.sort(byY);
+		return side * 3 + column.indexOf(arm);
 	}
 
-	public int tabY(int arm) {
-		int[] dy = {24, -24, -21, 21, 0, 0};
-		return HUB_Y + dy[dir(arm)] - TAB / 2;
+	/** Junction menu: is arm i's panel in the left column? */
+	public boolean leftSide(int arm) {
+		return place(arm) < 3;
+	}
+
+	/** Junction menu: panels per column (2 on a 4-way, 3 on a star). */
+	public int rowsPerSide() {
+		return arms() / 2;
+	}
+
+	/** Junction menu: top of row r's panel (its label line; the filter row starts {@link #J_LABEL} below). */
+	public int panelTop(int row) {
+		return J_TOP + row * (mode == STAR ? STAR_PITCH : CROSS_PITCH);
+	}
+
+	/** Junction menu: top of arm i's panel. */
+	public int armTop(int arm) {
+		return panelTop(place(arm) % 3);
+	}
+
+	/** Junction menu: centre y of the hub, halfway between the first and last rows. */
+	public int hubY() {
+		return (panelTop(0) + panelTop(rowsPerSide() - 1)) / 2 + J_LABEL + SLOT / 2;
+	}
+
+	/** Filter columns of arm i's grid: a junction's one row of 6, everywhere else 3 x 2. */
+	public int cols() {
+		return junction() ? J_COLS : COLS;
+	}
+
+	/** Width of a filter grid / row. */
+	public int gridW() {
+		return cols() * SLOT;
+	}
+
+	/** Height of a filter grid / row. */
+	public int gridH() {
+		return PER_PAGE / cols() * SLOT;
 	}
 
 	public boolean extractor() {
@@ -94,7 +155,7 @@ public record FilterLayout(BlockPos pos, int mode, int dirs, int flows) {
 	public int upgradeY() {
 		return switch (mode) {
 			case T, EXTRACTOR -> gridY(0) + GRID_H / 2 - SLOT / 2;
-			case CROSS, STAR -> HUB_Y - SLOT / 2;
+			case CROSS, STAR -> hubY() - SLOT / 2;
 			default -> 22;
 		};
 	}
@@ -123,7 +184,13 @@ public record FilterLayout(BlockPos pos, int mode, int dirs, int flows) {
 	}
 
 	public int height() {
-		return switch (mode) { case T -> T_HEIGHT; case CROSS, STAR -> J_HEIGHT; case EXTRACTOR -> X_HEIGHT; default -> P_HEIGHT; };
+		return switch (mode) {
+			case T -> T_HEIGHT;
+			// last row's tile frame (2 below the row), a 2 px gap, then contents row, inventory label and inventory
+			case CROSS, STAR -> panelTop(rowsPerSide() - 1) + J_LABEL + SLOT + 2 + 2 + (SLOT + 4 + 11) + 84;
+			case EXTRACTOR -> X_HEIGHT;
+			default -> P_HEIGHT;
+		};
 	}
 
 	/** Top-left of arm slot i's 3x2 grid. Slot a (run +) = right, b (run -) = left, c (branch) = below the hub. */
@@ -132,7 +199,7 @@ public record FilterLayout(BlockPos pos, int mode, int dirs, int flows) {
 			return (X_WIDTH - GRID_W) / 2;
 		}
 		if (junction()) {
-			return 100; // every arm's grid in the same place: only the selected arm's is shown
+			return leftSide(arm) ? J_LEFT_X : J_RIGHT_X;
 		}
 		return switch (arm) {
 			case 0 -> T_WIDTH - 22 - GRID_W;   // right arm, pager outside it
@@ -146,13 +213,19 @@ public record FilterLayout(BlockPos pos, int mode, int dirs, int flows) {
 			return 18;
 		}
 		if (junction()) {
-			return 32;
+			return armTop(arm) + J_LABEL;
 		}
 		return arm == 2 ? 58 : 18;
 	}
 
-	/** Top-left of arm i's pager (back above forward), on the grid's outer side (left arm: left; others: right). */
+	/**
+	 * Top-left of arm i's pager. T and extractor: back above forward, on the grid's outer side (T's left arm: left;
+	 * others: right). Junction: back then forward side by side at the right end of the panel's label line.
+	 */
 	public int pagerX(int arm) {
+		if (junction()) {
+			return gridX(arm) + J_ROW_W - 2 * PAGER - 2;
+		}
 		if (mode == T && arm == 1) {
 			return gridX(arm) - PAGER - 3;
 		}
@@ -160,7 +233,19 @@ public record FilterLayout(BlockPos pos, int mode, int dirs, int flows) {
 	}
 
 	public int pagerY(int arm) {
+		if (junction()) {
+			return armTop(arm);
+		}
 		return gridY(arm) + (GRID_H - 2 * PAGER - 2) / 2;
+	}
+
+	/** Offset of the forward button from the back button: beside it on a junction, below it elsewhere. */
+	public int pagerStepX() {
+		return junction() ? PAGER + 2 : 0;
+	}
+
+	public int pagerStepY() {
+		return junction() ? 0 : PAGER + 2;
 	}
 
 	/** Contents row (4 slots, take-only), centred above the inventory label. */
@@ -180,7 +265,7 @@ public record FilterLayout(BlockPos pos, int mode, int dirs, int flows) {
 	/**
 	 * Top-left of pattern slot p, next to that exit's filter area (never in it). T piece: right and left arms under the
 	 * outer end of their grid, the branch left of its grid (bottom-aligned; its pager is on the right). Extractor: right
-	 * of the grid and pager, mirroring the upgrade slot. Pipe: on the run, towards the exit side of the upgrade slot.
+	 * of the grid and pager, mirroring the upgrade slot. Junction: on the panel's outer side, level with its row. Pipe: on the run, towards the exit side of the upgrade slot.
 	 */
 	public int patternX(int p) {
 		return switch (mode) {
@@ -189,7 +274,8 @@ public record FilterLayout(BlockPos pos, int mode, int dirs, int flows) {
 				case 1 -> gridX(1);
 				default -> gridX(2) - 4 - SLOT;
 			};
-			case EXTRACTOR, CROSS, STAR -> gridX(p) + GRID_W + 20;
+			case CROSS, STAR -> leftSide(p) ? gridX(p) - 22 : gridX(p) + J_ROW_W + 4; // outer side, frame 2 px off the row
+			case EXTRACTOR -> gridX(p) + GRID_W + 20;
 			default -> upgradeX() + SLOT + 30;
 		};
 	}
@@ -197,7 +283,7 @@ public record FilterLayout(BlockPos pos, int mode, int dirs, int flows) {
 	public int patternY(int p) {
 		return switch (mode) {
 			case T -> p == 2 ? gridY(2) + GRID_H - SLOT : gridY(p) + GRID_H + 4;
-			case CROSS, STAR -> gridY(p) + (GRID_H - SLOT) / 2;
+			case CROSS, STAR -> gridY(p);
 			default -> upgradeY();
 		};
 	}

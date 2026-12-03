@@ -18,8 +18,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Filter panel menu: one 3x2 ghost grid per arm (T piece: 3, 4-way: 4, star: 6, extractor: 1), each with 10 pages.
- * The 4-way and star show one arm's grid at a time (all arms' slots exist, only the selected arm's are active); the
- * arm is picked on the hub diagram (menu button {@link #SELECT} + arm).
+ * The 4-way and star (0.10.1) show every arm at once, each arm's 6 tiles as one row beside the hub.
  * Ghost slots never hold real items: clicking with an item stores a 1-item copy, clicking empty-handed clears it,
  * shift-clicking an inventory item copies it into the first free slot. IN arms are greyed out and locked.
  * Page buttons use the vanilla menu-button packet: id = arm * 2 + (0 = previous, 1 = next).
@@ -38,14 +37,11 @@ public class FilterMenu extends AbstractContainerMenu {
 
 	/**
 	 * Synced values: [0..5] = current page per arm, [6] = bit mask of arms that have any filter set,
-	 * [7..12] = crafter-pattern status per exit ({@link PatternView#NONE} etc.), [13] = selected arm (4-way / star).
+	 * [7..12] = crafter-pattern status per exit ({@link PatternView#NONE} etc.).
 	 */
 	private static final int MASK = FilterLayout.MAX_ARMS;
 	private static final int STATUS = MASK + 1;
-	private static final int SELECTED = STATUS + FilterLayout.MAX_ARMS;
-	private static final int DATA = SELECTED + 1;
-	/** Menu button id for "show arm i" on the hub diagram: SELECT + i. */
-	public static final int SELECT = 100;
+	private static final int DATA = STATUS + FilterLayout.MAX_ARMS;
 
 	/** Client side: created from the opening data; contents arrive through normal slot syncing. */
 	public static FilterMenu client(int id, Inventory inv, FilterLayout layout) {
@@ -56,15 +52,10 @@ public class FilterMenu extends AbstractContainerMenu {
 	public static FilterMenu server(int id, Inventory inv, FilterLayout layout, PipeNodeBlockEntity be) {
 		SimpleContainerData pages = new SimpleContainerData(DATA);
 		PatternView view = new PatternView(layout, be);
-		for (int arm = layout.arms() - 1; arm >= 0; arm--) {
-			if (layout.isOut(arm)) {
-				pages.set(SELECTED, arm); // open on the first exit
-			}
-		}
 		ContainerData data = new ContainerData() {
 			@Override
 			public int get(int i) {
-				if (i < MASK || i == SELECTED) {
+				if (i < MASK) {
 					return pages.get(i);
 				}
 				if (i >= STATUS) {
@@ -81,7 +72,7 @@ public class FilterMenu extends AbstractContainerMenu {
 
 			@Override
 			public void set(int i, int v) {
-				if (i < MASK || i == SELECTED) {
+				if (i < MASK) {
 					pages.set(i, v);
 				}
 			}
@@ -127,12 +118,10 @@ public class FilterMenu extends AbstractContainerMenu {
 
 		for (int arm = 0; arm < arms; arm++) {
 			boolean locked = !layout.isOut(arm);
-			int a = arm;
-			java.util.function.BooleanSupplier shown = layout.junction() ? () -> !locked && selected() == a : () -> !locked;
 			for (int i = 0; i < FilterLayout.PER_PAGE; i++) {
-				int x = layout.gridX(arm) + (i % FilterLayout.COLS) * FilterLayout.SLOT + 1;
-				int y = layout.gridY(arm) + (i / FilterLayout.COLS) * FilterLayout.SLOT + 1;
-				addSlot(new GhostSlot(grid, arm * FilterLayout.PER_PAGE + i, x, y, locked, shown));
+				int x = layout.gridX(arm) + (i % layout.cols()) * FilterLayout.SLOT + 1;
+				int y = layout.gridY(arm) + (i / layout.cols()) * FilterLayout.SLOT + 1;
+				addSlot(new GhostSlot(grid, arm * FilterLayout.PER_PAGE + i, x, y, locked, () -> !locked));
 			}
 		}
 		addSlot(new UpgradeSlot(upgrade, layout.upgradeX() + 1, layout.upgradeY() + 1));
@@ -152,7 +141,7 @@ public class FilterMenu extends AbstractContainerMenu {
 		for (int p = 0; p < layout.patterns(); p++) {
 			int exit = p;
 			addSlot(new PatternSlot(patterns, p * PatternView.STRIDE, layout.patternX(p) + 1, layout.patternY(p) + 1,
-					() -> patternStatus(exit) != PatternView.NONE && (!layout.junction() || selected() == exit)));
+					() -> patternStatus(exit) != PatternView.NONE));
 		}
 		for (int p = 0; p < layout.patterns(); p++) {
 			for (int i = 1; i < PatternView.STRIDE; i++) {
@@ -169,11 +158,6 @@ public class FilterMenu extends AbstractContainerMenu {
 
 	public int page(int arm) {
 		return pages.get(arm);
-	}
-
-	/** 4-way / star: the arm whose filter is shown. */
-	public int selected() {
-		return pages.get(SELECTED);
 	}
 
 	private int ghostCount() {
@@ -263,14 +247,6 @@ public class FilterMenu extends AbstractContainerMenu {
 
 	@Override
 	public boolean clickMenuButton(Player player, int id) {
-		if (id >= SELECT) {
-			if (!layout.junction() || id - SELECT >= layout.arms()) {
-				return false;
-			}
-			pages.set(SELECTED, id - SELECT);
-			broadcastChanges();
-			return true;
-		}
 		int arm = id / 2;
 		if (arm < 0 || arm >= layout.arms()) {
 			return false;
@@ -377,8 +353,7 @@ public class FilterMenu extends AbstractContainerMenu {
 		}
 
 		/**
-		 * An IN arm has no filter: its tiles aren't shown or clickable (the screen draws an input arrow there). On a
-		 * 4-way or star piece only the selected arm's tiles are shown.
+		 * An IN arm has no filter: its tiles aren't shown or clickable (the screen draws an input arrow or note there).
 		 */
 		@Override
 		public boolean isActive() {

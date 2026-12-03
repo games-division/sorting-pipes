@@ -133,11 +133,11 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 				drawPatternSlot(g, x0 + layout.patternX(p), y0 + layout.patternY(p), status);
 			}
 		}
-		// Contents column beside the inventory: what's in the section now, under its icon.
+		// Contents column beside the inventory: what's in the section now, as a short pipe items flow down through.
+		drawContentsPipe(g, x0, y0);
 		for (int i = 0; i < 4; i++) {
 			slot(g, x0 + layout.contentsX(), y0 + layout.contentsY(i), false);
 		}
-		drawContentsIcon(g, x0 + layout.contentsIconX(), y0 + layout.contentsIconY());
 		// Player inventory slots.
 		for (int row = 0; row < 4; row++) {
 			int yy = y0 + layout.invY() + (row == 3 ? 58 : row * 18);
@@ -293,7 +293,7 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 	/** Crafter-pattern tiles: the result's own tooltip plus what it is, or why there's nothing to show. */
 	@Override
 	protected void extractTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-		if (overContentsIcon(mouseX, mouseY) && menu.getCarried().isEmpty()) {
+		if (overContentsPipe(mouseX, mouseY) && menu.getCarried().isEmpty()) {
 			g.setTooltipForNextFrame(font, List.of(Component.translatable("sorting_pipes.menu.contents"),
 					Component.translatable("sorting_pipes.menu.contents.hint").withStyle(ChatFormatting.GRAY)),
 					java.util.Optional.empty(), mouseX, mouseY);
@@ -388,60 +388,56 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 				: Component.translatable("sorting_pipes.menu.arm.in", dir);
 	}
 
-	/** The contents icon: a copper pipe seen end-on (ring, dark bore) with an item inside. Drawn here. */
-	private static void drawContentsIcon(GuiGraphicsExtractor g, int x, int y) {
-		bitmap(g, x, y, PIPE_END_DARK, COPPER_DARK);
-		bitmap(g, x, y, PIPE_END, COPPER);
-		bitmap(g, x, y, PIPE_BORE, SLOT_DARK);
-		bitmap(g, x, y, PIPE_ITEM, 0xFF6FD46F);
+	/**
+	 * The contents column as a length of pipe (drawn here): copper casing along both sides, a pipe start above (a flange
+	 * with a dark opening, items come in) and an outlet below (items leave), each with a small chevron pointing down.
+	 */
+	private void drawContentsPipe(GuiGraphicsExtractor g, int x0, int y0) {
+		int cx = x0 + layout.contentsX();
+		int top = y0 + layout.invY();
+		int bottom = y0 + layout.stubBottomY();
+		g.fill(cx - 2, top, cx, bottom, COPPER_DARK); // casing
+		g.fill(cx - 1, top, cx, bottom, COPPER);
+		g.fill(cx + 18, top, cx + 20, bottom, COPPER_DARK);
+		g.fill(cx + 18, top, cx + 19, bottom, COPPER);
+		int sx = x0 + layout.stubX();
+		int w = FilterLayout.STUB_W;
+		int st = y0 + layout.stubTopY();
+		g.fill(sx, st, sx + w, st + 3, COPPER_DARK); // start: flange with an opening
+		g.fill(sx + 1, st + 1, sx + w - 1, st + 2, COPPER);
+		g.fill(sx + 4, st + 1, sx + w - 4, st + 2, SLOT_DARK);
+		g.fill(sx + 2, st + 3, sx + w - 2, top, COPPER_DARK); // body down to the column
+		g.fill(sx + 3, st + 3, sx + w - 3, top, COPPER);
+		chevron(g, sx + w / 2, st + 4);
+		int body = bottom + FilterLayout.STUB_BOTTOM_H - 3;
+		g.fill(sx + 2, bottom, sx + w - 2, body, COPPER_DARK); // outlet: body, then a flange with the opening below
+		g.fill(sx + 3, bottom, sx + w - 3, body, COPPER);
+		chevron(g, sx + w / 2, bottom + 1);
+		g.fill(sx, body, sx + w, body + 3, COPPER_DARK);
+		g.fill(sx + 1, body, sx + w - 1, body + 2, COPPER);
+		g.fill(sx + 4, body + 1, sx + w - 4, body + 2, SLOT_DARK);
 	}
 
-	private static final String[] PIPE_END_DARK = {
-			"..#####..",
-			".#.....#.",
-			"#.......#",
-			"#.......#",
-			"#.......#",
-			"#.......#",
-			"#.......#",
-			".#.....#.",
-			"..#####.."};
-	private static final String[] PIPE_END = {
-			".........",
-			"..#####..",
-			".##...##.",
-			".#.....#.",
-			".#.....#.",
-			".#.....#.",
-			".##...##.",
-			"..#####..",
-			"........."};
-	private static final String[] PIPE_BORE = {
-			".........",
-			".........",
-			"...###...",
-			"..#...#..",
-			"..#...#..",
-			"..#...#..",
-			"...###...",
-			".........",
-			"........."};
-	private static final String[] PIPE_ITEM = {
-			".........",
-			".........",
-			".........",
-			"...###...",
-			"...###...",
-			"...###...",
-			".........",
-			".........",
-			"........."};
+	/** A 5 x 3 downward chevron in dark copper, centred on x. */
+	private static void chevron(GuiGraphicsExtractor g, int x, int y) {
+		for (int r = 0; r < 3; r++) {
+			g.fill(x - 3 + r, y + r, x - 2 + r, y + r + 1, COPPER_DARK);
+			g.fill(x + 2 - r, y + r, x + 3 - r, y + r + 1, COPPER_DARK);
+		}
+	}
 
-	/** Is the mouse over the contents icon? */
-	private boolean overContentsIcon(double mouseX, double mouseY) {
-		int x = leftPos + layout.contentsIconX();
-		int y = topPos + layout.contentsIconY();
-		return mouseX >= x && mouseX < x + FilterLayout.CONTENTS_ICON && mouseY >= y && mouseY < y + FilterLayout.CONTENTS_ICON;
+	/** Is the mouse over the contents pipe (its start, outlet or casing; the slots show their items' tooltips)? */
+	private boolean overContentsPipe(double mouseX, double mouseY) {
+		double x = mouseX - leftPos;
+		double y = mouseY - topPos;
+		int sx = layout.stubX();
+		int cx = layout.contentsX();
+		boolean stubs = x >= sx && x < sx + FilterLayout.STUB_W
+				&& ((y >= layout.stubTopY() && y < layout.invY())
+				|| (y >= layout.stubBottomY() && y < layout.stubBottomY() + FilterLayout.STUB_BOTTOM_H));
+		boolean casing = y >= layout.invY() && y < layout.stubBottomY()
+				&& ((x >= cx - 2 && x < cx) || (x >= cx + 18 && x < cx + 20));
+		return stubs || casing;
 	}
 
 	/** The upgrade slot; a faint red tint while empty shows that redstone dust goes here. */

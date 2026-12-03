@@ -220,28 +220,34 @@ public record FilterLayout(BlockPos pos, int mode, int dirs, int flows) {
 
 	/** Gap between the inventory and the contents column. */
 	public static final int CONTENTS_GAP = 6;
-	/** Size of the contents icon (above the column, on the inventory label's line). */
-	public static final int CONTENTS_ICON = 9;
+	/** Copper casing either side of the contents column, and the pipe stubs above and below it. */
+	public static final int CASING = 2, STUB_W = 16, STUB_TOP_H = 9, STUB_BOTTOM_H = 8;
 
 	/**
-	 * Contents column (0.10.3; 4 slots, take-only): right of the player inventory, each slot level with an inventory
-	 * row (the last with the hotbar). Inventory and column are centred together.
+	 * Contents column (0.10.3; 4 slots, take-only), right of the player inventory: drawn as a short length of pipe that
+	 * items flow down through (0.10.4): a pipe start above, an outlet below, copper casing along the sides. The oldest
+	 * item (next to leave) is at the bottom: slot i (0 = oldest) sits in position 3 - i. Inventory and column are
+	 * centred together.
 	 */
 	public int contentsX() {
 		return invX() + 9 * SLOT + CONTENTS_GAP;
 	}
 
 	public int contentsY(int i) {
-		return invY() + (i == 3 ? 58 : i * SLOT);
+		return invY() + (3 - i) * SLOT;
 	}
 
-	/** Top-left of the contents icon: centred over the column, on the "Inventory" label's line. */
-	public int contentsIconX() {
-		return contentsX() + (SLOT - CONTENTS_ICON) / 2;
+	/** Left of the pipe start above the column (on the "Inventory" label's line) and of the outlet below it. */
+	public int stubX() {
+		return contentsX() + (SLOT - STUB_W) / 2;
 	}
 
-	public int contentsIconY() {
-		return invY() - 11;
+	public int stubTopY() {
+		return invY() - STUB_TOP_H;
+	}
+
+	public int stubBottomY() {
+		return invY() + 4 * SLOT;
 	}
 
 	/** Crafter-pattern display slots: one per arm on a T, 4-way or star piece, one for a pipe's or extractor's exit. */

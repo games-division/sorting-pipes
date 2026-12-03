@@ -37,11 +37,15 @@ public class FilterMenu extends AbstractContainerMenu {
 
 	/**
 	 * Synced values: [0..5] = current page per arm, [6] = bit mask of arms that have any filter set,
-	 * [7..12] = crafter-pattern status per exit ({@link PatternView#NONE} etc.).
+	 * [7..12] = crafter-pattern status per exit ({@link PatternView#NONE} etc.), [13] = bit mask of arms whose filter is
+	 * in Block mode.
 	 */
 	private static final int MASK = FilterLayout.MAX_ARMS;
 	private static final int STATUS = MASK + 1;
-	private static final int DATA = STATUS + FilterLayout.MAX_ARMS;
+	private static final int MODE = STATUS + FilterLayout.MAX_ARMS;
+	private static final int DATA = MODE + 1;
+	/** Menu button id for "switch arm i's filter between Allow and Block": TOGGLE + i (page buttons use 0..11). */
+	public static final int TOGGLE = 50;
 
 	/** Client side: created from the opening data; contents arrive through normal slot syncing. */
 	public static FilterMenu client(int id, Inventory inv, FilterLayout layout) {
@@ -57,6 +61,13 @@ public class FilterMenu extends AbstractContainerMenu {
 			public int get(int i) {
 				if (i < MASK) {
 					return pages.get(i);
+				}
+				if (i == MODE) {
+					int mask = 0;
+					for (int arm = 0; arm < layout.arms(); arm++) {
+						mask |= be.isBlock(arm) ? 1 << arm : 0;
+					}
+					return mask;
 				}
 				if (i >= STATUS) {
 					return view.status(i - STATUS);
@@ -88,6 +99,11 @@ public class FilterMenu extends AbstractContainerMenu {
 	/** Does this arm have any filter set (on any page)? */
 	public boolean hasFilter(int arm) {
 		return ((pages.get(MASK) >> arm) & 1) == 1;
+	}
+
+	/** Is this arm's filter in Block mode (everything except the listed items)? */
+	public boolean isBlock(int arm) {
+		return ((pages.get(MODE) >> arm) & 1) == 1;
 	}
 
 	/** Crafter-pattern status of exit p: {@link PatternView#NONE} (no crafter), NO_PATTERN, OK or INVALID. */
@@ -247,6 +263,15 @@ public class FilterMenu extends AbstractContainerMenu {
 
 	@Override
 	public boolean clickMenuButton(Player player, int id) {
+		if (id >= TOGGLE) {
+			int toggled = id - TOGGLE;
+			if (be == null || toggled >= layout.arms() || !layout.isOut(toggled)) {
+				return false;
+			}
+			be.setBlock(toggled, !be.isBlock(toggled));
+			broadcastChanges();
+			return true;
+		}
 		int arm = id / 2;
 		if (arm < 0 || arm >= layout.arms()) {
 			return false;

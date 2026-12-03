@@ -148,6 +148,7 @@ GREEN = ((92, 214, 92), (24, 92, 30))
 RED = ((232, 60, 52), (110, 18, 16))
 AMBER = ((255, 176, 32), (140, 82, 0))
 BLUE = ((80, 156, 255), (20, 60, 140))
+PURPLE = ((200, 90, 240), (90, 24, 120))  # block filter (0.10.5): distinct from conflict red and jam amber
 GREY = ((58, 58, 58), (20, 20, 20))
 write_png(f"{out}/pipe_side.png", tube_side())
 write_png(f"{out}/pipe_side_arrow.png", tube_side(GREEN))
@@ -160,9 +161,10 @@ write_png(f"{out}/pipe_arm_arrow.png", arm_side(GREEN))
 write_png(f"{out}/pipe_arm_conflict.png", arm_side(RED))
 write_png(f"{out}/pipe_arm_jammed.png", arm_side(AMBER))
 write_png(f"{out}/pipe_arm_filtered.png", arm_side(BLUE))
+write_png(f"{out}/pipe_arm_blocked.png", arm_side(PURPLE))
 write_png(f"{out}/pipe_arm_closed.png", arm_side(GREY))
 for n in (1, 2, 3, 4, 5, 6):
-    for name, col in (("ok", GREEN), ("jammed", AMBER), ("conflict", RED), ("filtered", BLUE), ("closed", GREY)):
+    for name, col in (("ok", GREEN), ("jammed", AMBER), ("conflict", RED), ("filtered", BLUE), ("blocked", PURPLE), ("closed", GREY)):
         write_png(f"{out}/t_arm_pips{n}_{name}.png", t_arm_pips(n, col))
 write_png(f"{out}/pipe_hub_conflict.png", hub_conflict())
 print("copper base colour", avg, "->", sorted(os.listdir(out)))

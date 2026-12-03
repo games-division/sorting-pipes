@@ -123,7 +123,7 @@ def t_arm(tex):
 
 dump("models/block/copper_t_arm_in.json", {"textures": {**TEX, "side": f"{NS}:block/pipe_side"}, "elements": t_arm("#side")})
 for n in range(1, 7):  # exit number 1..6 (T piece up to 3, 4-way up to 4, star up to 6)
-    for status in ("ok", "conflict", "filtered"):  # jams and closed show on the hub, not the pips
+    for status in ("ok", "conflict", "filtered", "blocked"):  # jams and closed show on the hub, not the pips
         dump(f"models/block/copper_t_arm_out{n}_{status}.json",
              {"textures": {**TEX, "arrow": f"{NS}:block/t_arm_pips{n}_{status}"}, "elements": t_arm("#arrow")})
 
@@ -199,6 +199,10 @@ dump("models/block/copper_extractor_funnel.json", {
 })
 dump("models/block/copper_pipe_out_filtered.json", {
     "textures": {**TEX, "arrow": f"{NS}:block/pipe_arm_filtered", "side": f"{NS}:block/pipe_side"},
+    "elements": pipe_arm("#arrow", False),
+})
+dump("models/block/copper_pipe_out_blocked.json", {
+    "textures": {**TEX, "arrow": f"{NS}:block/pipe_arm_blocked", "side": f"{NS}:block/pipe_side"},
     "elements": pipe_arm("#arrow", False),
 })
 dump("blockstates/copper_extractor.json", {"variants": {"": {"fabric:type": f"{NS}:pipe_node"}}})

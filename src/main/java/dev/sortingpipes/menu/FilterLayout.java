@@ -218,6 +218,15 @@ public record FilterLayout(BlockPos pos, int mode, int dirs, int flows) {
 		return armTop(arm);
 	}
 
+	/** Top-left of arm i's Allow / Block toggle (0.10.5): on the label line, just left of the page buttons. */
+	public int toggleX(int arm) {
+		return pagerX(arm) - PAGER - 2;
+	}
+
+	public int toggleY(int arm) {
+		return pagerY(arm);
+	}
+
 	/** Gap between the inventory and the contents column. */
 	public static final int CONTENTS_GAP = 6;
 	/** Copper casing either side of the contents column, and the pipe stubs above and below it. */

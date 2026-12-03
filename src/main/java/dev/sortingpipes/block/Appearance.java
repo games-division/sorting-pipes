@@ -27,12 +27,12 @@ public record Appearance(List<Part> parts, int stage) {
 
 	private static List<String> allModels() {
 		List<String> m = new ArrayList<>(List.of("copper_pipe_in", "copper_pipe_out", "copper_pipe_out_jammed",
-				"copper_pipe_out_conflict", "copper_pipe_out_closed", "copper_pipe_out_filtered", "copper_pipe_flange",
+				"copper_pipe_out_conflict", "copper_pipe_out_closed", "copper_pipe_out_filtered", "copper_pipe_out_blocked", "copper_pipe_flange",
 				"copper_pipe_hopper_socket", "copper_pipe_hopper_offset", "copper_pipe_hopper_spout",
 				"copper_extractor_funnel", "copper_t_hub", "copper_t_hub_conflict", "copper_t_hub_jammed", "copper_t_hub_closed", "copper_t_arm_in",
 				"copper_extractor_switch_on", "copper_extractor_switch_off"));
 		for (int n = 1; n <= 6; n++) { // exit number (pips) 1..6: T piece up to 3, 4-way up to 4, star up to 6
-			for (String look : List.of("ok", "conflict", "filtered")) { // jams and closed show on the hub
+			for (String look : List.of("ok", "conflict", "filtered", "blocked")) { // jams and closed show on the hub
 				m.add("copper_t_arm_out" + n + "_" + look);
 			}
 		}
@@ -75,7 +75,8 @@ public record Appearance(List<Part> parts, int stage) {
 				} else {
 					outs++; // pips: this is exit number 1, 2, 3... (round-robin order)
 					String look = status == PipeStatus.CONFLICT ? "conflict"
-							: (data.filterMask() & (1 << i)) != 0 ? "filtered" : "ok";
+							: (data.filterMask() & (1 << i)) == 0 ? "ok"
+							: (data.blockMask() & (1 << i)) != 0 ? "blocked" : "filtered"; // blue = allow, purple = block
 					parts.add(new Part("copper_t_arm_out" + outs + "_" + look, d));
 					endCap(level, pos, d, true, parts);
 				}
@@ -85,7 +86,7 @@ public record Appearance(List<Part> parts, int stage) {
 			Direction out = state.getValue(PipeBlock.OUT);
 			boolean extractor = state.getBlock() instanceof ExtractorBlock;
 			String suffix = status != PipeStatus.OK ? "_" + status.getSerializedName()
-					: extractor && (data.filterMask() & 1) != 0 ? "_filtered" : "";
+					: extractor && (data.filterMask() & 1) != 0 ? ((data.blockMask() & 1) != 0 ? "_blocked" : "_filtered") : "";
 			parts.add(new Part("copper_pipe_out" + suffix, out));
 			if (extractor) {
 				parts.add(new Part("copper_extractor_funnel", in));

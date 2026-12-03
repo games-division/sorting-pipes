@@ -86,7 +86,7 @@ imgs = {os.path.basename(f)[:-4]: read_png(open(f, "rb").read()) for f in base}
 # Status-variant groups: pixels that differ within a group are indicators (dots/pips), kept as they are.
 groups = {}
 for name in imgs:
-    key = re.sub(r"_(ok|jammed|conflict|closed|filtered|arrow)$", "", name)
+    key = re.sub(r"_(ok|jammed|conflict|closed|filtered|blocked|arrow)$", "", name)
     if name in ("pipe_arm_arrow",):
         key = "pipe_arm"
     if name in ("pipe_hub_conflict", "pipe_hub_jammed", "pipe_hub_closed"):

@@ -113,6 +113,11 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 		g.fill(x0 + 1, y0 + 1, x0 + w - 1, y0 + h - 1, PANEL);
 
 		drawHub(g, x0, y0);
+		for (int arm = 0; arm < layout.arms(); arm++) {
+			if (layout.isOut(arm)) {
+				drawToggle(g, x0 + layout.toggleX(arm), y0 + layout.toggleY(arm), menu.isBlock(arm), toggleAt(mouseX, mouseY) == arm);
+			}
+		}
 		drawUpgradeSlot(g, x0 + layout.upgradeX(), y0 + layout.upgradeY());
 		for (int p = 0; p < layout.panels(); p++) {
 			int gx = x0 + layout.gridX(p);
@@ -164,7 +169,7 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 		for (int p = 0; p < layout.panels(); p++) {
 			int x = leftPos + layout.gridX(p);
 			int y = topPos + layout.armTop(p);
-			int w = layout.panelFilter(p) ? layout.pagerX(p) - layout.gridX(p) - 2 : layout.rowW();
+			int w = layout.panelFilter(p) ? layout.toggleX(p) - layout.gridX(p) - 2 : layout.rowW();
 			if (mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + FilterLayout.LABEL - 1) {
 				return p;
 			}
@@ -210,7 +215,7 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 			if (layout.isOut(arm) && menu.hasFilter(arm)) {
 				int x = x0 + (layout.leftSide(arm) ? layout.gridX(arm) + layout.rowW() : layout.gridX(arm) - 2);
 				int y = y0 + layout.gridY(arm);
-				g.fill(x, y, x + 2, y + FilterLayout.SLOT, FILTER_BLUE);
+				g.fill(x, y, x + 2, y + FilterLayout.SLOT, menu.isBlock(arm) ? FILTER_PURPLE : FILTER_BLUE);
 			}
 		}
 	}
@@ -240,6 +245,57 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 	}
 
 	private static final int FILTER_BLUE = 0xFF509CFF;
+	private static final int FILTER_PURPLE = 0xFFC85AF0;
+
+	/** The exit arm whose Allow / Block toggle is under the mouse, or -1. */
+	private int toggleAt(double mouseX, double mouseY) {
+		for (int arm = 0; arm < layout.arms(); arm++) {
+			int x = leftPos + layout.toggleX(arm);
+			int y = topPos + layout.toggleY(arm);
+			if (layout.isOut(arm) && mouseX >= x && mouseX < x + FilterLayout.PAGER && mouseY >= y && mouseY < y + FilterLayout.PAGER) {
+				return arm;
+			}
+		}
+		return -1;
+	}
+
+	/** Allow / Block toggle (drawn here): a small button with a blue tick (Allow) or a purple no-entry sign (Block). */
+	private static void drawToggle(GuiGraphicsExtractor g, int x, int y, boolean block, boolean hovered) {
+		g.fill(x, y, x + 10, y + 10, hovered ? PANEL_LIGHT : SLOT_DARK);
+		g.fill(x + 1, y + 1, x + 9, y + 9, hovered ? 0xFFE2E2E2 : 0xFFB8B8B8);
+		bitmap(g, x + 1, y + 1, block ? NO_ENTRY : TICK, block ? 0xFF8C28B4 : 0xFF1E5AC8);
+	}
+
+	private static final String[] TICK = {
+			"........",
+			".......#",
+			"......##",
+			"#....##.",
+			"##..##..",
+			".####...",
+			"..##....",
+			"........"};
+	private static final String[] NO_ENTRY = {
+			"..####..",
+			".#....#.",
+			"#....#.#",
+			"#...#..#",
+			"#..#...#",
+			"#.#....#",
+			".#....#.",
+			"..####.."};
+
+	@Override
+	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+		int arm = toggleAt(event.x(), event.y());
+		if (arm >= 0) {
+			click(FilterMenu.TOGGLE + arm);
+			Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+					net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0f));
+			return true;
+		}
+		return super.mouseClicked(event, doubleClick);
+	}
 
 	/**
 	 * A crafter-pattern tile: copper frame (it's information about the exit, not a slot to fill). No pattern yet: a
@@ -299,12 +355,28 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 					java.util.Optional.empty(), mouseX, mouseY);
 			return;
 		}
+		int toggle = toggleAt(mouseX, mouseY);
+		if (toggle >= 0 && menu.getCarried().isEmpty()) {
+			boolean block = menu.isBlock(toggle);
+			String who = layout.extractor() ? ".extractor" : "";
+			List<Component> lines = new ArrayList<>();
+			lines.add(Component.translatable("sorting_pipes.menu.mode." + (block ? "block" : "allow") + who)
+					.withStyle(block ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.BLUE));
+			if (!menu.hasFilter(toggle)) {
+				lines.add(Component.translatable("sorting_pipes.menu.mode.empty").withStyle(ChatFormatting.GRAY));
+			}
+			lines.add(Component.translatable("sorting_pipes.menu.mode.switch_to_" + (block ? "allow" : "block"))
+					.withStyle(ChatFormatting.DARK_GRAY));
+			g.setTooltipForNextFrame(font, lines, java.util.Optional.empty(), mouseX, mouseY);
+			return;
+		}
 		int tab = labelAt(mouseX, mouseY);
 		if (tab >= 0 && menu.getCarried().isEmpty()) {
 			List<Component> lines = new ArrayList<>();
 			lines.add(armName(tab));
 			if (layout.panelFilter(tab) && menu.hasFilter(tab)) {
-				lines.add(Component.translatable("sorting_pipes.menu.arm.filtered").withStyle(ChatFormatting.BLUE));
+				lines.add(menu.isBlock(tab) ? Component.translatable("sorting_pipes.menu.arm.blocking").withStyle(ChatFormatting.LIGHT_PURPLE)
+						: Component.translatable("sorting_pipes.menu.arm.filtered").withStyle(ChatFormatting.BLUE));
 			}
 			if (tab < layout.patterns() && menu.patternStatus(tab) != PatternView.NONE) {
 				lines.add(Component.translatable("sorting_pipes.menu.arm.crafter").withStyle(ChatFormatting.GOLD));

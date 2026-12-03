@@ -124,6 +124,9 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		tag.putInt("waxed", waxed ? 1 : 0);
 		tag.putString("status", status.getSerializedName());
 		tag.putInt("filter_mask", filterMask);
+		if (blockMask != 0) {
+			tag.putInt("filter_block", blockMask);
+		}
 		if (!switchedOn) {
 			tag.putInt("switched_off", 1);
 		}
@@ -133,15 +136,20 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	/** Run status (ok / jammed / closed; conflict is derived from neighbours) and which arms have a filter. */
 	private PipeStatus status = PipeStatus.OK;
 	private int filterMask;
+	/**
+	 * Filter mode per arm (0.10.5): bit set = Block (refuse the listed items, take anything else, like an unfiltered
+	 * arm), clear = Allow (only the listed items; the default, so older saves behave as before).
+	 */
+	private int blockMask;
 
 	/** Everything the look depends on that isn't in the block state or the neighbours. Immutable: read off-thread. */
-	public record RenderData(PipeStatus status, int filterMask, int stage, boolean switchedOn) {
-		public static final RenderData DEFAULT = new RenderData(PipeStatus.OK, 0, 0, true);
+	public record RenderData(PipeStatus status, int filterMask, int blockMask, int stage, boolean switchedOn) {
+		public static final RenderData DEFAULT = new RenderData(PipeStatus.OK, 0, 0, 0, true);
 	}
 
 	@Override
 	public Object getRenderData() {
-		return new RenderData(status, filterMask, stage, switchedOn);
+		return new RenderData(status, filterMask, blockMask, stage, switchedOn);
 	}
 
 	public PipeStatus runStatus() {
@@ -182,6 +190,28 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 			}
 		}
 		return false;
+	}
+
+	/** Is arm {@code arm}'s filter in Block mode (everything except the listed items)? */
+	public boolean isBlock(int arm) {
+		return ((blockMask >> arm) & 1) == 1;
+	}
+
+	/** Switch arm {@code arm}'s filter between Allow and Block (saved; the arm's look follows). */
+	public void setBlock(int arm, boolean block) {
+		int mask = block ? blockMask | (1 << arm) : blockMask & ~(1 << arm);
+		if (mask != blockMask) {
+			blockMask = mask;
+			synced();
+		}
+	}
+
+	/**
+	 * May this arm's filter let {@code stack} through? No filter: yes. Allow: only listed items. Block: anything but the
+	 * listed items.
+	 */
+	public boolean passes(int arm, ItemStack stack) {
+		return !hasFilter(arm) || matches(arm, stack) != isBlock(arm);
 	}
 
 	/** Does {@code stack} match this arm's filter? (By item type.) An empty filter matches nothing. */
@@ -253,8 +283,11 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	/** After a junction piece is rotated: arm slot i's filters move to slot map[i]. */
 	public void permuteArms(int[] map) {
 		ItemStack[] old = filters.clone();
+		int oldBlock = blockMask;
+		blockMask = 0;
 		for (int i = 0; i < map.length; i++) {
 			System.arraycopy(old, i * PER_ARM, filters, map[i] * PER_ARM, PER_ARM);
+			blockMask |= ((oldBlock >> i) & 1) << map[i];
 		}
 		roundRobin = 0;
 		setChanged();
@@ -451,8 +484,8 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 			try (Transaction tx = Transaction.openOuter()) {
 				for (StorageView<ItemVariant> view : source.nonEmptyViews()) {
 					ItemVariant variant = view.getResource();
-					if (filtered && !matches(0, variant.toStack(1))) {
-						continue; // filter set: only pull matching items
+					if (filtered && !passes(0, variant.toStack(1))) {
+						continue; // filter set: Allow pulls only listed items, Block everything else
 					}
 					if (source.extract(variant, 1, tx) == 1) {
 						taken = variant.toStack(1);
@@ -613,15 +646,17 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		if (state.getBlock() instanceof JunctionBlock) {
 			ArmShape shape = JunctionBlock.shapeOf(state);
 			int arms = shape.armCount();
-			// 1) OUT arms whose filter matches this item; 2) unfiltered OUT arms (overflow). A filtered arm that doesn't
-			// match never gets it. Within each group: round-robin in arm order (the 1..N pips), skipping arms that are full.
+			// 1) OUT arms with an Allow filter that lists this item; 2) unfiltered OUT arms, and Block arms that don't
+			// list it (overflow). An Allow arm that doesn't list it, or a Block arm that does, never gets it. Within each
+			// group: round-robin in arm order (the 1..N pips), skipping arms that are full.
 			for (boolean filteredPass : new boolean[]{true, false}) {
 				for (int k = 0; k < arms; k++) {
 					int slot = (roundRobin + k) % arms;
 					if (JunctionBlock.flow(state, slot) != Flow.OUT) {
 						continue;
 					}
-					boolean eligible = filteredPass ? hasFilter(slot) && matches(slot, stack) : !hasFilter(slot);
+					boolean allowArm = hasFilter(slot) && !isBlock(slot);
+					boolean eligible = filteredPass ? allowArm && matches(slot, stack) : !allowArm && passes(slot, stack);
 					if (eligible && deliver(level, pos, shape.slot(slot), stack)) {
 						roundRobin = slot + 1;
 						return true;
@@ -697,6 +732,9 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		if (!switchedOn) {
 			out.putInt("switched_off", 1);
 		}
+		if (blockMask != 0) {
+			out.putInt("filter_block", blockMask);
+		}
 		out.putInt("filter_layout", 2);
 		var fl = out.list("filters", FilterEntry.CODEC);
 		for (int i = 0; i < filters.length; i++) {
@@ -728,6 +766,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 				filters[slot] = e.stack();
 			}
 		}
+		blockMask = in.getIntOr("filter_block", 0);
 		filterMask = in.getIntOr("filter_mask", -1);
 		if (filterMask < 0) { // full save: work it out from the filters
 			filterMask = 0;

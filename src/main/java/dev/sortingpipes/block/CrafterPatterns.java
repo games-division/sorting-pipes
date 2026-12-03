@@ -7,9 +7,12 @@ import dev.sortingpipes.registry.ModComponents;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.level.block.CrafterBlock;
 import net.minecraft.world.level.block.entity.CrafterBlockEntity;
 
 /**
@@ -54,6 +57,22 @@ public final class CrafterPatterns {
 			crafter.setChanged();
 		}
 		return true;
+	}
+
+	/** The crafter's remembered pattern (9 items, air = locked / unused), or null if it has none yet. */
+	public static List<Item> pattern(CrafterBlockEntity crafter) {
+		List<Item> pattern = crafter.components().get(ModComponents.CRAFTER_PATTERN);
+		return pattern != null && pattern.size() == 9 ? pattern : null;
+	}
+
+	/** What a crafter laid out as {@code pattern} makes per craft (as the crafter works it out), or empty if nothing. */
+	public static ItemStack result(ServerLevel level, List<Item> pattern) {
+		List<ItemStack> stacks = new ArrayList<>(9);
+		for (Item item : pattern) {
+			stacks.add(new ItemStack(item));
+		}
+		CraftingInput input = CraftingInput.of(3, 3, stacks);
+		return CrafterBlock.getPotentialResults(level, input).map(r -> r.value().assemble(input)).orElse(ItemStack.EMPTY);
 	}
 
 	/** If every open slot holds something, remember that layout (open slot -> item; locked / empty -> air). */

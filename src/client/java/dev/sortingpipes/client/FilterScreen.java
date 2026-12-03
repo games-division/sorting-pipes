@@ -5,6 +5,14 @@ package dev.sortingpipes.client;
 
 import dev.sortingpipes.menu.FilterLayout;
 import dev.sortingpipes.menu.FilterMenu;
+import dev.sortingpipes.menu.PatternView;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.ChatFormatting;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ImageButton;
@@ -113,6 +121,13 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 				drawInputArrow(g, gx, gy, arm);
 			}
 		}
+		// Crafter pattern per exit that feeds a crafter: a copper-framed display tile.
+		for (int p = 0; p < layout.patterns(); p++) {
+			int status = menu.patternStatus(p);
+			if (status != PatternView.NONE) {
+				drawPatternSlot(g, x0 + layout.patternX(p), y0 + layout.patternY(p), status);
+			}
+		}
 		// Contents row: what's in the section now.
 		for (int i = 0; i < 4; i++) {
 			slot(g, x0 + layout.contentsX() + i * 18, y0 + layout.contentsY(), false);
@@ -174,6 +189,113 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 					}
 				}
 			}
+		}
+	}
+
+	/**
+	 * A crafter-pattern tile: copper frame (it's information about the exit, not a slot to fill). No pattern yet: a
+	 * dim question mark. A pattern that makes nothing: a red "nothing" sign (ring and slash), drawn here.
+	 */
+	private static void drawPatternSlot(GuiGraphicsExtractor g, int x, int y, int status) {
+		g.fill(x - 2, y - 2, x + 20, y + 20, COPPER_DARK);
+		g.fill(x - 1, y - 1, x + 19, y + 19, COPPER);
+		slot(g, x, y, false);
+		if (status == PatternView.NO_PATTERN) {
+			bitmap(g, x + 6, y + 5, QUESTION, 0xFF5A5A5A);
+		} else if (status == PatternView.INVALID) {
+			bitmap(g, x + 3, y + 3, NOTHING, 0xFFB02020);
+		}
+	}
+
+	private static final String[] QUESTION = {
+			".###.",
+			"#...#",
+			"....#",
+			"...#.",
+			"..#..",
+			"..#..",
+			".....",
+			"..#.."};
+	private static final String[] NOTHING = {
+			"....####....",
+			"..##....##..",
+			".#.......##.",
+			".#......#.#.",
+			"#......#...#",
+			"#.....#....#",
+			"#....#.....#",
+			"#...#......#",
+			".#.#......#.",
+			".##.......#.",
+			"..##....##..",
+			"....####...."};
+
+	/** Draws a small pixel picture ('#' = a pixel of {@code colour}). */
+	private static void bitmap(GuiGraphicsExtractor g, int x, int y, String[] rows, int colour) {
+		for (int r = 0; r < rows.length; r++) {
+			for (int c = 0; c < rows[r].length(); c++) {
+				if (rows[r].charAt(c) == '#') {
+					g.fill(x + c, y + r, x + c + 1, y + r + 1, colour);
+				}
+			}
+		}
+	}
+
+	/** Crafter-pattern tiles: the result's own tooltip plus what it is, or why there's nothing to show. */
+	@Override
+	protected void extractTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		if (hoveredSlot instanceof FilterMenu.PatternSlot && menu.getCarried().isEmpty()) {
+			int p = (hoveredSlot.index - menu.patternStart());
+			int status = menu.patternStatus(p);
+			List<Component> lines = new ArrayList<>();
+			ItemStack result = hoveredSlot.getItem();
+			switch (status) {
+				case PatternView.OK -> {
+					lines.addAll(getTooltipFromContainerItem(result));
+					lines.add(Component.translatable("sorting_pipes.menu.pattern").withStyle(ChatFormatting.GOLD));
+					addIngredients(lines, p);
+					lines.add(Component.translatable("sorting_pipes.menu.pattern.change").withStyle(ChatFormatting.DARK_GRAY));
+				}
+				case PatternView.INVALID -> {
+					lines.add(Component.translatable("sorting_pipes.menu.pattern.invalid").withStyle(ChatFormatting.RED));
+					addIngredients(lines, p);
+					lines.add(Component.translatable("sorting_pipes.menu.pattern.change").withStyle(ChatFormatting.DARK_GRAY));
+				}
+				default -> {
+					lines.add(Component.translatable("sorting_pipes.menu.pattern.none").withStyle(ChatFormatting.GOLD));
+					lines.add(Component.translatable("sorting_pipes.menu.pattern.none.1").withStyle(ChatFormatting.GRAY));
+					lines.add(Component.translatable("sorting_pipes.menu.pattern.none.2").withStyle(ChatFormatting.GRAY));
+				}
+			}
+			g.setTooltipForNextFrame(font, lines, status == PatternView.OK ? result.getTooltipImage() : java.util.Optional.empty(),
+					mouseX, mouseY);
+			return;
+		}
+		super.extractTooltip(g, mouseX, mouseY);
+	}
+
+	/** "Pattern:", one line per item (letter, count, name), then the 3x3 grid in those letters (dot = locked / unused). */
+	private void addIngredients(List<Component> lines, int p) {
+		Map<Item, Integer> counts = new LinkedHashMap<>();
+		for (int i = 1; i <= 9; i++) {
+			ItemStack s = menu.patternItem(p, i);
+			if (!s.isEmpty()) {
+				counts.merge(s.getItem(), 1, Integer::sum);
+			}
+		}
+		lines.add(Component.translatable("sorting_pipes.menu.pattern.ingredients").withStyle(ChatFormatting.GRAY));
+		List<Item> order = new ArrayList<>(counts.keySet());
+		for (int k = 0; k < order.size(); k++) {
+			lines.add(Component.translatable("sorting_pipes.menu.pattern.ingredient", String.valueOf((char) ('A' + k)),
+					counts.get(order.get(k)), new ItemStack(order.get(k)).getHoverName()).withStyle(ChatFormatting.GRAY));
+		}
+		for (int row = 0; row < 3; row++) {
+			StringBuilder sb = new StringBuilder("  ");
+			for (int col = 0; col < 3; col++) {
+				ItemStack s = menu.patternItem(p, 1 + row * 3 + col);
+				sb.append(s.isEmpty() ? '\u00b7' : (char) ('A' + order.indexOf(s.getItem()))).append(' ');
+			}
+			lines.add(Component.literal(sb.toString()).withStyle(ChatFormatting.DARK_GRAY));
 		}
 	}
 

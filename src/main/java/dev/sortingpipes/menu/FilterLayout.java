@@ -136,6 +136,35 @@ public record FilterLayout(BlockPos pos, int mode, int dirs, int flows) {
 		return invY() - 11 - SLOT - 4;
 	}
 
+	/** Crafter-pattern display slots: one per arm on a T piece, one for a pipe's or extractor's exit. */
+	public int patterns() {
+		return mode == T ? 3 : 1;
+	}
+
+	/**
+	 * Top-left of pattern slot p, next to that exit's filter area (never in it). T piece: right and left arms under the
+	 * outer end of their grid, the branch left of its grid (bottom-aligned; its pager is on the right). Extractor: right
+	 * of the grid and pager, mirroring the upgrade slot. Pipe: on the run, towards the exit side of the upgrade slot.
+	 */
+	public int patternX(int p) {
+		return switch (mode) {
+			case T -> switch (p) {
+				case 0 -> gridX(0) + GRID_W - SLOT;
+				case 1 -> gridX(1);
+				default -> gridX(2) - 4 - SLOT;
+			};
+			case EXTRACTOR -> gridX(0) + GRID_W + 20;
+			default -> upgradeX() + SLOT + 30;
+		};
+	}
+
+	public int patternY(int p) {
+		return switch (mode) {
+			case T -> p == 2 ? gridY(2) + GRID_H - SLOT : gridY(p) + GRID_H + 4;
+			default -> upgradeY();
+		};
+	}
+
 	/** Player inventory top-left. */
 	public int invX() {
 		return (width() - 9 * SLOT) / 2;

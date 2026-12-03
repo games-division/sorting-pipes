@@ -29,23 +29,33 @@ public class FilterMenu extends AbstractContainerMenu {
 	private final PipeNodeBlockEntity be; // null on the client
 	private final Container upgrade;    // the real redstone slot
 	private final Container contents;   // what's in the section right now (take-only)
+	private final Container patterns;   // crafter pattern per exit: result + 9 items (display only)
+	private final PatternView patternView; // null on the client
 
-	/** Synced values: [0..2] = current page per arm, [3] = bit mask of arms that have any filter set. */
-	private static final int DATA = 4;
+	/**
+	 * Synced values: [0..2] = current page per arm, [3] = bit mask of arms that have any filter set,
+	 * [4..6] = crafter-pattern status per exit ({@link PatternView#NONE} etc.).
+	 */
+	private static final int DATA = 7;
+	private static final int STATUS = 4;
 
 	/** Client side: created from the opening data; contents arrive through normal slot syncing. */
 	public static FilterMenu client(int id, Inventory inv, FilterLayout layout) {
-		return new FilterMenu(id, inv, layout, null, new SimpleContainerData(DATA));
+		return new FilterMenu(id, inv, layout, null, null, new SimpleContainerData(DATA));
 	}
 
 	/** Server side: the "has a filter" mask is read live from the block entity. */
 	public static FilterMenu server(int id, Inventory inv, FilterLayout layout, PipeNodeBlockEntity be) {
 		SimpleContainerData pages = new SimpleContainerData(DATA);
+		PatternView view = new PatternView(layout, be);
 		ContainerData data = new ContainerData() {
 			@Override
 			public int get(int i) {
 				if (i < 3) {
 					return pages.get(i);
+				}
+				if (i >= STATUS) {
+					return view.status(i - STATUS);
 				}
 				int mask = 0;
 				for (int arm = 0; arm < layout.arms(); arm++) {
@@ -68,7 +78,7 @@ public class FilterMenu extends AbstractContainerMenu {
 				return DATA;
 			}
 		};
-		return new FilterMenu(id, inv, layout, be, data);
+		return new FilterMenu(id, inv, layout, be, view, data);
 	}
 
 	/** Does this arm have any filter set (on any page)? */
@@ -76,7 +86,18 @@ public class FilterMenu extends AbstractContainerMenu {
 		return ((pages.get(3) >> arm) & 1) == 1;
 	}
 
-	private FilterMenu(int id, Inventory inv, FilterLayout layout, PipeNodeBlockEntity be, ContainerData pages) {
+	/** Crafter-pattern status of exit p: {@link PatternView#NONE} (no crafter), NO_PATTERN, OK or INVALID. */
+	public int patternStatus(int p) {
+		return p < layout.patterns() ? pages.get(STATUS + p) : PatternView.NONE;
+	}
+
+	/** Exit p's pattern: i = 0 the result, 1..9 the pattern's items (empty = locked / unused). */
+	public ItemStack patternItem(int p, int i) {
+		return patterns.getItem(p * PatternView.STRIDE + i);
+	}
+
+	private FilterMenu(int id, Inventory inv, FilterLayout layout, PipeNodeBlockEntity be, PatternView view,
+			ContainerData pages) {
 		super(ModMenus.FILTER, id);
 		this.layout = layout;
 		this.be = be;
@@ -85,6 +106,11 @@ public class FilterMenu extends AbstractContainerMenu {
 		this.grid = be == null ? new SimpleContainer(Math.max(1, arms * FilterLayout.PER_PAGE)) : be.filterView(arms, pages);
 		this.upgrade = be == null ? new SimpleContainer(1) : be.upgradeView();
 		this.contents = be == null ? new SimpleContainer(PipeNodeBlockEntity.CAPACITY) : be.contentsView();
+		this.patternView = view;
+		this.patterns = view == null ? new SimpleContainer(layout.patterns() * PatternView.STRIDE) : view;
+		if (view != null) {
+			view.refresh();
+		}
 
 		for (int arm = 0; arm < arms; arm++) {
 			boolean locked = !layout.isOut(arm);
@@ -106,6 +132,19 @@ public class FilterMenu extends AbstractContainerMenu {
 		for (int i = 0; i < PipeNodeBlockEntity.CAPACITY; i++) { // after the inventory, so its slot ids stay put
 			addSlot(new ContentSlot(contents, i, layout.contentsX() + i * 18 + 1, layout.contentsY() + 1));
 		}
+		// Crafter pattern (0.9.5), after the contents row so no earlier slot id moves: one shown result slot per exit,
+		// then that exit's 9 pattern items in hidden slots (they only carry the items to the client for the tooltip).
+		for (int p = 0; p < layout.patterns(); p++) {
+			int exit = p;
+			addSlot(new PatternSlot(patterns, p * PatternView.STRIDE, layout.patternX(p) + 1, layout.patternY(p) + 1,
+					() -> patternStatus(exit) != PatternView.NONE));
+		}
+		for (int p = 0; p < layout.patterns(); p++) {
+			for (int i = 1; i < PatternView.STRIDE; i++) {
+				addSlot(new PatternSlot(patterns, p * PatternView.STRIDE + i, layout.patternX(p) + 1,
+						layout.patternY(p) + 1, () -> false));
+			}
+		}
 		addDataSlots(pages);
 	}
 
@@ -126,6 +165,25 @@ public class FilterMenu extends AbstractContainerMenu {
 		return ghostCount() + 1 + 36;
 	}
 
+	/** First of the crafter-pattern slots (after the contents row); everything from here on is display only. */
+	public int patternStart() {
+		return contentsStart() + PipeNodeBlockEntity.CAPACITY;
+	}
+
+	/** Server: work out the crafter patterns again before each sync, so the slots follow changes while open. */
+	@Override
+	public void broadcastChanges() {
+		if (patternView != null) {
+			patternView.refresh();
+		}
+		super.broadcastChanges();
+	}
+
+	@Override
+	public boolean canTakeItemForPickAll(ItemStack carried, Slot slot) {
+		return slot.index < patternStart() && super.canTakeItemForPickAll(carried, slot);
+	}
+
 	@Override
 	public void clicked(int slotId, int button, ContainerInput input, Player player) {
 		if (slotId >= 0 && slotId < ghostCount()) {
@@ -135,6 +193,10 @@ public class FilterMenu extends AbstractContainerMenu {
 				grid.setItem(slotId, carried.isEmpty() ? ItemStack.EMPTY : carried.copyWithCount(1));
 			}
 			broadcastChanges();
+			return;
+		}
+		if (slotId >= patternStart()) {
+			broadcastChanges(); // pattern slots: display only, nothing to take, place or swap
 			return;
 		}
 		int upgradeIndex = ghostCount();
@@ -150,7 +212,7 @@ public class FilterMenu extends AbstractContainerMenu {
 		if (slotId == upgradeIndex && input == ContainerInput.QUICK_MOVE) {
 			ItemStack dust = slots.get(upgradeIndex).getItem();
 			if (!dust.isEmpty()) {
-				moveItemStackTo(dust, upgradeIndex + 1, slots.size(), true); // back to the player's inventory
+				moveItemStackTo(dust, upgradeIndex + 1, contentsStart(), true); // back to the player's inventory
 				slots.get(upgradeIndex).setChanged();
 			}
 			broadcastChanges();
@@ -236,6 +298,32 @@ public class FilterMenu extends AbstractContainerMenu {
 		@Override
 		public int getMaxStackSize() {
 			return 1;
+		}
+	}
+
+	/** A crafter-pattern tile: shows what the crafter on this exit makes. Never taken from or placed into. */
+	public static class PatternSlot extends Slot {
+		private final java.util.function.BooleanSupplier shown;
+
+		PatternSlot(Container c, int index, int x, int y, java.util.function.BooleanSupplier shown) {
+			super(c, index, x, y);
+			this.shown = shown;
+		}
+
+		@Override
+		public boolean mayPickup(Player player) {
+			return false;
+		}
+
+		@Override
+		public boolean mayPlace(ItemStack stack) {
+			return false;
+		}
+
+		/** Only shown while this exit feeds a crafter; the 9 ingredient carriers are never shown. */
+		@Override
+		public boolean isActive() {
+			return shown.getAsBoolean();
 		}
 	}
 

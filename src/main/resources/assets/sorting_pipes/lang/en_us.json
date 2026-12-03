@@ -63,7 +63,7 @@
   "sorting_pipes.hint.copper_wrench.4": "(flat, corners, upright) for the clicked face; it then stays put.",
   "sorting_pipes.hint.copper_wrench.5": "Right-click an extractor: move its exit round (sneak: back).",
   "sorting_pipes.hint.copper_pipe.6": "Copper ages and slows down; redstone dust in its slot makes it a valve.",
-  "sorting_pipes.hint.copper_pipe.7": "Crafters: fill the grid once by hand; pipes then keep that pattern.",
+  "sorting_pipes.hint.copper_pipe.7": "Crafters: fill the grid once by hand; pipes keep that pattern (see the menu).",
   "sorting_pipes.hint.copper_t_piece.7": "Before a crafter: filter its exit to the ingredients, other exit = overflow.",
   "sorting_pipes.hint.copper_extractor.8": "Craft with honeycomb (or use it on a placed one) to wax it.",
   "sorting_pipes.menu.contents": "Contents",
@@ -78,5 +78,13 @@
   "sorting_pipes.hint.copper_switchable_extractor.4": "Sneak + right-click: status, contents and filter · Wrench: move the exit",
   "sorting_pipes.hint.copper_switchable_extractor.5": "Moves items only when switched on; redstone dust in its slot",
   "sorting_pipes.hint.copper_switchable_extractor.6": "adds powered = open, unpowered = closed.",
-  "sorting_pipes.hint.copper_switchable_extractor.7": "Craft with honeycomb (or use it on a placed one) to wax it."
+  "sorting_pipes.hint.copper_switchable_extractor.7": "Craft with honeycomb (or use it on a placed one) to wax it.",
+  "sorting_pipes.menu.pattern": "Crafter pattern: the crafter on this exit makes this",
+  "sorting_pipes.menu.pattern.ingredients": "Pattern:",
+  "sorting_pipes.menu.pattern.ingredient": " %s: %s × %s",
+  "sorting_pipes.menu.pattern.change": "To change it, refill every unlocked slot of the crafter by hand.",
+  "sorting_pipes.menu.pattern.invalid": "Crafter pattern: doesn't make anything",
+  "sorting_pipes.menu.pattern.none": "No pattern yet",
+  "sorting_pipes.menu.pattern.none.1": "Fill every unlocked slot of the crafter by hand once.",
+  "sorting_pipes.menu.pattern.none.2": "Changing the recipe later needs the grid completely refilled."
 }

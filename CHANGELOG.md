@@ -1,0 +1,47 @@
+# Changelog
+
+Sorting Pipes for Minecraft 26.3 (Fabric). Requires Fabric Loader 0.20.1+, Fabric API and Java 25.
+
+## 0.10.5 (2026-12-03)
+- Every filter can be switched between **Allow** (only the listed items go this way) and **Block** (everything except them). A blue tick or a purple no-entry sign on each filter panel shows which.
+
+## 0.10.0 to 0.10.4 (2026-12-03)
+- New **4-way piece** (5 copper ingots in a plus) and **star piece** (4 copper ingots around a pipe). Like the T piece, each arm can be an in or an out, with filters, redstone and crafter support. The 4-way piece adapts its shape and can be rotated with the wrench.
+- New menu layout: the piece is drawn in the middle with a filter panel for each arm, and every arm is shown at once.
+- A section's contents are shown as a short column of pipe beside the inventory.
+
+## 0.9.3 to 0.9.5 (2026-12-03)
+- New **switchable extractor** (lever, pipe and hopper): a lever on its side turns it on and off.
+- Tools with nothing to do on a pipe (pickaxe, sword, shears...) act like an empty hand.
+- Reversing an extractor keeps its links to pipes and T pieces; only extractor-to-extractor links turn round.
+- Pipe ends plug into a hopper's spout, and a hopper pointing into a pipe end feeds it.
+- Menus show the pattern of a crafter each exit feeds (what it will make).
+
+## 0.9.0 to 0.9.2 (2026-12-01)
+- Wax pipes, T pieces and extractors by crafting them with honeycomb (in a crafter too); the copper stage is kept.
+- T piece recipe: 4 copper ingots (3 across, 1 under the middle) makes 2.
+- Menus show what a section is holding (up to 4 items); take them out to clear a jam.
+- T piece hubs show amber when jammed and grey when closed by redstone.
+
+## 0.8.0 to 0.8.9 (2026-11-30)
+- **Copper oxidation**: sections age through the four copper stages and move fewer items per step (4 down to 1). Wax with honeycomb; scrape with an axe. Items remember their copper stage.
+- Pipes push into cauldrons and beehives like a dispenser: buckets, bottles and shears are filled, and an extractor on the far side catches the result.
+- Crafter support: pipes fill a crafter's remembered pattern slot by slot, and extractors facing a crafter take a whole craft at once.
+- The wrench steps a T piece through all 20 shapes (corners included) and moves an extractor's exit.
+- Right-click reverses a whole connected line of extractors.
+- In-game control hints (hold Shift on an item's tooltip).
+
+## 0.7.0 to 0.7.8 (2026-11-29 to 2026-11-30)
+- **Redstone upgrade slot**: with redstone dust in it, a section moves items only while powered.
+- **Copper wrench**: rotates pipes and T pieces round the clicked face.
+- Smarter placement: a new pipe faces the clicked block and joins the best neighbouring connection.
+- Pipes connect to composters and to other mods' item storage.
+- Inline extractors: fed from the side, they pass items through a line.
+
+## 0.4.0 to 0.6.7 (2026-11-29)
+- Items move through pipes and T pieces; T exits take turns (shown as pips).
+- **Copper extractor**: pulls items out of an attached container.
+- Filters on T piece exits and extractors, with paged filter panels.
+
+## 0.3.0 to 0.3.6 (2026-11-29)
+- Two-ended pipes with bends, auto-orienting T pieces, flow arrows, and right-click to reverse.

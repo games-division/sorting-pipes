@@ -646,9 +646,10 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		if (state.getBlock() instanceof JunctionBlock) {
 			ArmShape shape = JunctionBlock.shapeOf(state);
 			int arms = shape.armCount();
-			// 1) OUT arms with an Allow filter that lists this item; 2) unfiltered OUT arms, and Block arms that don't
-			// list it (overflow). An Allow arm that doesn't list it, or a Block arm that does, never gets it. Within each
-			// group: round-robin in arm order (the 1..N pips), skipping arms that are full.
+			// 1) OUT arms with an Allow filter that lists this item, and arms into a container whose item frames show it;
+			// 2) unfiltered OUT arms, and Block arms that don't list it (overflow). An Allow arm that doesn't list it, a
+			// Block arm that does, or a framed container that doesn't show it, never gets it. Within each group:
+			// round-robin in arm order (the 1..N pips), skipping arms that are full.
 			for (boolean filteredPass : new boolean[]{true, false}) {
 				for (int k = 0; k < arms; k++) {
 					int slot = (roundRobin + k) % arms;
@@ -656,7 +657,9 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 						continue;
 					}
 					boolean allowArm = hasFilter(slot) && !isBlock(slot);
-					boolean eligible = filteredPass ? allowArm && matches(slot, stack) : !allowArm && passes(slot, stack);
+					boolean framed = !frameFilter(level, pos.relative(shape.slot(slot))).isEmpty();
+					boolean eligible = filteredPass ? (allowArm && matches(slot, stack)) || (framed && !allowArm && passes(slot, stack))
+							: !allowArm && !framed && passes(slot, stack);
 					if (eligible && deliver(level, pos, shape.slot(slot), stack)) {
 						roundRobin = slot + 1;
 						return true;
@@ -692,6 +695,9 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		}
 		Storage<ItemVariant> storage = ItemStorage.SIDED.find(level, npos, back);
 		if (storage != null) {
+			if (!frameAllows(frameFilter(level, npos), stack)) {
+				return false; // item frames on the container: it only takes what they show
+			}
 			try (Transaction tx = Transaction.openOuter()) {
 				if (storage.insert(ItemVariant.of(stack), 1, tx) == 1) {
 					tx.commit();
@@ -707,6 +713,47 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 			return true;
 		}
 		return false; // a solid block in the way
+	}
+
+	/**
+	 * Items shown in item frames hung on the container at {@code cpos} (on any face, and on either half of a double
+	 * chest). Empty frames don't count; no frames with items means no frame filter. Pipes and pieces never have one.
+	 */
+	static List<ItemStack> frameFilter(ServerLevel level, BlockPos cpos) {
+		if (level.getBlockEntity(cpos) instanceof PipeNodeBlockEntity || level.getBlockEntity(cpos) == null) {
+			return List.of();
+		}
+		BlockState bs = level.getBlockState(cpos);
+		List<BlockPos> blocks = new ArrayList<>(2);
+		blocks.add(cpos);
+		if (bs.getBlock() instanceof net.minecraft.world.level.block.ChestBlock
+				&& bs.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE) {
+			blocks.add(cpos.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(bs)));
+		}
+		List<ItemStack> shown = new ArrayList<>();
+		for (BlockPos b : blocks) {
+			for (net.minecraft.world.entity.decoration.ItemFrame f : level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class,
+					new net.minecraft.world.phys.AABB(b).inflate(0.5),
+					f -> f.getPos().relative(f.getDirection().getOpposite()).equals(b))) {
+				if (!f.getItem().isEmpty()) {
+					shown.add(f.getItem());
+				}
+			}
+		}
+		return shown;
+	}
+
+	/** May {@code stack} go into a container with these frame items? (No frames: anything.) */
+	static boolean frameAllows(List<ItemStack> frames, ItemStack stack) {
+		if (frames.isEmpty()) {
+			return true;
+		}
+		for (ItemStack f : frames) {
+			if (ItemStack.isSameItem(f, stack)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	// ---- saving --------------------------------------------------------------------------------

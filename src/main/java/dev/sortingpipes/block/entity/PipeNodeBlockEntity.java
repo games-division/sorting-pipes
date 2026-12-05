@@ -377,6 +377,15 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	private int stepTimer;
 	/** Round-robin position over a junction's OUT arms. */
 	private int roundRobin;
+	/**
+	 * Junctions share their slots between the IN arms that are busy, so one inlet can't keep the piece full and starve
+	 * the others (round robin by item): with N active inlets each may have CAPACITY / N items inside at once.
+	 * {@code from}: the inlet (direction index) each item came in by, keyed by its seq. {@code active}: inlets that
+	 * offered items during the last step ({@code offered}: during this one). Not saved: it settles within a step.
+	 */
+	private final java.util.Map<Long, Integer> from = new java.util.HashMap<>();
+	private int active;
+	private int offered;
 
 	public PipeNodeBlockEntity(BlockPos pos, BlockState state) {
 		super(ModBlockEntities.PIPE_NODE, pos, state);
@@ -395,6 +404,31 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		if (isFull()) {
 			return false;
 		}
+		entries.add(new Entry(one.copyWithCount(1), 0, nextSeq++));
+		setChanged();
+		return true;
+	}
+
+	/** A junction taking one item from the inlet on side {@code side}: refused once that inlet has its share inside. */
+	public boolean acceptFrom(ItemStack one, Direction side) {
+		int d = side.get3DDataValue();
+		offered |= 1 << d;
+		if (isFull()) {
+			return false;
+		}
+		int inlets = Math.max(1, Integer.bitCount(active | (1 << d)));
+		int share = Math.max(1, CAPACITY / inlets);
+		int mine = 0;
+		for (Entry e : entries) {
+			Integer f = from.get(e.seq());
+			if (f != null && f == d) {
+				mine++;
+			}
+		}
+		if (mine >= share) {
+			return false;
+		}
+		from.put(nextSeq, d);
 		entries.add(new Entry(one.copyWithCount(1), 0, nextSeq++));
 		setChanged();
 		return true;
@@ -419,6 +453,17 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 			return;
 		}
 		stepTimer = 0;
+		if (state.getBlock() instanceof JunctionBlock) {
+			active = offered;
+			offered = 0;
+			if (!from.isEmpty()) {
+				java.util.Set<Long> inside = new java.util.HashSet<>();
+				for (Entry e : entries) {
+					inside.add(e.seq());
+				}
+				from.keySet().retainAll(inside); // forget items that have left
+			}
+		}
 
 		if (isClosed(level, pos)) {
 			setStatus(level, pos, state, PipeStatus.CLOSED); // switched off / redstone says closed: hold everything
@@ -682,7 +727,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 			return n.getValue(PipeBlock.IN) == back && level.getBlockEntity(npos) instanceof PipeNodeBlockEntity be && be.accept(stack);
 		}
 		if (n.getBlock() instanceof JunctionBlock) {
-			return JunctionBlock.armFlow(n, back) == Flow.IN && level.getBlockEntity(npos) instanceof PipeNodeBlockEntity be && be.accept(stack);
+			return JunctionBlock.armFlow(n, back) == Flow.IN && level.getBlockEntity(npos) instanceof PipeNodeBlockEntity be && be.acceptFrom(stack, back);
 		}
 		if (dev.sortingpipes.block.PipeConnections.isFillSource(level, npos)) {
 			return deliverToFillSource(level, npos, n, stack);

@@ -4,6 +4,7 @@ Sorting Pipes for Minecraft 26.3 (Fabric). Requires Fabric Loader 0.20.1+, Fabri
 
 ## 0.10.6 (2026-12-06)
 - **Item frames filter containers**: hang an item frame showing an item on a chest (or any container, on any side, either half of a double chest) and pipes only put that item into it. Several frames allow several items; an empty frame does nothing. On a T, 4-way or star piece, an exit into a framed container works like an Allow filter: matching items go there first, and it never gets overflow.
+- **Junctions blend their inputs**: a T, 4-way or star piece with several incoming pipes now shares its space between them (round robin by item), so a busy input can no longer keep the piece full and starve the others. Two busy inputs come out 1:1 at full speed.
 
 ## 0.10.5 (2026-12-03)
 - Every filter can be switched between **Allow** (only the listed items go this way) and **Block** (everything except them). A blue tick or a purple no-entry sign on each filter panel shows which.

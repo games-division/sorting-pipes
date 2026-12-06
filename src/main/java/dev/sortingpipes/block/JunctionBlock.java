@@ -175,6 +175,8 @@ public abstract class JunctionBlock extends Block implements EntityBlock {
 			return theirs == null ? null : theirs.flipped();
 		} else if (PipeConnections.hopperFeeds(level, pos, d)) {
 			return Flow.IN;       // a hopper's spout points at us (a new piece's arm there takes its items)
+		} else if (PipeConnections.isContainer(level, pos.relative(d), back)) {
+			return Flow.OUT;      // a chest, barrel... beside us: the arm there fills it
 		}
 		return null;
 	}
@@ -237,12 +239,30 @@ public abstract class JunctionBlock extends Block implements EntityBlock {
 			}
 		}
 		ArmShape shape = bestShape(level, pos, initialShape(face, branch), true);
-		// Default: the arm towards what we placed against comes IN, the others go OUT (a splitter).
+		// Default: the arm towards what we placed against comes IN, the others go OUT (a splitter). Placed against a
+		// container, the arm into it goes OUT and the arm opposite comes IN (a pipe running past drops items off).
+		Direction in = face.getOpposite();
+		if (PipeConnections.isContainer(level, pos.relative(in), face) && !PipeConnections.hopperFeeds(level, pos, in)) {
+			in = shape.slotOf(face) >= 0 ? face : null;
+			for (int i = 0; in == null && i < shape.armCount(); i++) {
+				if (shape.slot(i) != face.getOpposite()) {
+					in = shape.slot(i);
+				}
+			}
+		}
 		BlockState s = withShapeValue(defaultBlockState(), shape);
 		for (int i = 0; i < shape.armCount(); i++) {
-			s = s.setValue(flows().get(i), shape.slot(i) == face.getOpposite() ? Flow.IN : Flow.OUT);
+			s = s.setValue(flows().get(i), shape.slot(i) == in ? Flow.IN : Flow.OUT);
 		}
-		return withShape(level, pos, s, shape, true);
+		s = withShape(level, pos, s, shape, true);
+		boolean anyIn = false;
+		for (int i = 0; i < shape.armCount(); i++) {
+			anyIn |= s.getValue(flows().get(i)) == Flow.IN;
+		}
+		if (!anyIn && in != null) { // every arm meets a container: keep one way in
+			s = s.setValue(flows().get(shape.slotOf(in)), Flow.IN);
+		}
+		return s;
 	}
 
 	@Override

@@ -11,6 +11,9 @@ for d in ("models/block", "models/item", "blockstates", "items"):
 
 WRITTEN = {}
 
+# In an item frame, show the piece from above (its top turned to face out of the frame), so its layout reads at a glance.
+TOP_DOWN = {"fixed": {"rotation": [-90, 0, 0], "translation": [0, 0, 0], "scale": [0.5, 0.5, 0.5]}}
+
 def item_def(item, inv):
     """Item model: the inventory model, or its aged copy when the item carries sorting_pipes:oxidation (1..3)."""
     model = lambda n: {"type": "minecraft:model", "model": f"{NS}:block/{inv}" + (f"_s{n}" if n else "")}
@@ -155,6 +158,7 @@ def rotate_y180(el):
 arms_n = arm_elements("#side")
 inv = {
     "parent": "minecraft:block/block",
+    "display": TOP_DOWN,
     "textures": {**TEX, "hub": f"{NS}:block/pipe_hub", "side": f"{NS}:block/pipe_side", "particle": f"{NS}:block/pipe_hub"},
     "elements": [{"from": [4, 4, 4], "to": [12, 12, 12], "faces": hub_faces}]
                 + arms_n + [rotate_y180(e) for e in arms_n] + [rotate_y90(e) for e in arms_n],
@@ -208,6 +212,7 @@ dump("models/block/copper_pipe_out_blocked.json", {
 dump("blockstates/copper_extractor.json", {"variants": {"": {"fabric:type": f"{NS}:pipe_node"}}})
 dump("models/block/copper_extractor_inventory.json", {
     "parent": "minecraft:block/block",
+    "display": TOP_DOWN,
     "textures": {**TEX, "side": f"{NS}:block/pipe_side", "mouth": f"{NS}:block/funnel_mouth",
                  "arrow": f"{NS}:block/pipe_arm_arrow", "particle": f"{NS}:block/pipe_rim"},
     # funnel facing north (down into a container in the hand view), exit arm pointing south
@@ -249,6 +254,7 @@ def rotate_y90_full(el):
 # In the hand: the extractor (funnel north, exit south) with the switch (on) on its east side.
 dump("models/block/copper_switchable_extractor_inventory.json", {
     "parent": "minecraft:block/block",
+    "display": TOP_DOWN,
     "textures": {**TEX, "side": f"{NS}:block/pipe_side", "mouth": f"{NS}:block/funnel_mouth",
                  "arrow": f"{NS}:block/pipe_arm_arrow", "particle": f"{NS}:block/pipe_rim",
                  "base": f"{NS}:block/switch_base", "lever": f"{NS}:block/switch_lever_ok"},
@@ -259,6 +265,7 @@ item_def("copper_switchable_extractor", "copper_switchable_extractor_inventory")
 
 pipe_inv = {
     "parent": "minecraft:block/block",
+    "display": TOP_DOWN,
     "textures": {**TEX, "side": f"{NS}:block/pipe_side", "arrow": f"{NS}:block/pipe_arm_arrow"},
     "elements": pipe_arm("#arrow", False) + [rim(0, 2, "north")]
                 + [rotate_y180(e) for e in pipe_arm("#side", True) + [rim(0, 2, "north")]],

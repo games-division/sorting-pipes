@@ -394,8 +394,6 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	private int sleptTicks;
 	/** Asleep at the front of a jam: keep puffing smoke, as when awake. */
 	private boolean smokeFront;
-	/** Backstop: a sleeping piece looks again after this long even if nothing woke it (e.g. an item frame changed). */
-	public static final int MAX_SLEEP_TICKS = 100;
 
 	public PipeNodeBlockEntity(BlockPos pos, BlockState state) {
 		super(ModBlockEntities.PIPE_NODE, pos, state);
@@ -410,6 +408,9 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	public void setChanged() {
 		super.setChanged();
 		asleep = false; // items in or out, filters, upgrade...: look again
+		if (level instanceof ServerLevel) {
+			PipeSleep.check(); // that went through BlockEntity.setChanged: did the hook see it?
+		}
 	}
 
 	@Override
@@ -498,7 +499,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		}
 		if (asleep) {
 			sleptTicks += STEP_TICKS;
-			if (sleptTicks < MAX_SLEEP_TICKS) {
+			if (sleptTicks < PipeSleep.maxSleepTicks()) {
 				if (smokeFront && level.hasNearbyAlivePlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 32)) {
 					smoke(level, pos, state.getValue(PipeBlock.OUT)); // only worth sending to someone close enough to see it
 				}
@@ -559,8 +560,8 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		}
 		for (Direction d : sides) {
 			BlockPos t = pos.relative(d);
-			if (level.getBlockEntity(t) == null) {
-				continue; // not a block entity: a change there is a block change, which wakes us through updateShape
+			if (!PipeSleep.hooked() || level.getBlockEntity(t) == null) {
+				continue; // no hook: the timer wakes us. Not a block entity: a block change there wakes us via updateShape
 			}
 			PipeSleep.watch(level, t, pos);
 			BlockState ts = level.getBlockState(t);
@@ -570,7 +571,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 			}
 		}
 		asleep = true;
-		sleptTicks = -level.getRandom().nextInt(MAX_SLEEP_TICKS / 2); // spread the backstop looks out over time
+		sleptTicks = -level.getRandom().nextInt(PipeSleep.maxSleepTicks() / 2); // spread the backstop looks out over time
 	}
 
 	/** A crafter this piece feeds: note its pattern whenever its grid is complete (so hand-filling it once is enough). */

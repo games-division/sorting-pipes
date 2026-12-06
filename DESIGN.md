@@ -196,6 +196,9 @@ pass (a backstop for changes that aren't reported, such as an item frame). Measu
 extractors between full barrels): 3.0 ms per tick before, 1.7-2.0 ms after (barrels alone 0.45 ms; 1000 vanilla hoppers
 doing the same job 3.6 ms). What's left is Minecraft ticking each block entity at all.
 
-**Decision (owner, 2026-12-06):** keep the `BlockEntity.setChanged` mixin as it is, required (the game won't start if it
-fails to apply, which would show up in the rebuild and test for each Minecraft update). Considered: an optional mixin
-with a 1-second timer fallback, or a timer with no mixin.
+**Decision (owner, 2026-12-06):** the `BlockEntity.setChanged` mixin is **optional** (`required: false`,
+`defaultRequire: 0`). If a Minecraft update breaks it, the game still starts and sleeping pieces fall back to looking
+again every second (20-30 ticks), with one warning in the log. Because a mixin that fails to attach still adds its
+handler method, the check is live: the hook sets a flag when it runs, and the first time a pipe piece calls
+`setChanged` (which passes through the hooked method) the mod logs which mode it is in. Tested both ways on the dev
+server (hook pointed at a missing method: warning, refills still work on the timer).

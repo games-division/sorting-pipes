@@ -20,6 +20,7 @@ public abstract class BlockEntityMixin {
 	@Inject(method = "setChanged(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V",
 			at = @At("HEAD"))
 	private static void sortingpipes$wakeSleepers(Level level, BlockPos pos, BlockState state, CallbackInfo ci) {
+		PipeSleep.hookRan();
 		if (level instanceof ServerLevel server) {
 			PipeSleep.changed(server, pos);
 		}

@@ -14,13 +14,50 @@ import net.minecraft.server.level.ServerLevel;
  * Pieces that can't do anything until a neighbour changes (a full container ahead, an empty one behind, a jammed pipe
  * ahead) sleep instead of retrying every step. Each sleeper registers the block entities it waits on here; when one of
  * those changes (BlockEntity#setChanged, hooked by BlockEntityMixin) its sleepers wake. Block changes beside a piece wake
- * it through updateShape, and a sleeper always wakes after {@link PipeNodeBlockEntity#MAX_SLEEP_TICKS} as a backstop.
+ * it through updateShape, and a sleeper always wakes after {@link #maxSleepTicks()} as a backstop.
  */
 public final class PipeSleep {
 	/** Per level: watched block entity position -> positions of the pieces waiting on it. */
 	private static final Map<ServerLevel, Long2ObjectOpenHashMap<LongOpenHashSet>> WATCHED = new WeakHashMap<>();
 
+	/**
+	 * Is the setChanged hook (BlockEntityMixin) running? It's optional: if a Minecraft update breaks it, the game still
+	 * starts and sleeping pieces simply look again every second instead of waiting to be woken. Checked live the first
+	 * time a pipe piece reports a change (its own setChanged must pass through the hook), since a mixin that fails to
+	 * attach still adds its handler method to the class.
+	 */
+	private static volatile boolean hooked;
+	private static volatile boolean checked;
+
 	private PipeSleep() {
+	}
+
+	/** Called by the hook on every setChanged. */
+	public static void hookRan() {
+		hooked = true;
+	}
+
+	/** Has the hook been seen working? Until then (and if it never is) sleepers rely on the timer. */
+	static boolean hooked() {
+		return hooked;
+	}
+
+	/** Longest sleep before a piece looks again anyway: a backstop with the hook, the only way to wake without it. */
+	static int maxSleepTicks() {
+		return hooked ? 100 : 20;
+	}
+
+	/** Right after a pipe piece's setChanged went through BlockEntity.setChanged: did the hook see it? Logs once. */
+	static void check() {
+		if (checked) {
+			return;
+		}
+		checked = true;
+		if (hooked) {
+			dev.sortingpipes.SortingPipes.LOGGER.info("Sorting Pipes: idle pieces sleep until what they wait on changes");
+		} else {
+			dev.sortingpipes.SortingPipes.LOGGER.warn("Sorting Pipes: container change hook not running (Minecraft changed?); idle pieces look again every second instead");
+		}
 	}
 
 	static void watch(ServerLevel level, BlockPos target, BlockPos sleeper) {

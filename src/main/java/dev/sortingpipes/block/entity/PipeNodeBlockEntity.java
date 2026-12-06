@@ -386,9 +386,36 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	private final java.util.Map<Long, Integer> from = new java.util.HashMap<>();
 	private int active;
 	private int offered;
+	/**
+	 * Asleep: this piece can't do anything until a neighbour changes, so its steps are skipped (see {@link PipeSleep}).
+	 * Not saved: a loaded piece starts awake and goes back to sleep after one step if nothing changed.
+	 */
+	private boolean asleep;
+	private int sleptTicks;
+	/** Asleep at the front of a jam: keep puffing smoke, as when awake. */
+	private boolean smokeFront;
+	/** Backstop: a sleeping piece looks again after this long even if nothing woke it (e.g. an item frame changed). */
+	public static final int MAX_SLEEP_TICKS = 100;
 
 	public PipeNodeBlockEntity(BlockPos pos, BlockState state) {
 		super(ModBlockEntities.PIPE_NODE, pos, state);
+	}
+
+	/** Something this piece waits on changed (or it was changed itself): take the next step as normal. */
+	public void wake() {
+		asleep = false;
+	}
+
+	@Override
+	public void setChanged() {
+		super.setChanged();
+		asleep = false; // items in or out, filters, upgrade...: look again
+	}
+
+	@Override
+	public void setBlockState(BlockState state) {
+		super.setBlockState(state);
+		asleep = false; // turned, an arm flipped, reversed: look again
 	}
 
 	public int itemCount() {
@@ -469,6 +496,16 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 			setStatus(level, pos, state, PipeStatus.CLOSED); // switched off / redstone says closed: hold everything
 			return;
 		}
+		if (asleep) {
+			sleptTicks += STEP_TICKS;
+			if (sleptTicks < MAX_SLEEP_TICKS) {
+				if (smokeFront && level.hasNearbyAlivePlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 32)) {
+					smoke(level, pos, state.getValue(PipeBlock.OUT)); // only worth sending to someone close enough to see it
+				}
+				return;
+			}
+			asleep = false;
+		}
 		if (state.getBlock() instanceof ExtractorBlock && !PipeBlock.hasConflict(level, pos, state)) {
 			fillFromSource(level, pos, state);
 		}
@@ -490,10 +527,50 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		if (moved > 0) {
 			setChanged();
 		}
+		boolean pulled = false;
 		if (state.getBlock() instanceof ExtractorBlock) {
+			int before = entries.size();
 			pullFromSource(level, pos, state); // pulled items wait one step before moving on
+			pulled = entries.size() > before;
 		}
 		updateJam(level, pos, state, blocked && isFull());
+		// Nothing to do until something changes: stuck behind a full / jammed neighbour, or an extractor with an empty source.
+		boolean idle = state.getBlock() instanceof ExtractorBlock ? moved == 0 && !pulled && (blocked || entries.isEmpty()) : blocked;
+		if (idle) {
+			sleep(level, pos, state);
+		}
+	}
+
+	/** Go to sleep, watching the block entities whose change could let this piece move again (see {@link PipeSleep}). */
+	private void sleep(ServerLevel level, BlockPos pos, BlockState state) {
+		List<Direction> sides = new ArrayList<>(6);
+		if (state.getBlock() instanceof PipeBlock) {
+			sides.add(state.getValue(PipeBlock.OUT));
+			if (state.getBlock() instanceof ExtractorBlock) {
+				sides.add(state.getValue(PipeBlock.IN));
+			}
+		} else if (state.getBlock() instanceof JunctionBlock) {
+			ArmShape shape = JunctionBlock.shapeOf(state);
+			for (int i = 0; i < shape.armCount(); i++) {
+				if (JunctionBlock.flow(state, i) == Flow.OUT) {
+					sides.add(shape.slot(i));
+				}
+			}
+		}
+		for (Direction d : sides) {
+			BlockPos t = pos.relative(d);
+			if (level.getBlockEntity(t) == null) {
+				continue; // not a block entity: a change there is a block change, which wakes us through updateShape
+			}
+			PipeSleep.watch(level, t, pos);
+			BlockState ts = level.getBlockState(t);
+			if (ts.getBlock() instanceof net.minecraft.world.level.block.ChestBlock
+					&& ts.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE) {
+				PipeSleep.watch(level, t.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(ts)), pos);
+			}
+		}
+		asleep = true;
+		sleptTicks = -level.getRandom().nextInt(MAX_SLEEP_TICKS / 2); // spread the backstop looks out over time
 	}
 
 	/** A crafter this piece feeds: note its pattern whenever its grid is complete (so hand-filling it once is enough). */
@@ -664,18 +741,23 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	/** Show amber when full and stuck; smoke at the front of a jam (the next piece isn't jammed). */
 	private void updateJam(ServerLevel level, BlockPos pos, BlockState state, boolean jammed) {
 		setStatus(level, pos, state, jammed ? PipeStatus.JAMMED : PipeStatus.OK);
+		smokeFront = false;
 		if (jammed && state.getBlock() instanceof PipeBlock) {
 			Direction out = state.getValue(PipeBlock.OUT);
-			BlockState next = level.getBlockState(pos.relative(out));
 			boolean nextJammed = level.getBlockEntity(pos.relative(out)) instanceof PipeNodeBlockEntity nb
 					&& nb.runStatus() == PipeStatus.JAMMED;
 			if (!nextJammed) {
-				double x = pos.getX() + 0.5 + out.getStepX() * 0.45;
-				double y = pos.getY() + 0.5 + out.getStepY() * 0.45;
-				double z = pos.getZ() + 0.5 + out.getStepZ() * 0.45;
-				level.sendParticles(ParticleTypes.SMOKE, x, y, z, 2, 0.05, 0.05, 0.05, 0.01);
+				smokeFront = true;
+				smoke(level, pos, out);
 			}
 		}
+	}
+
+	private static void smoke(ServerLevel level, BlockPos pos, Direction out) {
+		double x = pos.getX() + 0.5 + out.getStepX() * 0.45;
+		double y = pos.getY() + 0.5 + out.getStepY() * 0.45;
+		double z = pos.getZ() + 0.5 + out.getStepZ() * 0.45;
+		level.sendParticles(ParticleTypes.SMOKE, x, y, z, 2, 0.05, 0.05, 0.05, 0.01);
 	}
 
 	// ---- routing -------------------------------------------------------------------------------

@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "dev.sortingpipes.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "BlockEntityMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -183,3 +183,15 @@ properties multiply. Owner's decision: **greatly reduce the use of states**, and
     that pattern (0.8.5). The menu of the piece feeding it shows the pattern's result (0.9.5, section 5). Collect the result with an extractor or a pipe's in end on the crafter's **front** face.
   - Tested 2026-11-30: stick slots full, 20 sticks ahead of 9 planks -> sticks overflowed, all planks reached the crafter.
 - **Alternative:** one line per ingredient (no T needed).
+
+
+## Sleeping pieces (owner, 2026-12-06; 0.10.8)
+
+Storage builds with many extractors kept every blocked extractor retrying every step. A piece now **sleeps** when a step
+achieves nothing: blocked (its next item can't move), or an extractor that moved nothing, pulled nothing and is blocked or
+empty. It registers the block entities it waits on (pipe: the OUT side; extractor: OUT and its source; T/4-way/star: every
+OUT arm; both halves of a double chest) and skips its steps until one of them calls `setChanged` (a mixin on
+`BlockEntity.setChanged`), a block beside it changes (`updateShape`), its own contents or state change, or 100-150 ticks
+pass (a backstop for changes that aren't reported, such as an item frame). Measured on the dev server (1000 idle
+extractors between full barrels): 3.0 ms per tick before, 1.7-2.0 ms after (barrels alone 0.45 ms; 1000 vanilla hoppers
+doing the same job 3.6 ms). What's left is Minecraft ticking each block entity at all.

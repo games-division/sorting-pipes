@@ -454,6 +454,9 @@ public class PipeBlock extends Block implements EntityBlock {
 	@Override
 	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
 			Direction dir, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+		if (level.getBlockEntity(pos) instanceof dev.sortingpipes.block.entity.PipeNodeBlockEntity node) {
+			node.wake(); // a block changed beside us: look again
+		}
 		// A loose exit end turns into a container that appears beside us (passing pipes with both ends joined don't).
 		if (dir != state.getValue(IN) && dir != state.getValue(OUT) && !ExtractorBlock.feedsInto(level, pos, dir)
 				&& isLooseEnd(level, pos, state.getValue(OUT)) && PipeConnections.isContainer(level, neighborPos)

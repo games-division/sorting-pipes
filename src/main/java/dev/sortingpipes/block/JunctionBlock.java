@@ -289,6 +289,9 @@ public abstract class JunctionBlock extends Block implements EntityBlock {
 	@Override
 	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
 			Direction dir, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+		if (level.getBlockEntity(pos) instanceof dev.sortingpipes.block.entity.PipeNodeBlockEntity node) {
+			node.wake(); // a block changed beside us: look again
+		}
 		ticks.scheduleTick(pos, this, 1);
 		ArmShape current = shape(state);
 		boolean wrenched = level.getBlockEntity(pos) instanceof PipeNodeBlockEntity be && be.isWrenched();

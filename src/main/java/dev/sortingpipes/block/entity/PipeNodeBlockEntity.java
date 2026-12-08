@@ -775,26 +775,32 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 			if (PipeBlock.hasConflict(level, pos, state)) {
 				return false; // items stop at a conflict
 			}
-			return deliver(level, pos, state.getValue(PipeBlock.OUT), stack);
+			// An extractor with a filter set ignores item frames on the container ahead (they're only a label then).
+			boolean useFrames = !(state.getBlock() instanceof ExtractorBlock && hasFilter(0));
+			return deliver(level, pos, state.getValue(PipeBlock.OUT), stack, useFrames);
 		}
 		if (state.getBlock() instanceof JunctionBlock) {
 			ArmShape shape = JunctionBlock.shapeOf(state);
 			int arms = shape.armCount();
-			// 1) OUT arms with an Allow filter that lists this item, and arms into a container whose item frames show it;
-			// 2) unfiltered OUT arms, and Block arms that don't list it (overflow). An Allow arm that doesn't list it, a
-			// Block arm that does, or a framed container that doesn't show it, never gets it. Within each group:
-			// round-robin in arm order (the 1..N pips), skipping arms that are full.
+			// An arm's own filter decides when it has one; item frames on the container ahead only count for an arm
+			// without a filter (0.10.11; with a filter they're just a label).
+			// 1) OUT arms with an Allow filter that lists this item, and unfiltered arms into a container whose item
+			// frames show it; 2) unfiltered OUT arms into unframed containers, and Block arms that don't list it
+			// (overflow). An Allow arm that doesn't list it, a Block arm that does, or a framed container (unfiltered
+			// arm) that doesn't show it, never gets it. Within each group: round-robin in arm order (the 1..N pips),
+			// skipping arms that are full.
 			for (boolean filteredPass : new boolean[]{true, false}) {
 				for (int k = 0; k < arms; k++) {
 					int slot = (roundRobin + k) % arms;
 					if (JunctionBlock.flow(state, slot) != Flow.OUT) {
 						continue;
 					}
-					boolean allowArm = hasFilter(slot) && !isBlock(slot);
-					boolean framed = !frameFilter(level, pos.relative(shape.slot(slot))).isEmpty();
-					boolean eligible = filteredPass ? (allowArm && matches(slot, stack)) || (framed && !allowArm && passes(slot, stack))
+					boolean filtered = hasFilter(slot);
+					boolean allowArm = filtered && !isBlock(slot);
+					boolean framed = !filtered && !frameFilter(level, pos.relative(shape.slot(slot))).isEmpty();
+					boolean eligible = filteredPass ? (allowArm && matches(slot, stack)) || framed
 							: !allowArm && !framed && passes(slot, stack);
-					if (eligible && deliver(level, pos, shape.slot(slot), stack)) {
+					if (eligible && deliver(level, pos, shape.slot(slot), stack, !filtered)) {
 						roundRobin = slot + 1;
 						return true;
 					}
@@ -804,8 +810,11 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		return false;
 	}
 
-	/** Hand one item to whatever is on side {@code dir}: a pipe/T flowing in, a container, or spill if open. */
-	private static boolean deliver(ServerLevel level, BlockPos pos, Direction dir, ItemStack stack) {
+	/**
+	 * Hand one item to whatever is on side {@code dir}: a pipe/T flowing in, a container, or spill if open.
+	 * {@code useFrames}: a container's item frames limit what it takes (false when this exit has its own filter).
+	 */
+	private static boolean deliver(ServerLevel level, BlockPos pos, Direction dir, ItemStack stack, boolean useFrames) {
 		BlockPos npos = pos.relative(dir);
 		BlockState n = level.getBlockState(npos);
 		Direction back = dir.getOpposite();
@@ -829,8 +838,8 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		}
 		Storage<ItemVariant> storage = ItemStorage.SIDED.find(level, npos, back);
 		if (storage != null) {
-			if (!frameAllows(frameFilter(level, npos), stack)) {
-				return false; // item frames on the container: it only takes what they show
+			if (useFrames && !frameAllows(frameFilter(level, npos), stack)) {
+				return false; // item frames on the container (and no filter on this exit): it only takes what they show
 			}
 			try (Transaction tx = Transaction.openOuter()) {
 				if (storage.insert(ItemVariant.of(stack), 1, tx) == 1) {

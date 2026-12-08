@@ -30,7 +30,8 @@ Mod id: `sorting_pipes`; slug `sorting-pipes` (both free on Modrinth on 2026-11-
 
 - **No spanner in v1.** Direction flips with a right-click, the menu opens with sneak + right-click, and orientation is set automatically. If cramped builds show unwanted auto-connections, a spanner could come back as an override tool in v1.x.
 - **No separate filter pipe or valve.** Filtering is built into the T-branch and extractor menus. Redstone control is an upgrade on any section.
-- **Item frames** on containers are **display only in v1**. **v2 idea:** a frame acts as a "remote control" that sets the connected T branch's filter. Filtering still happens only on the pipe, so there's one source of truth.
+- **Item frames on containers filter** (0.10.6): a container with item frames showing items (any face, either half of a double chest; empty frames don't count) only takes those items. **The exit's own filter wins** (owner, 2026-12-09; 0.10.11: "once the pipe has a filter the frame is ignored and just for display purposes"): an exit (T / 4-way / star arm, or an extractor's exit) with an Allow or Block filter set ignores the frames, which are then only a label (a metals chest with an Allow list of every ingot can wear one ingot in a frame). Only an exit with no filter (a plain pipe, an unfiltered arm or extractor) uses the frames; a junction treats such an arm like an Allow arm (first pass, never overflow). Before 0.10.11 both had to agree, which shrank the filter to the frame's items.
+  - Earlier idea, not taken: a frame as a "remote control" that writes the connected exit's filter.
 
 ## 4. Flow and routing rules (decided)
 
@@ -50,7 +51,7 @@ Mod id: `sorting_pipes`; slug `sorting-pipes` (both free on Modrinth on 2026-11-
   - Routing order for one item: 1) Allow exits listing it; 2) unfiltered exits and Block exits not listing it. If neither has room it waits (jams) as before.
   - **Extractor:** Allow pulls only the listed items, Block pulls everything except them; empty = everything.
   - Look: Allow-filtered exits show **blue** pips, Block-filtered ones **purple** (0.10.5; purple rather than red-orange so they can't be mistaken for a conflict (red) or a jam (amber)).
-- **Container acceptance:** a container behind a **filtered** branch only gets matching items. A container with **no filter accepts anything**, so it works as natural overflow.
+- **Container acceptance:** a container behind a **filtered** branch only gets matching items. A container with **no filter accepts anything**, so it works as natural overflow. An unfiltered branch into a container with item frames only gets what the frames show (§3); a filtered branch ignores the frames.
 - **Hoppers** (0.9.4). A hopper is a container, so pipes, T pieces and extractors work with it as with a chest:
   - **A hopper whose spout points at a piece pushes into it**, at hopper pace, but only through an **IN end** (pipe IN end, T IN arm, extractor funnel): a pipe only takes items in through its IN end. Pointing at an OUT end, the hopper keeps its items. Worked before 0.9.4 (tested: hopper down and sideways into a pipe, down into a T's IN arm, sideways into a T's IN arm).
   - **An exit into a hopper** (its bowl from above, its sides or its underside) fills it; **an extractor on a hopper** pulls from it. Both worked already.
@@ -130,7 +131,6 @@ Pipes and extractors **oxidise over time** through vanilla copper's 4 stages. Ea
 - **Automatic junctions** (owner, 2026-11-29: "probably where we want to get to"): pipes join into T and cross shapes when placed next to each other, replacing the separate T piece. Open problems: how filters and the menu work on auto-junctions, and how to **run a pipe past a chest or barrel without connecting**. That's probably the **plumber's spanner**, to toggle a connection. v1 keeps the separate T piece and no automatic joining.
 
 - ~~**Multi-branch pieces**~~: done in 0.10.0 (4-way and star pieces, section 3).
-- **Item frames as filter remote controls** (§3).
 - More upgrade-slot upgrades (§5).
 
 ## 10. Open questions
@@ -142,7 +142,7 @@ None blocking v1. To settle while building:
 ## 11. Technical notes (for building)
 
 - **Platform:** Fabric 26.3, Java 25 (the build Mac currently has Java 17; install a JDK 25 toolchain), Fabric API, Polymer 0.18.x for the companion.
-- **Single filter check:** filtering is checked only on T-branch and extractor filters. Frames (in v2) just *write* to those filters.
+- **Single filter check:** an exit is governed by one filter: its own (T-branch / extractor) if set, else the item frames on the container it feeds (§3). Never both.
 - **Item movement:** in discrete steps (hopper style), not physics. The 4-item limit per section bounds the work done in each step.
 - **Development and testing (owner's rule):** early development happens on the isolated Modrinth instance **"Farm Dev"** (26.3, Fabric loader 0.20.1, Fabric API), in a local single-player world.
   - Builds go only into `~/Library/Application Support/ModrinthApp/profiles/Farm Dev/mods/`.

@@ -2,6 +2,9 @@
 
 Sorting Pipes for Minecraft 26.3 (Fabric). Requires Fabric Loader 0.20.1+, Fabric API and Java 25.
 
+## 0.10.11 (2026-12-09)
+- **An exit's filter now overrides item frames**: when a T, 4-way or star exit (or an extractor) has a filter set, item frames on the container it feeds are only a label and no longer limit what goes in. Before, an item had to match both, so a metals chest with an Allow filter of every ingot and one ingot in a frame only took that one ingot. An exit with no filter still uses the frames as its filter, as before. A Block exit into a framed container now also takes overflow like any other Block exit.
+
 ## 0.10.10 (2026-12-08)
 - **Aged copper holds fewer items**: a section now holds as many items as it moves per step, so fresh copper holds 4, exposed 3, weathered 2 and oxidised 1. The contents column in its menu shows that many slots, and the rest of the column is drawn as solid pipe. Junctions share the smaller space between their inputs, and an inline extractor fills up to half of it (at least 1). A section that ages while full keeps what it holds and lets it drain.
 

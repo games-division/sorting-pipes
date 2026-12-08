@@ -4,6 +4,7 @@ Sorting Pipes for Minecraft 26.3 (Fabric). Requires Fabric Loader 0.20.1+, Fabri
 
 ## 0.10.9 (2026-12-08)
 - **Every copper stage in creative**: the Sorting Pipes creative tab lists each piece fresh, exposed, weathered and oxidised, plus the waxed version of each.
+- **Fixed a crash placing a T, 4-way or star piece**: placing one where it turned its arms away from the block you clicked (for example with containers all round it) could crash the game. A new piece now always keeps one in arm: if every arm meets a container, the arm towards the face you clicked (or another arm) comes in and the rest fill the containers. A piece that turns to join new pipes also no longer loses its last in arm.
 
 ## 0.10.8 (2026-12-06)
 - **Idle pieces sleep**: a pipe, T or extractor that can't move anything (the container ahead is full, the chest an extractor pulls from is empty, the pipe ahead is jammed) stops retrying and waits until that container or pipe changes, then carries on straight away. Large storage builds (a barrel kept topped up from a stack of chests by extractors) cost about a third less server time when idle. A sleeping piece still looks again every 5 to 7.5 seconds, in case a change wasn't reported. The small hook that reports container changes is optional: if a future Minecraft version breaks it, the mod logs a warning and sleeping pieces look again every second instead. Jam smoke from a sleeping piece is only sent when a player is within 32 blocks.

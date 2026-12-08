@@ -53,13 +53,31 @@ public final class PipeNodeModel implements BlockStateModel {
 
 		@Override
 		public BlockStateModel bake(ModelBaker baker) {
-			return new PipeNodeModel(baker.compute(PARTS)); // the three blocks share one baked table
+			return new PipeNodeModel(parts(baker)); // every pipe block shares one baked table
 		}
 	}
 
 	private record Key(String model, int stage, Direction facing) {}
 
-	private static final ModelBaker.SharedOperationKey<Map<Key, BlockStateModelPart>> PARTS = PipeNodeModel::bakeParts;
+	/*
+	 * The shared table is cached here, not with baker.compute(): vanilla calls bake() from inside its own
+	 * baker.compute() (ConcurrentHashMap.computeIfAbsent) for the block state, and a nested computeIfAbsent on the same
+	 * map isn't allowed. It sometimes failed with "Recursive update" and left a block without a model (0.10.11; seen
+	 * with Continuity installed). One table per reload: the baker is new each reload.
+	 */
+	private static final Object PARTS_LOCK = new Object();
+	private static java.lang.ref.WeakReference<ModelBaker> partsBaker = new java.lang.ref.WeakReference<>(null);
+	private static Map<Key, BlockStateModelPart> partsTable;
+
+	private static Map<Key, BlockStateModelPart> parts(ModelBaker baker) {
+		synchronized (PARTS_LOCK) { // baking parts never touches the baker's cache, so this can't deadlock with it
+			if (partsBaker.get() != baker || partsTable == null) {
+				partsTable = bakeParts(baker);
+				partsBaker = new java.lang.ref.WeakReference<>(baker);
+			}
+			return partsTable;
+		}
+	}
 
 	private static Identifier modelId(String model, int stage) {
 		return Identifier.fromNamespaceAndPath("sorting_pipes", "block/" + model + (stage > 0 ? "_s" + stage : ""));

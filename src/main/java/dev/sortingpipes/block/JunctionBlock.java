@@ -401,6 +401,11 @@ public abstract class JunctionBlock extends Block implements EntityBlock {
 		return level.getBlockEntity(pos) instanceof PipeNodeBlockEntity be ? be.itemCount() : 0;
 	}
 
+	/** How many items the section holds at its copper stage. */
+	private static int capacityOf(Level level, BlockPos pos) {
+		return level.getBlockEntity(pos) instanceof PipeNodeBlockEntity be ? be.capacity() : PipeNodeBlockEntity.CAPACITY;
+	}
+
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
 		VoxelShape shape = HUB;
@@ -497,7 +502,7 @@ public abstract class JunctionBlock extends Block implements EntityBlock {
 					Component.translatable("sorting_pipes.dir." + shape.slot(i).getSerializedName()),
 					Component.translatable("sorting_pipes.flow." + state.getValue(flows().get(i)).getSerializedName())));
 		}
-		return Component.translatable("sorting_pipes.status." + key(), arms, itemsIn(level, pos), PipeNodeBlockEntity.CAPACITY,
+		return Component.translatable("sorting_pipes.status." + key(), arms, itemsIn(level, pos), capacityOf(level, pos),
 				Component.translatable("sorting_pipes.status." + Appearance.status(level, pos, state).getSerializedName()))
 				.append(Weathering.describe(level, pos));
 	}

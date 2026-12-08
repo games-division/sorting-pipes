@@ -40,6 +40,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * Acts as a sided container so hoppers/droppers can feed a pipe through its IN end (or a T through an IN arm).
  */
 public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer {
+	/** Most items any section holds (fresh copper); see {@link #capacity()}. */
 	public static final int CAPACITY = 4;
 	public static final int STEP_TICKS = 8;
 	/** Items passed on per step by fresh copper; each oxidation stage passes one fewer (4, 3, 2, 1). */
@@ -60,6 +61,11 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	/** Items this section passes on per step at its oxidation stage. */
 	public int throughput() {
 		return THROUGHPUT - stage;
+	}
+
+	/** Items this section holds at its oxidation stage: as many as it passes on per step (4, 3, 2, 1). */
+	public int capacity() {
+		return CAPACITY - stage;
 	}
 
 	public void setStage(int s) {
@@ -424,7 +430,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	}
 
 	public boolean isFull() {
-		return entries.size() >= CAPACITY;
+		return entries.size() >= capacity();
 	}
 
 	/** Take one item from upstream. Returns false if this section is full. */
@@ -445,7 +451,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 			return false;
 		}
 		int inlets = Math.max(1, Integer.bitCount(active | (1 << d)));
-		int share = Math.max(1, CAPACITY / inlets);
+		int share = Math.max(1, capacity() / inlets);
 		int mine = 0;
 		for (Entry e : entries) {
 			Integer f = from.get(e.seq());
@@ -600,7 +606,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		}
 		boolean filtered = hasFilter(0);
 		// Inline (fed from upstream): only fill up to half, so items passing through always have room.
-		int limit = ExtractorBlock.feedSide(level, pos, state) == null ? CAPACITY : CAPACITY / 2;
+		int limit = ExtractorBlock.feedSide(level, pos, state) == null ? capacity() : (capacity() + 1) / 2;
 		int want = Math.min(throughput(), limit - entries.size());
 		for (int i = 0; i < want; i++) {
 			ItemStack taken = ItemStack.EMPTY;

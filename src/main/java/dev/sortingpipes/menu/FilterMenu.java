@@ -43,7 +43,9 @@ public class FilterMenu extends AbstractContainerMenu {
 	private static final int MASK = FilterLayout.MAX_ARMS;
 	private static final int STATUS = MASK + 1;
 	private static final int MODE = STATUS + FilterLayout.MAX_ARMS;
-	private static final int DATA = MODE + 1;
+	/** [14] = how many items the section holds at its copper stage (the contents slots shown). */
+	private static final int CAP = MODE + 1;
+	private static final int DATA = CAP + 1;
 	/** Menu button id for "switch arm i's filter between Allow and Block": TOGGLE + i (page buttons use 0..11). */
 	public static final int TOGGLE = 50;
 
@@ -61,6 +63,9 @@ public class FilterMenu extends AbstractContainerMenu {
 			public int get(int i) {
 				if (i < MASK) {
 					return pages.get(i);
+				}
+				if (i == CAP) {
+					return be.capacity();
 				}
 				if (i == MODE) {
 					int mask = 0;
@@ -150,7 +155,9 @@ public class FilterMenu extends AbstractContainerMenu {
 			addSlot(new Slot(inv, col, layout.invX() + col * 18 + 1, layout.invY() + 58 + 1));
 		}
 		for (int i = 0; i < PipeNodeBlockEntity.CAPACITY; i++) { // after the inventory, so its slot ids stay put
-			addSlot(new ContentSlot(contents, i, layout.contentsX() + 1, layout.contentsY(i) + 1));
+			int index = i;
+			addSlot(new ContentSlot(contents, i, layout.contentsX() + 1, layout.contentsY(i) + 1,
+					() -> index < capacity() || !contents.getItem(index).isEmpty()));
 		}
 		// Crafter pattern (0.9.5), after the contents slots so no earlier slot id moves: one shown result slot per exit,
 		// then that exit's 9 pattern items in hidden slots (they only carry the items to the client for the tooltip).
@@ -314,9 +321,24 @@ public class FilterMenu extends AbstractContainerMenu {
 	}
 
 	/** One item in the section: can be taken out, never put in (the pipe decides what enters). */
+	/** How many items the section holds (its copper stage): the contents slots shown. 4 until the first sync. */
+	public int capacity() {
+		int c = pages.get(CAP);
+		return c <= 0 ? PipeNodeBlockEntity.CAPACITY : c;
+	}
+
 	public static class ContentSlot extends Slot {
-		ContentSlot(Container c, int index, int x, int y) {
+		private final java.util.function.BooleanSupplier shown;
+
+		ContentSlot(Container c, int index, int x, int y, java.util.function.BooleanSupplier shown) {
 			super(c, index, x, y);
+			this.shown = shown;
+		}
+
+		/** Only the section's capacity, plus any slot still holding an item (one that aged while full drains). */
+		@Override
+		public boolean isActive() {
+			return shown.getAsBoolean();
 		}
 
 		@Override

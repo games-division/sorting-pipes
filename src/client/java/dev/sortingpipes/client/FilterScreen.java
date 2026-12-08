@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 package dev.sortingpipes.client;
 
+import dev.sortingpipes.block.entity.PipeNodeBlockEntity;
 import dev.sortingpipes.menu.FilterLayout;
 import dev.sortingpipes.menu.FilterMenu;
 import dev.sortingpipes.menu.PatternView;
@@ -140,8 +141,16 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 		}
 		// Contents column beside the inventory: what's in the section now, as a short pipe items flow down through.
 		drawContentsPipe(g, x0, y0);
-		for (int i = 0; i < 4; i++) {
-			slot(g, x0 + layout.contentsX(), y0 + layout.contentsY(i), false);
+		// One slot per item the section holds at its copper stage; the rest of the column is solid pipe.
+		for (int i = 0; i < PipeNodeBlockEntity.CAPACITY; i++) {
+			int sx = x0 + layout.contentsX();
+			int sy = y0 + layout.contentsY(i);
+			if (menu.slots.get(menu.contentsStart() + i).isActive()) {
+				slot(g, sx, sy, false);
+			} else {
+				g.fill(sx + 1, sy, sx + 17, sy + 18, COPPER_DARK);
+				g.fill(sx + 3, sy, sx + 15, sy + 18, COPPER);
+			}
 		}
 		// Player inventory slots.
 		for (int row = 0; row < 4; row++) {

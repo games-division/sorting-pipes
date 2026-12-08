@@ -2,6 +2,9 @@
 
 Sorting Pipes for Minecraft 26.3 (Fabric). Requires Fabric Loader 0.20.1+, Fabric API and Java 25.
 
+## 0.10.10 (2026-12-08)
+- **Aged copper holds fewer items**: a section now holds as many items as it moves per step, so fresh copper holds 4, exposed 3, weathered 2 and oxidised 1. The contents column in its menu shows that many slots, and the rest of the column is drawn as solid pipe. Junctions share the smaller space between their inputs, and an inline extractor fills up to half of it (at least 1). A section that ages while full keeps what it holds and lets it drain.
+
 ## 0.10.9 (2026-12-08)
 - **Every copper stage in creative**: the Sorting Pipes creative tab lists each piece fresh, exposed, weathered and oxidised, plus the waxed version of each.
 - **Fixed a crash placing a T, 4-way or star piece**: placing one where it turned its arms away from the block you clicked (for example with containers all round it) could crash the game. A new piece now always keeps one in arm: if every arm meets a container, the arm towards the face you clicked (or another arm) comes in and the rest fill the containers. A piece that turns to join new pipes also no longer loses its last in arm.

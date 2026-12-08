@@ -25,12 +25,25 @@ public final class ModCreativeTab {
 				.title(Component.translatable("itemGroup.sorting_pipes"))
 				.icon(() -> new ItemStack(ModBlocks.COPPER_PIPE_ITEM))
 				.displayItems((params, output) -> {
-					output.accept(ModBlocks.COPPER_PIPE_ITEM);
-					output.accept(ModBlocks.COPPER_T_PIECE_ITEM);
-					output.accept(ModBlocks.COPPER_CROSS_PIECE_ITEM);
-					output.accept(ModBlocks.COPPER_STAR_PIECE_ITEM);
-					output.accept(ModBlocks.COPPER_EXTRACTOR_ITEM);
-					output.accept(ModBlocks.COPPER_SWITCHABLE_EXTRACTOR_ITEM);
+					// Every piece at each copper stage (fresh, exposed, weathered, oxidised), then the same waxed,
+					// in the order vanilla lists its copper blocks.
+					net.minecraft.world.item.Item[] pieces = {ModBlocks.COPPER_PIPE_ITEM, ModBlocks.COPPER_T_PIECE_ITEM,
+							ModBlocks.COPPER_CROSS_PIECE_ITEM, ModBlocks.COPPER_STAR_PIECE_ITEM, ModBlocks.COPPER_EXTRACTOR_ITEM,
+							ModBlocks.COPPER_SWITCHABLE_EXTRACTOR_ITEM};
+					for (net.minecraft.world.item.Item piece : pieces) {
+						for (boolean waxed : new boolean[]{false, true}) {
+							for (int stage = 0; stage <= 3; stage++) {
+								ItemStack s = new ItemStack(piece);
+								if (stage > 0) {
+									s.set(ModComponents.OXIDATION, stage);
+								}
+								if (waxed) {
+									s.set(ModComponents.WAXED, net.minecraft.util.Unit.INSTANCE);
+								}
+								output.accept(s);
+							}
+						}
+					}
 					output.accept(ModItems.COPPER_WRENCH);
 				})
 				.build());

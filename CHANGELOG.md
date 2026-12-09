@@ -2,6 +2,9 @@
 
 Sorting Pipes for Minecraft 26.3 (Fabric). Requires Fabric Loader 0.20.1+, Fabric API and Java 25.
 
+## 0.10.12 (2026-12-09)
+- **Every recipe shows in the recipe book**: the T, 4-way and star pieces, both extractors, the wrench and pipe waxing are now unlocked in the recipe book once you have copper ingots (or a hopper, lever or honeycomb for the recipes that use them). Before, a recipe only appeared after you had crafted it once by hand.
+
 ## 0.10.11 (2026-12-09)
 - **An exit's filter now overrides item frames**: when a T, 4-way or star exit (or an extractor) has a filter set, item frames on the container it feeds are only a label and no longer limit what goes in. Before, an item had to match both, so a metals chest with an Allow filter of every ingot and one ingot in a frame only took that one ingot. An exit with no filter still uses the frames as its filter, as before. A Block exit into a framed container now also takes overflow like any other Block exit.
 - **Fixed a pipe block occasionally showing no model** (a purple-and-black block) after the game loads its resources. Pipe models were cached in a way the game doesn't allow during loading, and it sometimes failed, mostly with other model mods such as Continuity installed.

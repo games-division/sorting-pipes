@@ -102,8 +102,9 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g) {
+		super.extractBackground(g);
+		int mouseX = g.mouseX(), mouseY = g.mouseY(); // 26.4: the mouse comes with the graphics
 		int x0 = leftPos;
 		int y0 = topPos;
 		int w = imageWidth;
@@ -299,8 +300,7 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 		int arm = toggleAt(event.x(), event.y());
 		if (arm >= 0) {
 			click(FilterMenu.TOGGLE + arm);
-			Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-					net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0f));
+			Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0f, 0.25f));
 			return true;
 		}
 		return super.mouseClicked(event, doubleClick);
@@ -356,8 +356,15 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 	}
 
 	/** Crafter-pattern tiles: the result's own tooltip plus what it is, or why there's nothing to show. */
+	/** 26.4: no tooltip hook on container screens any more; our tooltips are set after the rest of the frame. */
 	@Override
-	protected void extractTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		super.extractRenderState(g);
+		extraTooltips(g, g.mouseX(), g.mouseY());
+	}
+
+	private void extraTooltips(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		net.minecraft.world.inventory.Slot hoveredSlot = getHoveredSlot() == null ? null : getHoveredSlot().slot();
 		if (overContentsPipe(mouseX, mouseY) && menu.getCarried().isEmpty()) {
 			g.setTooltipForNextFrame(font, List.of(Component.translatable("sorting_pipes.menu.contents"),
 					Component.translatable("sorting_pipes.menu.contents.hint").withStyle(ChatFormatting.GRAY)),
@@ -404,7 +411,7 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 			ItemStack result = hoveredSlot.getItem();
 			switch (status) {
 				case PatternView.OK -> {
-					lines.addAll(getTooltipFromContainerItem(result));
+					lines.addAll(getTooltipFromItem(net.minecraft.client.Minecraft.getInstance(), result));
 					lines.add(Component.translatable("sorting_pipes.menu.pattern").withStyle(ChatFormatting.GOLD));
 					addIngredients(lines, p);
 					lines.add(Component.translatable("sorting_pipes.menu.pattern.change").withStyle(ChatFormatting.DARK_GRAY));
@@ -424,7 +431,6 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 					mouseX, mouseY);
 			return;
 		}
-		super.extractTooltip(g, mouseX, mouseY);
 	}
 
 	/** "Pattern:", one line per item (letter, count, name), then the 3x3 grid in those letters (dot = locked / unused). */
@@ -545,8 +551,9 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 	}
 
 	@Override
-	protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-		super.extractLabels(g, mouseX, mouseY); // title + "Inventory"
+	protected void extractLabels(GuiGraphicsExtractor g) {
+		super.extractLabels(g); // title + "Inventory"
+		int mouseX = g.mouseX(), mouseY = g.mouseY();
 		// Each panel's label line: "North · exit 2" (in ends dimmed); strips without a filter say why (not the pipe's).
 		for (int p = 0; p < layout.panels(); p++) {
 			boolean in = layout.panelIn(p);

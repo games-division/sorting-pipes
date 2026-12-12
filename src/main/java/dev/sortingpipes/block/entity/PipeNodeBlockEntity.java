@@ -124,7 +124,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	}
 
 	@Override
-	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderGetter.Provider registries) {
 		net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag(); // only what clients draw (never empty)
 		tag.putInt("stage", stage);
 		tag.putInt("waxed", waxed ? 1 : 0);

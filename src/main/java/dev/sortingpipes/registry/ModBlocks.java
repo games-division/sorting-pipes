@@ -15,7 +15,7 @@ import dev.sortingpipes.block.PipeBlock;
 import dev.sortingpipes.block.TPieceBlock;
 import java.util.function.Function;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /** Block and block-item registration: copper pipe, T piece, 4-way piece, star piece, extractor and switchable extractor. */
@@ -44,7 +44,7 @@ public final class ModBlocks {
 	private static BlockBehaviour.Properties pipeProps() {
 		return BlockBehaviour.Properties.of()
 				.strength(3.0f, 6.0f)
-				.sound(SoundType.COPPER)
+				.sound(BlockSoundSets.COPPER)
 				.requiresCorrectToolForDrops()
 				.noOcclusion()
 				.randomTicks(); // oxidation

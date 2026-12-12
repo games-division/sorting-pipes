@@ -13,6 +13,9 @@ public final class SortingPipesClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		net.fabricmc.fabric.api.client.model.loading.v1.CustomUnbakedBlockStateModel.register(PipeNodeModel.TYPE, PipeNodeModel.Unbaked.CODEC);
 		ControlHints.register();
-		MenuScreens.register(ModMenus.FILTER, FilterScreen::new);
+		// 26.4: menu screens live in a client registry, keyed by the menu type's id.
+		net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN,
+				net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(ModMenus.FILTER),
+				(MenuScreens.ScreenConstructor<dev.sortingpipes.menu.FilterMenu, FilterScreen>) FilterScreen::new);
 	}
 }

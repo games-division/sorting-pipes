@@ -148,11 +148,11 @@ public class FilterMenu extends AbstractContainerMenu {
 		addSlot(new UpgradeSlot(upgrade, layout.upgradeX() + 1, layout.upgradeY() + 1));
 		for (int row = 0; row < 3; row++) {
 			for (int col = 0; col < 9; col++) {
-				addSlot(new Slot(inv, col + row * 9 + 9, layout.invX() + col * 18 + 1, layout.invY() + row * 18 + 1));
+				addSlot(new Slot(inv, col + row * 9 + 9, layout.invX() + col * 18 + 1, layout.invY() + row * 18 + 1, Slot.Section.INVENTORY));
 			}
 		}
 		for (int col = 0; col < 9; col++) {
-			addSlot(new Slot(inv, col, layout.invX() + col * 18 + 1, layout.invY() + 58 + 1));
+			addSlot(new Slot(inv, col, layout.invX() + col * 18 + 1, layout.invY() + 58 + 1, Slot.Section.HOTBAR));
 		}
 		for (int i = 0; i < PipeNodeBlockEntity.CAPACITY; i++) { // after the inventory, so its slot ids stay put
 			int index = i;
@@ -306,7 +306,7 @@ public class FilterMenu extends AbstractContainerMenu {
 	/** The upgrade slot: one real redstone dust turns on redstone control (powered = open, unpowered = closed). */
 	public static class UpgradeSlot extends Slot {
 		UpgradeSlot(Container c, int x, int y) {
-			super(c, 0, x, y);
+			super(c, 0, x, y, Slot.Section.CONTAINER);
 		}
 
 		@Override
@@ -331,7 +331,7 @@ public class FilterMenu extends AbstractContainerMenu {
 		private final java.util.function.BooleanSupplier shown;
 
 		ContentSlot(Container c, int index, int x, int y, java.util.function.BooleanSupplier shown) {
-			super(c, index, x, y);
+			super(c, index, x, y, Slot.Section.CONTAINER);
 			this.shown = shown;
 		}
 
@@ -357,7 +357,7 @@ public class FilterMenu extends AbstractContainerMenu {
 		private final java.util.function.BooleanSupplier shown;
 
 		PatternSlot(Container c, int index, int x, int y, java.util.function.BooleanSupplier shown) {
-			super(c, index, x, y);
+			super(c, index, x, y, Slot.Section.CONTAINER);
 			this.shown = shown;
 		}
 
@@ -384,7 +384,7 @@ public class FilterMenu extends AbstractContainerMenu {
 		private final java.util.function.BooleanSupplier shown;
 
 		GhostSlot(Container c, int index, int x, int y, boolean locked, java.util.function.BooleanSupplier shown) {
-			super(c, index, x, y);
+			super(c, index, x, y, Slot.Section.CONTAINER);
 			this.locked = locked;
 			this.shown = shown;
 		}

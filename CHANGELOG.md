@@ -1,8 +1,10 @@
 # Changelog
 
-Sorting Pipes for Minecraft 26.3 (Fabric). Requires Fabric Loader 0.20.1+, Fabric API and Java 25.
+Sorting Pipes for Minecraft 26.4 and 26.3 (Fabric). Requires Fabric Loader 0.20.1+, Fabric API and Java 25.
 
-## 0.10.12 (2026-12-09)
+## 0.10.12 (2026-12-12)
+- **New icon.**
+- Built for Minecraft 26.4 as well as 26.3.
 - **Every recipe shows in the recipe book**: the T, 4-way and star pieces, both extractors, the wrench and pipe waxing are now unlocked in the recipe book once you have copper ingots (or a hopper, lever or honeycomb for the recipes that use them). Before, a recipe only appeared after you had crafted it once by hand.
 
 ## 0.10.11 (2026-12-09)

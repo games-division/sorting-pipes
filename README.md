@@ -173,14 +173,14 @@ Every recipe shows in the recipe book once you have copper ingots (or a hopper, 
 
 | Result | Recipe | Picture |
 |---|---|---|
-| **Copper Pipe** ×4 | 3 copper ingots in a row. | ![Copper Pipe recipe](https://raw.githubusercontent.com/games-division/sorting-pipes/main/docs/recipes/copper_pipe.png) |
-| **Copper T Piece** ×2 | 3 copper ingots in a row with 1 under the middle. | ![Copper T Piece recipe](https://raw.githubusercontent.com/games-division/sorting-pipes/main/docs/recipes/copper_t_piece.png) |
-| **4-Way Piece** | 5 copper ingots in a plus. | ![4-Way Piece recipe](https://raw.githubusercontent.com/games-division/sorting-pipes/main/docs/recipes/copper_cross_piece.png) |
-| **Star Piece** | 4 copper ingots in a plus round a Copper Pipe. | ![Star Piece recipe](https://raw.githubusercontent.com/games-division/sorting-pipes/main/docs/recipes/copper_star_piece.png) |
-| **Copper Extractor** | A Copper Pipe on top of a hopper. | ![Copper Extractor recipe](https://raw.githubusercontent.com/games-division/sorting-pipes/main/docs/recipes/copper_extractor.png) |
-| **Switchable Extractor** | A lever on top of a Copper Pipe on top of a hopper. | ![Switchable Extractor recipe](https://raw.githubusercontent.com/games-division/sorting-pipes/main/docs/recipes/copper_switchable_extractor.png) |
-| **Plumber's Wrench** | 4 copper ingots: two at the top corners with a gap between, then two down the middle. | ![Plumber's Wrench recipe](https://raw.githubusercontent.com/games-division/sorting-pipes/main/docs/recipes/copper_wrench.png) |
-| **Waxed piece** | Any pipe, junction or extractor with a honeycomb (keeps its copper stage). | ![Waxed piece recipe](https://raw.githubusercontent.com/games-division/sorting-pipes/main/docs/recipes/waxing.png) |
+| **Copper Pipe** ×4 | 3 copper ingots in a row. | ![Copper Pipe recipe](https://raw.githubusercontent.com/games-division/sorting-pipes/main/docs/recipes/copper_pipe-4dacee56.png) |
+| **Copper T Piece** ×2 | 3 copper ingots in a row with 1 under the middle. | ![Copper T Piece recipe](https://raw.githubusercontent.com/games-division/sorting-pipes/main/docs/recipes/copper_t_piece-42275ae5.png) |
+| **4-Way Piece** | 5 copper ingots in a plus. | ![4-Way Piece recipe](https://raw.githubusercontent.com/games-division/sorting-pipes/main/docs/recipes/copper_cross_piece-67ccdac9.png) |
+| **Star Piece** | 4 copper ingots in a plus round a Copper Pipe. | ![Star Piece recipe](https://raw.githubusercontent.com/games-division/sorting-pipes/main/docs/recipes/copper_star_piece-96778e95.png) |
+| **Copper Extractor** | A Copper Pipe on top of a hopper. | ![Copper Extractor recipe](https://raw.githubusercontent.com/games-division/sorting-pipes/main/docs/recipes/copper_extractor-943e95e7.png) |
+| **Switchable Extractor** | A lever on top of a Copper Pipe on top of a hopper. | ![Switchable Extractor recipe](https://raw.githubusercontent.com/games-division/sorting-pipes/main/docs/recipes/copper_switchable_extractor-d00aba91.png) |
+| **Plumber's Wrench** | 4 copper ingots: two at the top corners with a gap between, then two down the middle. | ![Plumber's Wrench recipe](https://raw.githubusercontent.com/games-division/sorting-pipes/main/docs/recipes/copper_wrench-a432f4bc.png) |
+| **Waxed piece** | Any pipe, junction or extractor with a honeycomb (keeps its copper stage). | ![Waxed piece recipe](https://raw.githubusercontent.com/games-division/sorting-pipes/main/docs/recipes/waxing-84a23883.png) |
 
 ---
 

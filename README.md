@@ -167,12 +167,6 @@ Drop anything in the input chest and it finds its way home. When a chest fills u
 
 ---
 
-## Works well with
-
-**Mob Breeder**: its troughs are containers, so pipes can feed them. Run a line from your farm's storage and give the exit into each trough an Allow filter of that animal's food.
-
----
-
 ## Recipes
 
 Every recipe shows in the recipe book once you have copper ingots (or a hopper, lever or honeycomb for the recipes that use them).
@@ -187,5 +181,17 @@ Every recipe shows in the recipe book once you have copper ingots (or a hopper, 
 | **Switchable Extractor** | A lever on top of a Copper Pipe on top of a hopper. | ![Switchable Extractor recipe](https://raw.githubusercontent.com/games-division/sorting-pipes/main/docs/recipes/copper_switchable_extractor.png) |
 | **Plumber's Wrench** | 4 copper ingots: two at the top corners with a gap between, then two down the middle. | ![Plumber's Wrench recipe](https://raw.githubusercontent.com/games-division/sorting-pipes/main/docs/recipes/copper_wrench.png) |
 | **Waxed piece** | Any pipe, junction or extractor with a honeycomb (keeps its copper stage). | ![Waxed piece recipe](https://raw.githubusercontent.com/games-division/sorting-pipes/main/docs/recipes/waxing.png) |
+
+---
+
+## Better together
+
+**Sorting Pipes**, **Mob Breeder** and **Lures** are made to work as one farm. Each stands on its own; together they run the whole job, from the field to the storage chest.
+
+- **Lures + Mob Breeder**: lures call animals in from up to 64 blocks away and walk them through Mob Breeder's one-way gates to the troughs, so grown animals come back from the fields to the breeding pen by themselves. Both read the same key items from their frames.
+- **Sorting Pipes + Mob Breeder**: troughs are containers, so pipes keep them fed. Run a line from your farm's storage and give the exit into each trough an Allow filter of that animal's food.
+- **Lures + Sorting Pipes**: put a monster's drop in a lure's frame to pull that monster into your trap, catch the loot with a hopper, and pipe it off to sorted chests.
+
+**A farm that runs itself**: lures bring the animals in, pipes fill the troughs, the troughs breed them, and the gates sort the young from the grown.
 
 Licence: MPL-2.0.

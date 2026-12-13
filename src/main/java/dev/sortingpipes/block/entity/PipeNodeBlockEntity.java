@@ -796,11 +796,8 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 						continue;
 					}
 					boolean filtered = hasFilter(slot);
-					boolean allowArm = filtered && !isBlock(slot);
 					boolean framed = !filtered && !frameFilter(level, pos.relative(shape.slot(slot))).isEmpty();
-					boolean eligible = filteredPass ? (allowArm && matches(slot, stack)) || framed
-							: !allowArm && !framed && passes(slot, stack);
-					if (eligible && deliver(level, pos, shape.slot(slot), stack, !filtered)) {
+					if (eligible(slot, stack, framed, filteredPass) && deliver(level, pos, shape.slot(slot), stack, !filtered)) {
 						roundRobin = slot + 1;
 						return true;
 					}
@@ -808,6 +805,16 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * May {@code stack} try OUT arm {@code slot} in this pass ({@code filteredPass}: the first)? {@code framed}: the
+	 * arm has no filter and the container ahead shows items in frames.
+	 */
+	boolean eligible(int slot, ItemStack stack, boolean framed, boolean filteredPass) {
+		boolean allowArm = hasFilter(slot) && !isBlock(slot);
+		return filteredPass ? (allowArm && matches(slot, stack)) || framed
+				: !allowArm && !framed && passes(slot, stack);
 	}
 
 	/**

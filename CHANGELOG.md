@@ -2,6 +2,12 @@
 
 Sorting Pipes for Minecraft 26.4 and 26.3 (Fabric). Requires Fabric Loader 0.20.1+, Fabric API and Java 25.
 
+## 0.10.13 (2026-12-23)
+Stability fixes:
+- **Item frames are respected straight after loading**: a pipe feeding a framed container across a chunk border now waits until that chunk's item frames have loaded. Before, it could briefly see no frames and let the wrong items in.
+- **Filter marks follow the wrench**: turning a T or 4-way piece moved its filters correctly but could leave the blue and purple marks on the wrong exits until the area reloaded.
+- **A pipe that can't be drawn no longer crashes the game**: it is left undrawn and the problem is logged.
+
 ## 0.10.12 (2026-12-12)
 - **New icon.**
 - Built for Minecraft 26.4 as well as 26.3.

@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 package dev.sortingpipes.block.entity;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -166,6 +167,9 @@ class FilterRoutingTest {
 		assertTrue(t.hasFilter(west) && !t.isBlock(west) && t.matches(west, GOLD), "the staying arm kept its filter");
 		int other = 3 - east - west;
 		assertFalse(t.hasFilter(other) || t.isBlock(other));
+		PipeNodeBlockEntity.RenderData drawn = (PipeNodeBlockEntity.RenderData) t.getRenderData();
+		assertEquals(1 << east | 1 << west, drawn.filterMask(), "the filter marks moved too");
+		assertEquals(1 << east, drawn.blockMask(), "and the purple one");
 	}
 
 	@Test

@@ -5,7 +5,9 @@ package dev.sortingpipes.client;
 
 import com.mojang.math.Quadrant;
 import com.mojang.serialization.MapCodec;
+import dev.sortingpipes.SortingPipes;
 import dev.sortingpipes.block.Appearance;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -117,12 +119,39 @@ public final class PipeNodeModel implements BlockStateModel {
 		return parts.get(new Key(p.model(), stage, p.facing()));
 	}
 
+	/** The baked parts to draw at {@code pos}. All worked out before any is drawn, so a block is drawn whole or not at all. */
+	private List<BlockStateModelPart> lookParts(BlockAndTintGetter level, BlockPos pos, BlockState state) {
+		Appearance look = Appearance.compute(level, pos, state);
+		List<BlockStateModelPart> out = new ArrayList<>(look.parts().size());
+		for (Appearance.Part p : look.parts()) {
+			BlockStateModelPart baked = part(p, look.stage());
+			if (baked == null) {
+				throw new IllegalStateException("no model for " + p + " at stage " + look.stage());
+			}
+			out.add(baked);
+		}
+		return out;
+	}
+
+	/** Has a block that couldn't be drawn been logged? */
+	private static volatile boolean warned;
+
+	/** Never throws for a look it can't work out: that would crash the game while drawing a chunk (0.10.13). */
 	@Override
 	public void emitQuads(QuadEmitter emitter, BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random,
 			Predicate<Direction> cullTest) {
-		Appearance look = Appearance.compute(level, pos, state);
-		for (Appearance.Part p : look.parts()) {
-			part(p, look.stage()).emitQuads(emitter, cullTest);
+		List<BlockStateModelPart> look;
+		try {
+			look = lookParts(level, pos, state);
+		} catch (RuntimeException e) {
+			if (!warned) { // once: this runs for every block each time a chunk is drawn
+				warned = true;
+				SortingPipes.LOGGER.error("Can't work out the look of {} at {}; not drawing it", state, pos, e);
+			}
+			return;
+		}
+		for (BlockStateModelPart p : look) {
+			p.emitQuads(emitter, cullTest);
 		}
 	}
 

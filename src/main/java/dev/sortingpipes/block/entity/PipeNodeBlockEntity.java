@@ -27,6 +27,7 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -260,12 +261,18 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		};
 	}
 
-	/** Save, and refresh the blue filter marks (part of the render data) if they changed. */
-	private void filtersChanged() {
+	/** Which arms have a filter (bit per arm), read from the filters themselves. */
+	private int filterMaskNow() {
 		int mask = 0;
 		for (int i = 0; i < FILTER_ARMS; i++) {
 			mask |= hasFilter(i) ? 1 << i : 0;
 		}
+		return mask;
+	}
+
+	/** Save, and refresh the blue filter marks (part of the render data) if they changed. */
+	private void filtersChanged() {
+		int mask = filterMaskNow();
 		if (mask != filterMask) {
 			filterMask = mask;
 			synced();
@@ -296,7 +303,8 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 			blockMask |= ((oldBlock >> i) & 1) << map[i];
 		}
 		roundRobin = 0;
-		setChanged();
+		filterMask = filterMaskNow();
+		synced(); // the blue / purple marks move with the arms
 	}
 
 	/** Upgrade slot: a real item (redstone dust = redstone control). Dropped when the section is broken. */
@@ -512,6 +520,9 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 				return;
 			}
 			asleep = false;
+		}
+		if (!entries.isEmpty() && waitingForFrames(level, pos, state)) {
+			return; // hold everything this step; not asleep, as nothing tells us when they have loaded
 		}
 		if (state.getBlock() instanceof ExtractorBlock && !PipeBlock.hasConflict(level, pos, state)) {
 			fillFromSource(level, pos, state);
@@ -873,15 +884,8 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		if (level.getBlockEntity(cpos) instanceof PipeNodeBlockEntity || level.getBlockEntity(cpos) == null) {
 			return List.of();
 		}
-		BlockState bs = level.getBlockState(cpos);
-		List<BlockPos> blocks = new ArrayList<>(2);
-		blocks.add(cpos);
-		if (bs.getBlock() instanceof net.minecraft.world.level.block.ChestBlock
-				&& bs.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE) {
-			blocks.add(cpos.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(bs)));
-		}
 		List<ItemStack> shown = new ArrayList<>();
-		for (BlockPos b : blocks) {
+		for (BlockPos b : containerBlocks(level, cpos)) {
 			for (net.minecraft.world.entity.decoration.ItemFrame f : level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class,
 					new net.minecraft.world.phys.AABB(b).inflate(0.5),
 					f -> f.getPos().relative(f.getDirection().getOpposite()).equals(b))) {
@@ -891,6 +895,56 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 			}
 		}
 		return shown;
+	}
+
+	/**
+	 * Does an exit that goes by item frames lead to a container whose frames may not have loaded yet? Entities load
+	 * after blocks, and the game only waits for those of the chunk a block entity is in, so over a chunk border a framed
+	 * container can look unframed for a moment and would take anything (0.10.13).
+	 */
+	private boolean waitingForFrames(ServerLevel level, BlockPos pos, BlockState state) {
+		if (state.getBlock() instanceof PipeBlock) {
+			return !(state.getBlock() instanceof ExtractorBlock && hasFilter(0))
+					&& framesPending(level, pos, pos.relative(state.getValue(PipeBlock.OUT)));
+		}
+		if (state.getBlock() instanceof JunctionBlock) {
+			ArmShape shape = JunctionBlock.shapeOf(state);
+			for (int i = 0; i < shape.armCount(); i++) {
+				if (JunctionBlock.flow(state, i) == Flow.OUT && framesPending(level, pos, pos.relative(shape.slot(i))) && !hasFilter(i)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/** Is there a container at {@code cpos}, any half of it in another chunk whose entities haven't loaded? */
+	private static boolean framesPending(ServerLevel level, BlockPos pos, BlockPos cpos) {
+		int inX = pos.getX() & 15;
+		int inZ = pos.getZ() & 15;
+		if (inX > 1 && inX < 14 && inZ > 1 && inZ < 14) {
+			return false; // the container, and a double chest's other half, are in our own chunk
+		}
+		BlockEntity be = level.getBlockEntity(cpos);
+		if (be == null || be instanceof PipeNodeBlockEntity) {
+			return false;
+		}
+		for (BlockPos b : containerBlocks(level, cpos)) {
+			if (!level.areEntitiesLoaded(ChunkPos.pack(b))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** The block at {@code cpos}, and the other half if it's a double chest. */
+	private static List<BlockPos> containerBlocks(ServerLevel level, BlockPos cpos) {
+		BlockState bs = level.getBlockState(cpos);
+		if (bs.getBlock() instanceof net.minecraft.world.level.block.ChestBlock
+				&& bs.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE) {
+			return List.of(cpos, cpos.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(bs)));
+		}
+		return List.of(cpos);
 	}
 
 	/** May {@code stack} go into a container with these frame items? (No frames: anything.) */
@@ -966,10 +1020,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		blockMask = in.getIntOr("filter_block", 0);
 		filterMask = in.getIntOr("filter_mask", -1);
 		if (filterMask < 0) { // full save: work it out from the filters
-			filterMask = 0;
-			for (int i = 0; i < FILTER_ARMS; i++) {
-				filterMask |= hasFilter(i) ? 1 << i : 0;
-			}
+			filterMask = filterMaskNow();
 		}
 		if (level != null && level.isClientSide() && !before.equals(getRenderData())) {
 			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_IMMEDIATE); // redraw now

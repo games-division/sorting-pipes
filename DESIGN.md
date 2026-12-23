@@ -202,3 +202,18 @@ again every second (20-30 ticks), with one warning in the log. Because a mixin t
 handler method, the check is live: the hook sets a flag when it runs, and the first time a pipe piece calls
 `setChanged` (which passes through the hooked method) the mod logs which mode it is in. Tested both ways on the dev
 server (hook pointed at a missing method: warning, refills still work on the timer).
+
+
+## Performance work planned for 0.10.14 (owner, 2026-12-23: after the 0.10.13 stability release, on its own)
+
+From a read-through of the code; not measured yet. Time a busy test build before and after.
+1. **Item frame checks:** `frameFilter` searches the world for frames for every item, up to three times per unfiltered
+   exit on a T, 4-way or star. Look once per step and reuse the answer.
+2. **Jam colour flicker:** a full line feeding something slow flips between jammed and ok, and each flip sends an update
+   and redraws that area for players. Hold amber for a few steps before clearing it.
+3. **Filter checks:** `hasFilter` reads up to 64 slots; `filterMask` already holds the answer (kept right when arms move
+   since 0.10.13).
+4. **Extractors:** `pullFromSource` opens a transaction and searches from the start for each of up to 4 items. Do it in
+   one pass.
+- Left alone: spreading steps over different ticks (items would travel more slowly), and taking sleeping pieces out of
+  Minecraft's block entity ticking (a big rewrite for a small gain).

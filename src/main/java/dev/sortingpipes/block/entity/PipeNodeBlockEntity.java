@@ -144,6 +144,11 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	private PipeStatus status = PipeStatus.OK;
 	private int filterMask;
 	/**
+	 * Has {@link #filterMask} been compared with the filters since loading? A piece pasted by a tool can arrive with
+	 * the client's copy of the data: the marks but no filters, which would refuse every item.
+	 */
+	private boolean maskChecked;
+	/**
 	 * Filter mode per arm (0.10.5): bit set = Block (refuse the listed items, take anything else, like an unfiltered
 	 * arm), clear = Allow (only the listed items; the default, so older saves behave as before).
 	 */
@@ -190,13 +195,9 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		).apply(i, FilterEntry::new));
 	}
 
+	/** Does arm {@code arm} have a filter? Read from {@link #filterMask}: this is asked for every item (0.10.14). */
 	public boolean hasFilter(int arm) {
-		for (int i = 0; i < PER_ARM; i++) {
-			if (!filters[arm * PER_ARM + i].isEmpty()) {
-				return true;
-			}
-		}
-		return false;
+		return ((filterMask >> arm) & 1) == 1;
 	}
 
 	/** Is arm {@code arm}'s filter in Block mode (everything except the listed items)? */
@@ -265,9 +266,24 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	private int filterMaskNow() {
 		int mask = 0;
 		for (int i = 0; i < FILTER_ARMS; i++) {
-			mask |= hasFilter(i) ? 1 << i : 0;
+			for (int k = 0; k < PER_ARM; k++) {
+				if (!filters[i * PER_ARM + k].isEmpty()) {
+					mask |= 1 << i;
+					break;
+				}
+			}
 		}
 		return mask;
+	}
+
+	/** Once after loading: make the marks match the filters (see {@link #maskChecked}). */
+	void checkMask() {
+		maskChecked = true;
+		int mask = filterMaskNow();
+		if (mask != filterMask) {
+			filterMask = mask;
+			synced();
+		}
 	}
 
 	/** Save, and refresh the blue filter marks (part of the render data) if they changed. */
@@ -483,6 +499,9 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	}
 
 	private void tick(ServerLevel level, BlockPos pos, BlockState state) {
+		if (!maskChecked) {
+			checkMask();
+		}
 		if (!entries.isEmpty()) {
 			for (int i = 0; i < entries.size(); i++) {
 				Entry e = entries.get(i);
@@ -495,6 +514,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 			return;
 		}
 		stepTimer = 0;
+		java.util.Arrays.fill(stepFrames, null);
 		if (state.getBlock() instanceof JunctionBlock) {
 			active = offered;
 			offered = 0;
@@ -508,7 +528,8 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		}
 
 		if (isClosed(level, pos)) {
-			setStatus(level, pos, state, PipeStatus.CLOSED); // switched off / redstone says closed: hold everything
+			stuckSteps = 0;
+			setStatus(PipeStatus.CLOSED); // switched off / redstone says closed: hold everything
 			return;
 		}
 		if (asleep) {
@@ -554,7 +575,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		updateJam(level, pos, state, blocked && isFull());
 		// Nothing to do until something changes: stuck behind a full / jammed neighbour, or an extractor with an empty source.
 		boolean idle = state.getBlock() instanceof ExtractorBlock ? moved == 0 && !pulled && (blocked || entries.isEmpty()) : blocked;
-		if (idle) {
+		if (idle && jamSettled(blocked && isFull())) {
 			sleep(level, pos, state);
 		}
 	}
@@ -619,24 +640,31 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		// Inline (fed from upstream): only fill up to half, so items passing through always have room.
 		int limit = ExtractorBlock.feedSide(level, pos, state) == null ? capacity() : (capacity() + 1) / 2;
 		int want = Math.min(throughput(), limit - entries.size());
-		for (int i = 0; i < want; i++) {
-			ItemStack taken = ItemStack.EMPTY;
-			try (Transaction tx = Transaction.openOuter()) {
-				for (StorageView<ItemVariant> view : source.nonEmptyViews()) {
-					ItemVariant variant = view.getResource();
-					if (filtered && !passes(0, variant.toStack(1))) {
-						continue; // filter set: Allow pulls only listed items, Block everything else
-					}
-					if (source.extract(variant, 1, tx) == 1) {
-						taken = variant.toStack(1);
-						tx.commit();
-						break;
-					}
+		if (want <= 0) {
+			return;
+		}
+		// One pass over the source, first slot first, until there are enough (0.10.14; before, one search per item).
+		List<ItemStack> taken = new ArrayList<>(want);
+		try (Transaction tx = Transaction.openOuter()) {
+			for (StorageView<ItemVariant> view : source.nonEmptyViews()) {
+				ItemVariant variant = view.getResource();
+				if (filtered && !passes(0, variant.toStack(1))) {
+					continue; // filter set: Allow pulls only listed items, Block everything else
+				}
+				for (long n = view.extract(variant, want - taken.size(), tx); n > 0; n--) {
+					taken.add(variant.toStack(1));
+				}
+				if (taken.size() >= want) {
+					break;
 				}
 			}
-			if (taken.isEmpty() || !accept(taken)) {
-				break;
+			tx.commit();
+		}
+		if (!taken.isEmpty()) {
+			for (ItemStack one : taken) {
+				entries.add(new Entry(one, 0, nextSeq++)); // want never exceeds the free places
 			}
+			setChanged();
 		}
 	}
 
@@ -749,16 +777,43 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	}
 
 	/** Set ok / jammed / closed; clients are only told when it actually changes. */
-	private void setStatus(ServerLevel level, BlockPos pos, BlockState state, PipeStatus wanted) {
+	void setStatus(PipeStatus wanted) {
 		if (wanted != status) {
 			status = wanted;
 			synced();
 		}
 	}
 
-	/** Show amber when full and stuck; smoke at the front of a jam (the next piece isn't jammed). */
-	private void updateJam(ServerLevel level, BlockPos pos, BlockState state, boolean jammed) {
-		setStatus(level, pos, state, jammed ? PipeStatus.JAMMED : PipeStatus.OK);
+	/** Full and stuck for this many steps in a row counts as jammed. One step is normal: the next piece moves first. */
+	static final int JAM_STEPS = 2;
+	/** Amber goes once a piece hasn't been jammed for this many steps, so a slow line doesn't flicker. */
+	static final int AMBER_HOLD_STEPS = 5;
+	/** Steps in a row this piece has been full and stuck; steps of amber left. Not saved. */
+	private int stuckSteps;
+	private int amberSteps;
+
+	/**
+	 * The colour after a step ({@code stuck}: full, and nothing could move). Every change is sent to players and redraws
+	 * their view of the area, and full lines used to change on nearly every step (0.10.14).
+	 */
+	PipeStatus jamStatus(boolean stuck) {
+		stuckSteps = stuck ? Math.min(JAM_STEPS, stuckSteps + 1) : 0;
+		if (stuckSteps >= JAM_STEPS) {
+			amberSteps = AMBER_HOLD_STEPS;
+			return PipeStatus.JAMMED;
+		}
+		return status == PipeStatus.JAMMED && --amberSteps > 0 ? PipeStatus.JAMMED : PipeStatus.OK;
+	}
+
+	/** Is the colour final for as long as nothing changes? If not, the piece mustn't sleep yet. */
+	boolean jamSettled(boolean stuck) {
+		return stuck ? stuckSteps >= JAM_STEPS : status != PipeStatus.JAMMED;
+	}
+
+	/** Show amber when jammed; smoke at the front of a jam (the next piece isn't jammed). */
+	private void updateJam(ServerLevel level, BlockPos pos, BlockState state, boolean stuck) {
+		setStatus(jamStatus(stuck));
+		boolean jammed = stuckSteps >= JAM_STEPS;
 		smokeFront = false;
 		if (jammed && state.getBlock() instanceof PipeBlock) {
 			Direction out = state.getValue(PipeBlock.OUT);
@@ -807,7 +862,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 						continue;
 					}
 					boolean filtered = hasFilter(slot);
-					boolean framed = !filtered && !frameFilter(level, pos.relative(shape.slot(slot))).isEmpty();
+					boolean framed = !filtered && !framesOn(level, pos, shape.slot(slot)).isEmpty();
 					if (eligible(slot, stack, framed, filteredPass) && deliver(level, pos, shape.slot(slot), stack, !filtered)) {
 						roundRobin = slot + 1;
 						return true;
@@ -832,7 +887,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	 * Hand one item to whatever is on side {@code dir}: a pipe/T flowing in, a container, or spill if open.
 	 * {@code useFrames}: a container's item frames limit what it takes (false when this exit has its own filter).
 	 */
-	private static boolean deliver(ServerLevel level, BlockPos pos, Direction dir, ItemStack stack, boolean useFrames) {
+	private boolean deliver(ServerLevel level, BlockPos pos, Direction dir, ItemStack stack, boolean useFrames) {
 		BlockPos npos = pos.relative(dir);
 		BlockState n = level.getBlockState(npos);
 		Direction back = dir.getOpposite();
@@ -856,7 +911,7 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		}
 		Storage<ItemVariant> storage = ItemStorage.SIDED.find(level, npos, back);
 		if (storage != null) {
-			if (useFrames && !frameAllows(frameFilter(level, npos), stack)) {
+			if (useFrames && !frameAllows(framesOn(level, pos, dir), stack)) {
 				return false; // item frames on the container (and no filter on this exit): it only takes what they show
 			}
 			try (Transaction tx = Transaction.openOuter()) {
@@ -877,11 +932,27 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 	}
 
 	/**
+	 * This step's answers from {@link #frameFilter} per side (null: not looked yet). Finding frames searches the world,
+	 * and every item of a step gets the same answer, so each side is searched at most once per step (0.10.14).
+	 */
+	@SuppressWarnings("unchecked")
+	private final List<ItemStack>[] stepFrames = new List[6];
+
+	private List<ItemStack> framesOn(ServerLevel level, BlockPos pos, Direction dir) {
+		int d = dir.get3DDataValue();
+		if (stepFrames[d] == null) {
+			stepFrames[d] = frameFilter(level, pos.relative(dir));
+		}
+		return stepFrames[d];
+	}
+
+	/**
 	 * Items shown in item frames hung on the container at {@code cpos} (on any face, and on either half of a double
 	 * chest). Empty frames don't count; no frames with items means no frame filter. Pipes and pieces never have one.
 	 */
 	static List<ItemStack> frameFilter(ServerLevel level, BlockPos cpos) {
-		if (level.getBlockEntity(cpos) instanceof PipeNodeBlockEntity || level.getBlockEntity(cpos) == null) {
+		BlockEntity be = level.getBlockEntity(cpos);
+		if (be == null || be instanceof PipeNodeBlockEntity) {
 			return List.of();
 		}
 		List<ItemStack> shown = new ArrayList<>();
@@ -1022,6 +1093,9 @@ public class PipeNodeBlockEntity extends BlockEntity implements WorldlyContainer
 		if (filterMask < 0) { // full save: work it out from the filters
 			filterMask = filterMaskNow();
 		}
+		maskChecked = false;
+		stuckSteps = 0;
+		amberSteps = AMBER_HOLD_STEPS; // a piece saved while jammed stays amber until it has had time to look again
 		if (level != null && level.isClientSide() && !before.equals(getRenderData())) {
 			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_IMMEDIATE); // redraw now
 		}

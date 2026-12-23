@@ -92,7 +92,7 @@ Each section holds a few items (see copper below). When the next section is full
 | Green | Flowing |
 | Blue | Allow-filtered exit |
 | Purple | Block-filtered exit |
-| Amber | Full (jammed) |
+| Amber | Jammed: full, and nothing is moving on |
 | Red | Direction clash with a joined pipe: items stop here |
 | Grey | Closed (no redstone power, or a switchable extractor switched off) |
 

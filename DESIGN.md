@@ -90,7 +90,7 @@ Every pipe, T piece and extractor has a small menu, with the same pattern everyw
 | Green | Flowing normally (pipes: one dot near the exit; T / 4-way / star out-arms: **pips = round-robin order**, arm 1 gets the first item; 1-3 are small bars, 4-6 (0.10.0) single dots in a zigzag) |
 | **Blue** | **Filtered** exit (owner, 2026-11-29); arrives with filters in 0.5.0. Since 0.10.5: an **Allow** filter |
 | **Purple** | **Block-filtered** exit (0.10.5): everything except the listed items |
-| **Amber/orange** | **Section full (jammed).** Every jammed section turns amber. |
+| **Amber/orange** | **Section full and stuck (jammed)** for two steps in a row (0.10.14). Every jammed section turns amber. |
 | **Red** | **Direction conflict** with a connected pipe |
 | Grey | **Closed** (redstone-gated piece without power, or a switchable extractor switched off) |
 
@@ -204,16 +204,18 @@ handler method, the check is live: the hook sets a flag when it runs, and the fi
 server (hook pointed at a missing method: warning, refills still work on the timer).
 
 
-## Performance work planned for 0.10.14 (owner, 2026-12-23: after the 0.10.13 stability release, on its own)
+## Performance work in 0.10.14 (owner, 2026-12-23: after the 0.10.13 stability release, on its own)
 
-From a read-through of the code; not measured yet. Time a busy test build before and after.
-1. **Item frame checks:** `frameFilter` searches the world for frames for every item, up to three times per unfiltered
-   exit on a T, 4-way or star. Look once per step and reuse the answer.
-2. **Jam colour flicker:** a full line feeding something slow flips between jammed and ok, and each flip sends an update
-   and redraws that area for players. Hold amber for a few steps before clearing it.
-3. **Filter checks:** `hasFilter` reads up to 64 slots; `filterMask` already holds the answer (kept right when arms move
-   since 0.10.13).
-4. **Extractors:** `pullFromSource` opens a transaction and searches from the start for each of up to 4 items. Do it in
-   one pass.
+Timed with 1,520 busy pieces (160 lanes) on a test server, before and after; every item ended up in the same place.
+1. **Item frame checks:** each side's frames are looked up once per step (`stepFrames`), not per item. Sorting into framed
+   containers: about 40% less time.
+2. **Jam colour:** the plan was only to hold amber before clearing it, but the trace showed healthy full-speed lines also
+   wait every other step (the next piece moves first), so holding would have left them amber. Now a piece is jammed after
+   2 stuck steps in a row (`JAM_STEPS`) and amber goes 5 steps after the last jam (`AMBER_HOLD_STEPS`). 40 slow lines sent
+   about 45 colour updates per tick before, none after. A piece doesn't sleep until its colour is final.
+3. **Filter checks:** `hasFilter` reads `filterMask`, which is compared with the filters once after loading (a pasted piece
+   can carry the marks without the filters).
+4. **Extractors:** one pass over the source and one transaction per step.
+- Overall about 22% less server time in pipes, before counting the updates and redraws saved for players.
 - Left alone: spreading steps over different ticks (items would travel more slowly), and taking sleeping pieces out of
   Minecraft's block entity ticking (a big rewrite for a small gain).

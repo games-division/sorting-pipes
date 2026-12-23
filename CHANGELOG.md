@@ -2,6 +2,11 @@
 
 Sorting Pipes for Minecraft 26.4 and 26.3 (Fabric). Requires Fabric Loader 0.20.1+, Fabric API and Java 25.
 
+## 0.10.14 (2026-12-24)
+Performance:
+- **No more amber flicker**: a section now turns amber when it has been full and stuck for two steps in a row, and stays amber until it has been flowing for a couple of seconds. Before, full lines flashed amber on almost every step even when they were moving normally, and each flash made every nearby player's game redraw that area. A line that is slow but still moving steadily now keeps its copper colour.
+- **Less work per item**: item frames on a container are looked up once per step instead of for every item, filters are checked faster, and extractors collect a whole step's items in one go. In a busy test build, pipes took about a fifth less server time, and sorting into framed containers about 40% less. Items go to the same places as before.
+
 ## 0.10.13 (2026-12-23)
 Stability fixes:
 - **Item frames are respected straight after loading**: a pipe feeding a framed container across a chunk border now waits until that chunk's item frames have loaded. Before, it could briefly see no frames and let the wrong items in.

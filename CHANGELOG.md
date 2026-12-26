@@ -2,6 +2,9 @@
 
 Sorting Pipes for Minecraft 26.4 and 26.3 (Fabric). Requires Fabric Loader 0.20.1+, Fabric API and Java 25.
 
+## 0.10.15 (2026-12-26)
+- **Page buttons work on every row again (Minecraft 26.4)**: in the T, 4-way and star menus, only the top row's page buttons responded, so the other exits were stuck on the first of their 10 pages. Filters already saved on later pages were kept. Minecraft 26.3 wasn't affected; its version has the same change to stay in step.
+
 ## 0.10.14 (2026-12-24)
 Performance:
 - **No more amber flicker**: a section now turns amber when it has been full and stuck for two steps in a row, and stays amber until it has been flowing for a couple of seconds. Before, full lines flashed amber on almost every step even when they were moving normally, and each flash made every nearby player's game redraw that area. A line that is slow but still moving steadily now keeps its copper colour.

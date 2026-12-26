@@ -303,6 +303,13 @@ public class FilterScreen extends AbstractContainerScreen<FilterMenu> {
 			Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0f, 0.25f));
 			return true;
 		}
+		// Page buttons before the slots: 26.4 groups the slots into one widget that takes every click inside its bounds, and
+		// the buttons below the first row are inside them (0.10.15).
+		for (ImageButton pager : pagers) {
+			if (pager.mouseClicked(event, doubleClick)) {
+				return true;
+			}
+		}
 		return super.mouseClicked(event, doubleClick);
 	}
 
